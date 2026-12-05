@@ -86,6 +86,11 @@ export function improveToolPage(html,slug){
  out=replaceSectionByHeading(out,'نصائح للحصول على نتيجة أفضل',section('tips',x.tips,'كيف تتجنب الأخطاء الشائعة؟'));
  out=replaceSectionByHeading(out,'الخصوصية وطريقة المعالجة',section('privacy',x.privacy,'الخصوصية ومعالجة الملفات'));
  if(!out.includes(`<h1>${expected[slug]}</h1>`))throw new Error('V19: unexpected tool heading '+slug);
+ if(slug==='extract-text'){
+  out=out.replace('<h1>استخراج النص</h1>','<h1>استخراج النص من PDF إلى TXT</h1>');
+  const practical='<section class="content-block dm-extract-text-choice"><h2>هل تحتاج استخراج النص أم OCR؟</h2><p>افتح المستند في عارض PDF وحاول تحديد جملة بالماوس أو الهاتف. إذا أمكن نسخها، ابدأ بهذه الأداة. إذا لم تستطع تحديد النص لأن الصفحة صورة، جرّب <a href="/tools/ocr-pdf">OCR عربي وإنجليزي</a>. وفي الملفات المختلطة ستوضح نتيجة TXT الصفحات التي لا تحتوي نصًا قابلًا للاستخراج.</p><p>لا تحوّل هذه الأداة PDF إلى Word ولا تستعيد التنسيق الأصلي. جرّب الملف التدريبي أدناه للتأكد من ترتيب الصفحات قبل التعامل مع مستندك.</p></section>';
+  out=out.replace('</main>',practical+'</main>');
+ }
  const qa=section('qa',x.qa,x.caseTitle+' — من اختبارات DocMivo') + '\n';
  out=out.replace('<section class="content-block v16-editorial">',qa+'<section class="content-block v16-editorial">');
  return out;

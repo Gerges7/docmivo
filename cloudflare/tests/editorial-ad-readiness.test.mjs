@@ -51,3 +51,11 @@ test('dist patch is atomic for missing or malformed inputs',()=>{
    assert.throws(()=>applyEditorialReadiness(tmp));
  }finally{fs.rmSync(tmp,{recursive:true,force:true});}
 });
+
+test('Extract Text clearly identifies PDF-to-TXT intent and routes scanned documents to OCR',()=>{
+ const html=improveToolPage(fixture('extract-text'),'extract-text');
+ assert.match(html,/<h1>استخراج النص من PDF إلى TXT<\/h1>/);
+ assert.match(html,/dm-extract-text-choice/);
+ assert.match(html,/href="\/tools\/ocr-pdf"/);
+ assert.match(html,/لا تحوّل هذه الأداة PDF إلى Word/);
+});
