@@ -20,7 +20,7 @@ function json(data,status=200){
 function error(message,status=400){return json({ok:false,error:message},status);}
 function defaultConfig(){
   return {
-    version:1, enabled:false, activeProvider:'adsterra', requireConsent:true,
+    version:1, enabled:false, activeProvider:'adsterra', requireConsent:true, toolBannersEnabled:true,
     updatedAt:null,
     providers:{
       adsterra:{enabled:false,approved:false,domainId:''},
@@ -45,6 +45,7 @@ function normalizeConfig(input){
   out.enabled=input.enabled===true;
   out.activeProvider=PROVIDERS.includes(input.activeProvider)?input.activeProvider:'adsterra';
   out.requireConsent=true;
+  out.toolBannersEnabled=input.toolBannersEnabled!==false;
   out.updatedAt=cleanText(input.updatedAt,40)||null;
   for(const provider of PROVIDERS){
     const src=input.providers&&input.providers[provider]&&typeof input.providers[provider]==='object'?input.providers[provider]:{};
@@ -101,7 +102,13 @@ function parseAdsterraBannerCode(code){
   if(!ALLOWED_BANNER_SIZES.includes(width+'x'+height)||formatMatch[1].toLowerCase()!=='iframe')return null;
   return {key:keyMatch[1],format:'iframe',width,height,scriptUrl:url.toString(),params:{}};
 }
+const ISOLATED_IMAGE_TOOLS=new Set(['image-resize','image-compress']);
+export function isolatedImageTool(path){
+ const m=/^\/tools\/(image-resize|image-compress)\/?$/.exec(path);
+ return m&&ISOLATED_IMAGE_TOOLS.has(m[1])?m[1]:null;
+}
 function isEligibleMonetizationPath(path){
+  if(isolatedImageTool(path))return true;
   if(path==='/')return true;
   if(path==='/guides'||path==='/guides/')return true;
   if(!path.startsWith('/guides/'))return false;
@@ -118,6 +125,14 @@ function getActivePlacements(config,path){
   const provider=cfg.activeProvider,settings=cfg.providers[provider];
   if(!settings||!settings.enabled||!settings.approved)return [];
   if(provider==='monetag')return [];
+  if(isolatedImageTool(path)){
+    if(provider!=='adsterra'||!cfg.toolBannersEnabled)return [];
+    const home=getActivePlacements(cfg,'/')[0];
+    if(!home)return [];
+    const desktopZone=home.desktopZone?.width===728&&home.desktopZone.height===90?home.desktopZone:null;
+    const mobileZone=home.mobileZone?.width===320&&home.mobileZone.height===50?home.mobileZone:null;
+    return desktopZone||mobileZone?[{...home,id:'isolatedTool',label:'Isolated image tool banner',desktop:!!desktopZone,mobile:!!mobileZone,desktopZone,mobileZone}]:[];
+  }
   const output=[];
   for(const key of Object.keys(PLACEMENTS)){
     const p=cfg.placements[key];
