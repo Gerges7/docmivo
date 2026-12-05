@@ -84,7 +84,7 @@ code{direction:ltr;display:inline-block;background:#f0f2f8;padding:2px 5px;borde
  <div class="metric"><small>Revenue (USD)</small><strong id="m-revenue">—</strong></div>
  <div class="metric"><small>RPM (USD)</small><strong id="m-rpm">—</strong></div>
 </div>
-<div style="overflow-x:auto"><table><thead><tr><th>Placement / Page</th><th>Impressions</th><th>Clicks</th><th>Revenue</th><th>RPM</th></tr></thead><tbody id="report-rows"><tr><td colspan="5">لا توجد تقارير محمّلة.</td></tr></tbody></table></div>
+<div style="overflow-x:auto"><table><thead><tr><th>Ad Unit / Pages (shared totals)</th><th>Impressions</th><th>Clicks</th><th>Revenue</th><th>RPM</th></tr></thead><tbody id="report-rows"><tr><td colspan="5">لا توجد تقارير محمّلة.</td></tr></tbody></table></div>
 <div id="report-message" class="status" role="status">يتطلب التقرير Secret باسم ADSTERRA_API_TOKEN وDomain ID فعلي.</div>
 </section>
 
@@ -124,13 +124,19 @@ function renderPlacements(){
   toggles.innerHTML='<label class="check"><input type="checkbox" id="'+key+'-desktop"> Desktop</label><label class="check"><input type="checkbox" id="'+key+'-mobile"> Mobile</label>';
   box.appendChild(toggles);
   var fields=document.createElement('div');fields.className='grid';
-  fields.innerHTML='<div class="field"><label for="'+key+'-placement-id">Adsterra Placement ID للتقارير</label><input id="'+key+'-placement-id" inputmode="numeric" placeholder="اختياري حتى توفره الشبكة"></div><div class="field"><label for="'+key+'-adsense-slot">AdSense Ad Slot ID</label><input id="'+key+'-adsense-slot" inputmode="numeric"></div><div class="field"><label for="'+key+'-medianet-tag">Media.net Tag ID</label><input id="'+key+'-medianet-tag"></div>';
+  fields.innerHTML='<div class="field"><label for="'+key+'-placement-id">Adsterra Desktop Ad Unit ID للتقارير</label><input id="'+key+'-placement-id" inputmode="numeric" placeholder="اختياري حتى توفره الشبكة"></div><div class="field"><label for="'+key+'-mobile-placement-id">Adsterra Mobile Ad Unit ID للتقارير</label><input id="'+key+'-mobile-placement-id" inputmode="numeric" placeholder="اختياري"></div><div class="field"><label for="'+key+'-adsense-slot">AdSense Ad Slot ID</label><input id="'+key+'-adsense-slot" inputmode="numeric"></div><div class="field"><label for="'+key+'-medianet-tag">Media.net Tag ID</label><input id="'+key+'-medianet-tag"></div>';
   box.appendChild(fields);
   var codes=document.createElement('div');codes.className='grid';codes.style.marginTop='12px';
   codes.innerHTML='<div class="field"><label for="'+key+'-desktop-code">Adsterra Desktop Banner Code</label><textarea id="'+key+'-desktop-code" spellcheck="false" placeholder="الصق كود Banner 728×90 الذي صدر من لوحة Adsterra"></textarea></div><div class="field"><label for="'+key+'-mobile-code">Adsterra Mobile Banner Code</label><textarea id="'+key+'-mobile-code" spellcheck="false" placeholder="الصق كود Banner 320×50 الذي صدر من لوحة Adsterra"></textarea></div>';
-  box.appendChild(codes);host.appendChild(box);
+  box.appendChild(codes);
+  if(key!=='home'){
+   var copy=document.createElement('button');copy.type='button';copy.className='secondary';copy.textContent='نسخ وحدات Adsterra من الصفحة الرئيسية';
+   copy.addEventListener('click',function(){['placement-id','mobile-placement-id','desktop-code','mobile-code'].forEach(function(suffix){$(key+'-'+suffix).value=$('home-'+suffix).value;});['desktop','mobile'].forEach(function(suffix){$(key+'-'+suffix).checked=$('home-'+suffix).checked;});});
+   box.appendChild(copy);
+  }
+  host.appendChild(box);
   $(key+'-enabled').checked=p.enabled===true;$(key+'-desktop').checked=p.desktop!==false;$(key+'-mobile').checked=p.mobile!==false;
-  $(key+'-placement-id').value=p.placementId||'';$(key+'-adsense-slot').value=p.adSenseSlotId||'';$(key+'-medianet-tag').value=p.mediaNetTagId||'';
+  $(key+'-placement-id').value=p.placementId||'';$(key+'-mobile-placement-id').value=p.mobilePlacementId||'';$(key+'-adsense-slot').value=p.adSenseSlotId||'';$(key+'-medianet-tag').value=p.mediaNetTagId||'';
   $(key+'-desktop-code').value=p.desktopCode||'';$(key+'-mobile-code').value=p.mobileCode||'';
  });
 }
@@ -159,7 +165,7 @@ function collect(){
  syncProviderFields(name);
  Object.keys(placementInfo).forEach(function(key){
   var p=config.placements[key];p.enabled=$(key+'-enabled').checked;p.desktop=$(key+'-desktop').checked;p.mobile=$(key+'-mobile').checked;
-  p.placementId=$(key+'-placement-id').value.trim();p.adSenseSlotId=$(key+'-adsense-slot').value.trim();p.mediaNetTagId=$(key+'-medianet-tag').value.trim();
+  p.placementId=$(key+'-placement-id').value.trim();p.mobilePlacementId=$(key+'-mobile-placement-id').value.trim();p.adSenseSlotId=$(key+'-adsense-slot').value.trim();p.mediaNetTagId=$(key+'-medianet-tag').value.trim();
   p.desktopCode=$(key+'-desktop-code').value;p.mobileCode=$(key+'-mobile-code').value;
  });
  return config;
@@ -188,7 +194,7 @@ $('save').addEventListener('click',async function(){
   var response=await fetch('/api/monetization/admin/config',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},auth()),body:JSON.stringify(collect())});
   var data=await response.json();if(!response.ok)throw new Error(data.error||'فشل الحفظ.');
   config=data.config;$('global-enabled').checked=config.enabled;setProviderFields();renderPlacements();
-  var checks=await Promise.all(['/','/guides','/guides/example'].map(function(path){return fetch('/api/monetization/config?path='+encodeURIComponent(path),{cache:'no-store'}).then(function(r){return r.json();});}));
+  var checks=await Promise.all(['/','/guides','/guides/merge-pdf-guide'].map(function(path){return fetch('/api/monetization/config?path='+encodeURIComponent(path),{cache:'no-store'}).then(function(r){return r.json();});}));
   var ready=checks.filter(function(x){return x.enabled;}).length;
   status('save-message','تم حفظ الإعدادات. مواضع الصفحات الصالحة حاليًا: '+ready+'/3. '+(config.enabled&&ready===0?'لم يتم تفعيل أي وحدة: راجع موافقة الشبكة وكود Banner ومقاسه وPlacement IDs.':'حالة العرض تخضع أيضًا لموافقة المستخدم على الإعلانات.'),ready?'good':'');
  }catch(e){status('save-message',e.message,'bad');}
@@ -208,7 +214,7 @@ $('load-report').addEventListener('click',async function(){
   var body=$('report-rows');body.replaceChildren();
   (data.rows||[]).forEach(function(row){
    var tr=document.createElement('tr');
-   [row.page||row.placementId||'—',fmt(row.impressions,0),fmt(row.clicks,0),row.revenue===null?'—':'$'+fmt(row.revenue,4),row.rpm===null?'—':'$'+fmt(row.rpm,4)].forEach(function(value){var td=document.createElement('td');td.textContent=value;tr.appendChild(td);});
+   [(row.placementId||'—')+(row.page?' · '+row.page:row.pages&&row.pages.length?' · '+row.pages.join(' / '):''),fmt(row.impressions,0),fmt(row.clicks,0),row.revenue===null?'—':'$'+fmt(row.revenue,4),row.rpm===null?'—':'$'+fmt(row.rpm,4)].forEach(function(value){var td=document.createElement('td');td.textContent=value;tr.appendChild(td);});
    body.appendChild(tr);
   });
   if(!data.rows||!data.rows.length){var tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.textContent='لم تُرجع الشبكة صفوفًا لهذه الفترة.';tr.appendChild(td);body.appendChild(tr);}
