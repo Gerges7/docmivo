@@ -13,7 +13,7 @@ function clearStatus(){if(!statusEl)return;statusEl.className='status';statusEl.
 function download(blob,name){try{window.gtag?.('event','file_download',{tool:slug,file_name:name});}catch{}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 function pdfFile(){return files.find(f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name))}
 function imageFile(){return files.find(f=>/^image\/(png|jpeg)$/.test(f.type)||/\.(png|jpe?g)$/i.test(f.name))}
-function renderFiles(){if(!list)return;if(slug==='ocr-pdf'){const panel=$('#ocrReviewPanel'),txt=$('#ocrReviewText'),btn=$('#ocrReviewDownload');if(panel)panel.hidden=true;if(txt)txt.value='';if(btn)btn.onclick=null;}list.innerHTML='';files.forEach((f,i)=>{const d=document.createElement('div');d.className='file-row';d.innerHTML=`<span>${f.type.startsWith('image/')?'🖼️':'📄'}</span><div class="grow"><div class="name"></div><small>${human(f.size)}</small></div><div class="row-actions">${files.length>1?`<button class="icon-btn" data-up="${i}">↑</button><button class="icon-btn" data-down="${i}">↓</button>`:''}<button class="icon-btn" data-remove="${i}">✕</button></div>`;d.querySelector('.name').textContent=f.name;list.appendChild(d)});if(controls)controls.classList.toggle('show',files.length>0||tool?.noFile)}
+function renderFiles(){if(!list)return;if(slug==='compress-pdf')resetCompressionPreview();if(slug==='ocr-pdf'){const panel=$('#ocrReviewPanel'),txt=$('#ocrReviewText'),btn=$('#ocrReviewDownload');if(panel)panel.hidden=true;if(txt)txt.value='';if(btn)btn.onclick=null;}list.innerHTML='';files.forEach((f,i)=>{const d=document.createElement('div');d.className='file-row';d.innerHTML=`<span>${f.type.startsWith('image/')?'🖼️':'📄'}</span><div class="grow"><div class="name"></div><small>${human(f.size)}</small></div><div class="row-actions">${files.length>1?`<button class="icon-btn" data-up="${i}">↑</button><button class="icon-btn" data-down="${i}">↓</button>`:''}<button class="icon-btn" data-remove="${i}">✕</button></div>`;d.querySelector('.name').textContent=f.name;list.appendChild(d)});if(controls)controls.classList.toggle('show',files.length>0||tool?.noFile)}
 if(list)list.addEventListener('click',e=>{let i;if(e.target.dataset.remove!==undefined){i=+e.target.dataset.remove;files.splice(i,1)}else if(e.target.dataset.up!==undefined){i=+e.target.dataset.up;if(i>0)[files[i-1],files[i]]=[files[i],files[i-1]]}else if(e.target.dataset.down!==undefined){i=+e.target.dataset.down;if(i<files.length-1)[files[i+1],files[i]]=[files[i],files[i+1]]}renderFiles()});
 async function maybePrefill(f){try{if(slug==='text-to-pdf'&&/\.txt$/i.test(f.name))$('#textContent').value=await f.text();if(slug==='html-to-pdf'&&/\.html?$/i.test(f.name))$('#htmlContent').value=await f.text();if(slug==='markdown-to-pdf'&&/\.(md|markdown|txt)$/i.test(f.name))$('#markdownContent').value=await f.text()}catch{}}
 function addFiles(fs){const incoming=[...fs];if(!tool.multiple)files=incoming.slice(0,1);else files=[...files,...incoming];incoming.forEach(maybePrefill);renderFiles();clearStatus()}
@@ -47,6 +47,40 @@ function parseWorkflowPages(expression,total){
   for(let n=start;n<=end;n++){if(seen.has(n))throw new Error('لا تكرر الصفحات في مسار المعالجة.');seen.add(n);result.push(n-1);}
  }
  return result;
+}
+let compressionPreviewGeneration=0;
+function resetCompressionPreview(){
+ compressionPreviewGeneration++;
+ const panel=$('#dm-compression-preview'),host=$('#dm-compression-canvases'),button=$('#dm-compression-download');
+ if(panel)panel.hidden=true;if(host)host.replaceChildren();if(button)button.onclick=null;
+}
+async function showCompressionPreview(originalPdf,sourceFile,result,mode){
+ const panel=$('#dm-compression-preview'),host=$('#dm-compression-canvases'),button=$('#dm-compression-download'),summary=$('#dm-compression-summary');
+ if(!panel||!host||!button||!summary)throw new Error('لوحة المعاينة غير متاحة.');
+ if(files[0]!==sourceFile)throw new Error('تغير الملف أثناء المعالجة.');
+ const generation=compressionPreviewGeneration;
+ const current=()=>generation===compressionPreviewGeneration&&files[0]===sourceFile;
+ let outputPdf=null;
+ const rendered=[];
+ try{
+  outputPdf=await pdfjsLib.getDocument({data:new Uint8Array(result).slice()}).promise;
+  if(outputPdf.numPages!==originalPdf.numPages)throw new Error('عدد صفحات الناتج غير مطابق للأصل.');
+  for(const [documentPdf,label] of [[originalPdf,'قبل الضغط'],[outputPdf,'بعد الضغط']]){
+   const page=await documentPdf.getPage(1),v=page.getViewport({scale:1});
+   const s=Math.min(1.5,Math.sqrt(1500000/(v.width*v.height)));
+   if(!Number.isFinite(s)||s<=0)throw new Error('أبعاد المعاينة غير صالحة.');
+   const canvas=await renderCanvasFromPage(documentPdf,1,s);
+   canvas.style.cssText='display:block;width:100%;height:auto;max-width:650px;background:white;border:1px solid #aaa';
+   canvas.setAttribute('aria-label',label+' — الصفحة الأولى');
+   const figure=document.createElement('figure');figure.style.cssText='margin:0;min-width:0';
+   const caption=document.createElement('figcaption');caption.textContent=label;figure.append(caption,canvas);rendered.push(figure);
+  }
+  if(!current())throw new Error('تغير الملف أثناء إنشاء المعاينة.');
+  host.replaceChildren(...rendered);
+  summary.textContent='الحجم قبل: '+human(sourceFile.size)+' — بعد: '+human(result.byteLength)+' · '+outputPdf.numPages+' صفحة. '+(mode==='raster'?'النتيجة صفحات مصورة؛ قد تفقد طبقة النص.':'لم تُحوّل الصفحات إلى صور في الوضع الذكي.')+' المعاينة للصفحة الأولى فقط؛ راجع باقي الصفحات بعد التنزيل.';
+  button.onclick=()=>{if(current())download(new Blob([result],{type:'application/pdf'}),'compressed.pdf');};
+  panel.hidden=false;
+ }finally{if(outputPdf)try{await outputPdf.destroy();}catch{}}
 }
 async function loadPdf(file){return PDFDocument.load(await file.arrayBuffer(),{ignoreEncryption:true})}
 async function renderCanvasFromPage(pdf,pageNum,scale=1.6){const page=await pdf.getPage(pageNum),vp=page.getViewport({scale}),canvas=document.createElement('canvas');canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;return canvas}
@@ -293,6 +327,7 @@ function fieldValue(field){try{if(typeof field.getText==='function')return field
 
 async function processTool(){
  if(!tool)return;
+ if(slug==='compress-pdf')resetCompressionPreview();
  if(!tool.noFile&&!files.length){status('اختر ملفًا أولاً.','err');return}
  run?.classList.add('loading');if(run)run.disabled=true;try{window.gtag?.('event','tool_start',{tool:slug});}catch{}status('جاري المعالجة على جهازك…');
  try{
