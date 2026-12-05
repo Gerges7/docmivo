@@ -169,6 +169,31 @@ await check('Merge PDF preserves page order, count and dimensions',async()=>{
  assert.equal(Math.round(doc.getPage(0).getWidth()),330);
  assert.equal(Math.round(doc.getPage(1).getWidth()),510);
 });
+await check('Smart workflow merges, selects pages in requested order, rotates and clears metadata',async()=>{
+ const p=await pageAt('/tools/merge-pdf');
+ try{
+  await p.waitForFunction(()=>!!window.PDFLib&&!!window.pdfjsLib,{timeout:30000});
+  await p.locator('#fileInput').setInputFiles([
+   {name:'first.pdf',mimeType:'application/pdf',buffer:await makePdf([330,510])},
+   {name:'second.pdf',mimeType:'application/pdf',buffer:await makePdf([650])}]);
+  await p.locator('#dm-workflow-options summary').click();
+  await p.locator('#dm-workflow-pages').fill('3,1');
+  await p.locator('#dm-workflow-rotate').selectOption('90');
+  await p.locator('#dm-workflow-metadata').check();
+  const [download]=await Promise.all([p.waitForEvent('download',{timeout:30000}),p.locator('#runTool').click()]);
+  assert.equal(download.suggestedFilename(),'pdf-workflow.pdf');
+  const doc=await PDFDocument.load(fs.readFileSync(await download.path()),{updateMetadata:false});
+  assert.equal(doc.getPageCount(),2);
+  assert.deepEqual(doc.getPages().map(page=>page.getWidth()),[650,330]);
+  assert.deepEqual(doc.getPages().map(page=>page.getRotation().angle),[90,90]);
+  assert.equal(doc.getTitle()||'','');assert.equal(doc.getAuthor()||'','');assert.equal(doc.getProducer()||'','');
+  for(const invalid of ['1,1','4','2-1','1,,2']){
+   await p.locator('#dm-workflow-pages').fill(invalid);
+   await p.locator('#runTool').click();
+   await p.locator('#status.err').waitFor({state:'visible',timeout:30000});
+  }
+ }finally{await p.close();}
+});
 await check('Split PDF produces two correct PDF entries in ZIP',async()=>{
  const input=await makePdf([330,510]);
  const {data}=await toolDownload('/tools/split-pdf',[{name:'two.pdf',mimeType:'application/pdf',buffer:input}],'#pageRanges','1;2');
