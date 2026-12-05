@@ -61,7 +61,7 @@ code{direction:ltr;display:inline-block;background:#f0f2f8;padding:2px 5px;borde
 <section class="card">
 <h2>3. أماكن الإعلانات — صفحات المحتوى فقط</h2>
 <p class="help">لا توجد وحدات إعلانية داخل أدوات معالجة PDF أو صفحات الخصوصية أو التواصل أو الإدارة. اختر جهاز العرض والصق الكود الذي تولّده الشبكة بعد الموافقة فقط.</p>
-<div id="placements"></div>
+<div class="row" style="margin:12px 0"><button type="button" class="secondary" id="adsterra-preset">تجهيز بانرات DocMivo المعتمدة لكل صفحات المحتوى</button></div><p class="help">يملأ هذا الزر وحدتي 728×90 و320×50 في المواضع الثلاثة. لا يغيّر إعدادات التخزين حتى تضغط حفظ، ولا يفعّل المفتاح العام تلقائيًا.</p><div id="placements"></div>
 </section>
 
 <section class="card">
@@ -185,6 +185,21 @@ async function connect(){
   status('connection-message',health.storageConfigured?'تم الاتصال وقراءة الإعدادات.':'تمت قراءة الإعدادات، لكن الحفظ يحتاج ربط KV باسم ADS_CONFIG_KV.',health.storageConfigured?'good':'');
  }catch(e){status('connection-message',e.message,'bad');}
 }
+$('adsterra-preset').addEventListener('click',function(){
+ if(!token||!config){status('save-message','اتصل أولًا بواجهة الإدارة.','bad');return;}
+ const desktop={key:'98910fade94dad12adf91ab8601f531d',id:'32675674',width:728,height:90};
+ const mobile={key:'015ef8c0d8898ca1489ad399d03de3e7',id:'32677168',width:320,height:50};
+ function bannerCode(unit){return '<scr'+'ipt>atOptions = '+JSON.stringify({key:unit.key,format:'iframe',height:unit.height,width:unit.width,params:{}})+';</scr'+'ipt><scr'+'ipt data-cfasync="false" src="https://bauval.org/22/'+unit.key+'"></scr'+'ipt>';}
+ collect();
+ if(config.activeProvider!=='adsterra'){status('save-message','اختر Adsterra أولًا قبل تجهيز الوحدات.','bad');return;}
+ $('adsterra-domain').value='6255270';
+ Object.keys(placementInfo).forEach(function(key){
+  $(key+'-enabled').checked=true;$(key+'-desktop').checked=true;$(key+'-mobile').checked=true;
+  $(key+'-placement-id').value=desktop.id;$(key+'-mobile-placement-id').value=mobile.id;
+  $(key+'-desktop-code').value=bannerCode(desktop);$(key+'-mobile-code').value=bannerCode(mobile);
+ });
+ status('save-message','تم تجهيز الوحدتين للمواضع الثلاثة. راجع الموافقة والتفعيل العام ثم احفظ الإعدادات.','good');
+});
 $('connect').addEventListener('click',connect);
 $('disconnect').addEventListener('click',function(){token='';$('admin-token').value='';status('connection-message','تم مسح المفتاح من الذاكرة.','');});
 $('active-provider').addEventListener('change',function(){if(!config)return;var previous=config.activeProvider;syncProviderFields(previous);config.activeProvider=this.value;setProviderFields();});
