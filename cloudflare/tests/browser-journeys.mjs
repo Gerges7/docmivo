@@ -406,6 +406,27 @@ await check('PDF Info displays page count and uploaded document name',async()=>{
   assert.match(info,/pages\s*3/i);
  } finally {await p.close();}
 });
+await check('PDF health inspection reports real page geometry, rotation and metadata locally',async()=>{
+ const source=await PDFDocument.create();
+ source.addPage([595,842]);source.addPage([842,595]);
+ source.setTitle('Inspection fixture');source.setAuthor('Synthetic author');
+ const input=Buffer.from(await source.save());
+ const p=await pageAt('/tools/pdf-info');
+ try{
+  await p.waitForFunction(()=>!!window.PDFLib&&!!window.pdfjsLib,{timeout:30000});
+  await p.locator('#fileInput').setInputFiles([{name:'health-fixture.pdf',mimeType:'application/pdf',buffer:input}]);
+  await p.locator('#runTool').click();
+  const report=p.locator('#dm-pdf-health');
+  await report.waitFor({state:'visible',timeout:30000});
+  const body=await report.innerText();
+  assert.match(body,/595 × 842/);
+  assert.match(body,/842 × 595/);
+  assert.match(body,/0°: 2/);
+  assert.match(body,/title, author/);
+  assert.match(body,/لا يضمن إزالة البيانات الحساسة/);
+  assert.match(await p.locator('#infoBox').innerText(),/Synthetic author/);
+ }finally{await p.close();}
+});
 await check('Remove Metadata clears document info fields but preserves pages',async()=>{
  const source=await PDFDocument.load(await makePdf([330,510]));
  source.setTitle('Private QA title');
