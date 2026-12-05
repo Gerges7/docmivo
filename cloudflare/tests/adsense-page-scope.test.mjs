@@ -106,3 +106,16 @@ test('build refuses a missing or malformed seller record instead of inventing an
   assert.throws(()=>applyAdSensePageScope(root),/valid direct Google seller record/);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
+
+test('removing legacy inline ads preserves earlier and later unrelated scripts',()=>{
+ const schema='<script type="application/ld+json">{"@type":"WebPage","name":"Useful guide"}</script>';
+ const before='<script>window.docmivoBefore=true;</script>';
+ const after='<script>window.docmivoAfter=true;</script>';
+ const input=page().replace('</head>',schema+before+'</head>').replace(oldInline,oldInline+after);
+ const out=scopeAdSensePage(input,'guides/merge-pdf-guide.html',publisher);
+ assert.ok(out.includes(schema));
+ assert.ok(out.includes(before));
+ assert.ok(out.includes(after));
+ assert.ok(out.includes('<script src="../assets/js/site.v14.js"></script>'));
+ assert.doesNotMatch(out,/adsbygoogle\.push/);
+});
