@@ -18,5 +18,11 @@
   "vars": {
     "GEMINI_MODEL": "gemini-3.5-flash-lite",
     "CONVERTER_MAX_UPLOAD_BYTES": "26214400"
-  }
+  },
+  "kv_namespaces": [
+    {
+      "binding": "ADS_CONFIG_KV",
+      "id": "f280581fb8e64da8b31dbd8b7d72d31f"
+    }
+  ]
 }
