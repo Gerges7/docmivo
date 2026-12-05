@@ -33,6 +33,21 @@ if(drop){
 if(tool?.noFile)setTimeout(renderFiles,0);
 
 function parsePages(expr,total){const out=[];String(expr||'').split(',').forEach(part=>{part=part.trim();if(!part)return;if(part.includes('-')){let[a,b]=part.split('-').map(Number);if(!b)b=total;for(let i=Math.max(1,a);i<=Math.min(total,b);i++)out.push(i-1)}else{const n=Number(part);if(n>=1&&n<=total)out.push(n-1)}});return [...new Set(out)]}
+function parseWorkflowPages(expression,total){
+ const source=String(expression||'').trim();
+ if(!Number.isSafeInteger(total)||total<1)throw new Error('المستند لا يحتوي صفحات صالحة.');
+ if(!source)return Array.from({length:total},(_,i)=>i);
+ if(source.length>20000)throw new Error('اختيار الصفحات طويل جدًا.');
+ const result=[],seen=new Set();
+ for(const token of source.split(',')){
+  const match=token.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);
+  if(!match)throw new Error('اكتب نطاقات صحيحة مثل 1,3-5 دون فواصل فارغة.');
+  const start=Number(match[1]),end=Number(match[2]||match[1]);
+  if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<1||end<start||end>total)throw new Error('نطاق الصفحات خارج حدود المستند المدمج.');
+  for(let n=start;n<=end;n++){if(seen.has(n))throw new Error('لا تكرر الصفحات في مسار المعالجة.');seen.add(n);result.push(n-1);}
+ }
+ return result;
+}
 async function loadPdf(file){return PDFDocument.load(await file.arrayBuffer(),{ignoreEncryption:true})}
 async function renderCanvasFromPage(pdf,pageNum,scale=1.6){const page=await pdf.getPage(pageNum),vp=page.getViewport({scale}),canvas=document.createElement('canvas');canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;return canvas}
 function canvasBlob(canvas,type='image/jpeg',quality=.9){return new Promise((res,rej)=>canvas.toBlob(b=>b?res(b):rej(new Error('تعذر إنشاء الصورة.')),type,quality))}
@@ -282,7 +297,27 @@ async function processTool(){
  run?.classList.add('loading');if(run)run.disabled=true;try{window.gtag?.('event','tool_start',{tool:slug});}catch{}status('جاري المعالجة على جهازك…');
  try{
   if(slug==='merge-pdf'){
-   if(files.length<2)throw new Error('اختر ملفي PDF على الأقل.');const out=await PDFDocument.create();for(const f of files){const src=await loadPdf(f);const pages=await out.copyPages(src,src.getPageIndices());pages.forEach(p=>out.addPage(p))}download(new Blob([await out.save()],{type:'application/pdf'}),'merged.pdf');
+   const inputs=files.slice(),selection=$('#dm-workflow-pages')?.value.trim()||'',angle=Number($('#dm-workflow-rotate')?.value||0),clearMetadata=$('#dm-workflow-metadata')?.checked===true;
+   const workflow=!!(selection||angle||clearMetadata);
+   if(inputs.length<2&&!workflow)throw new Error('اختر ملفي PDF على الأقل، أو استخدم خيارًا من خيارات المعالجة الإضافية لملف واحد.');
+   if(![0,90,180,270].includes(angle))throw new Error('زاوية التدوير غير صالحة.');
+   const merged=await PDFDocument.create();
+   for(const f of inputs){
+     const src=await PDFDocument.load(await f.arrayBuffer(),{ignoreEncryption:false,updateMetadata:false});
+     (await merged.copyPages(src,src.getPageIndices())).forEach(p=>merged.addPage(p));
+   }
+   const indices=parseWorkflowPages(selection,merged.getPageCount());
+   let out=merged;
+   if(selection){
+     out=await PDFDocument.create();
+     (await out.copyPages(merged,indices)).forEach(p=>out.addPage(p));
+   }
+   if(angle)out.getPages().forEach(p=>p.setRotation(degrees((p.getRotation().angle+angle)%360)));
+   if(clearMetadata){out.setTitle('');out.setAuthor('');out.setSubject('');out.setKeywords([]);out.setCreator('');out.setProducer('');}
+   const result=await out.save();
+   const verified=await PDFDocument.load(result,{ignoreEncryption:false,updateMetadata:false});
+   if(verified.getPageCount()!==indices.length)throw new Error('عدد صفحات الناتج لا يطابق الاختيار؛ لم يتم تنزيل الملف.');
+   download(new Blob([result],{type:'application/pdf'}),workflow?'pdf-workflow.pdf':'merged.pdf');
   } else if(slug==='split-pdf'){
    const src=await loadPdf(files[0]),total=src.getPageCount(),expr=$('#pageRanges').value.trim(),ranges=expr?expr.split(';').map(x=>x.trim()).filter(Boolean):Array.from({length:total},(_,i)=>String(i+1)),zip=new JSZip();for(let r=0;r<ranges.length;r++){const idx=parsePages(ranges[r],total);if(!idx.length)continue;const out=await PDFDocument.create();(await out.copyPages(src,idx)).forEach(p=>out.addPage(p));zip.file(`part-${r+1}.pdf`,await out.save())}download(await zip.generateAsync({type:'blob'}),'split-pdf.zip');
   } else if(slug==='extract-pages'){
@@ -393,7 +428,7 @@ async function processTool(){
   } else if(slug==='fill-pdf-form'){
    const doc=await loadPdf(files[0]),raw=$('#formData').value.trim();if(!raw)throw new Error('ألصق JSON يحتوي أسماء الحقول وقيمها.');let values;try{values=JSON.parse(raw)}catch{throw new Error('صيغة JSON غير صحيحة.')}const fields=doc.getForm().getFields();let filled=0;for(const f of fields){const name=f.getName();if(!(name in values))continue;const v=values[name];try{if(typeof f.setText==='function'){f.setText(String(v));filled++}else if(typeof f.select==='function'){f.select(Array.isArray(v)?v.map(String):String(v));filled++}else if(typeof f.check==='function'){if(v)f.check();else if(typeof f.uncheck==='function')f.uncheck();filled++}}catch{}}if($('#flattenAfter')?.checked)try{doc.getForm().flatten()}catch{}if(!filled)throw new Error('لم يتم العثور على حقول مطابقة لأسماء JSON. استخدم أداة فحص حقول PDF أولًا.');download(new Blob([await doc.save()],{type:'application/pdf'}),'form-filled.pdf');status(`تمت تعبئة ${filled} حقل.`,'ok');
   } else {throw new Error('هذه الأداة غير معروفة في النسخة الحالية.')}
-  if(slug!=='word-to-pdf')status('تمت العملية بنجاح. تم تجهيز الملف للتحميل.','ok');
+  if(slug==='pdf-info')status('تم عرض تقرير الفحص؛ لم يتم تعديل الملف.','ok');else if(slug!=='word-to-pdf')status('تمت العملية بنجاح. تم تجهيز الملف للتحميل.','ok');
  }catch(err){console.error(err);status(err.message||'حدث خطأ أثناء المعالجة.','err')}
  finally{run?.classList.remove('loading');if(run)run.disabled=false}
 }
