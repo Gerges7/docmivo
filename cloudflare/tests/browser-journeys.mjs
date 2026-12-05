@@ -466,6 +466,38 @@ await check('Remove Metadata clears document info fields but preserves pages',as
  assert.equal(result.getSubject()||'','');
 });
 
+await check('Batch metadata cleanup preserves separate PDFs and clears six standard fields',async()=>{
+ const fixtures=[];
+ for(const widths of [[330],[510,650]]){
+  const source=await PDFDocument.load(await makePdf(widths),{updateMetadata:false});
+  source.setTitle('Private title');source.setAuthor('Private author');source.setSubject('Private subject');
+  source.setKeywords(['Private keyword']);source.setCreator('Private creator');source.setProducer('Private producer');
+  fixtures.push({name:'private.pdf',mimeType:'application/pdf',buffer:Buffer.from(await source.save())});
+ }
+ const {data,name}=await toolDownload('/tools/remove-metadata',fixtures);
+ assert.equal(name,'metadata-removed-batch.zip');
+ const zip=await JSZip.loadAsync(data);
+ const names=Object.keys(zip.files).filter(n=>!zip.files[n].dir).sort();
+ assert.deepEqual(names,['metadata-removed-01.pdf','metadata-removed-02.pdf']);
+ for(let i=0;i<names.length;i++){
+  const doc=await PDFDocument.load(await zip.file(names[i]).async('uint8array'),{updateMetadata:false});
+  assert.deepEqual(doc.getPages().map(p=>p.getWidth()),i===0?[330]:[510,650]);
+  for(const value of [doc.getTitle(),doc.getAuthor(),doc.getSubject(),doc.getKeywords(),doc.getCreator(),doc.getProducer()])assert.equal(String(value||'').trim(),'');
+ }
+});
+await check('Invalid file in a metadata batch prevents partial download',async()=>{
+ const p=await pageAt('/tools/remove-metadata');
+ try{
+  await p.waitForFunction(()=>!!window.PDFLib&&!!window.JSZip,{timeout:30000});
+  await p.locator('#fileInput').setInputFiles([
+   {name:'valid.pdf',mimeType:'application/pdf',buffer:await makePdf([330])},
+   {name:'broken.pdf',mimeType:'application/pdf',buffer:Buffer.from('invalid pdf')}]);
+  let downloads=0;p.on('download',()=>downloads++);
+  await p.locator('#runTool').click();
+  await p.locator('#status.err').waitFor({state:'visible',timeout:30000});
+  assert.equal(downloads,0);
+ }finally{await p.close();}
+});
 await check('Theme preferences persist and EN FR ES navigation stays usable',async()=>{
  const p=await pageAt('/');
  try{
