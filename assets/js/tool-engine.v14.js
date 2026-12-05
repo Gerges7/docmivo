@@ -308,7 +308,26 @@ async function processTool(){
   } else if(slug==='ocr-pdf'){
    const data=new Uint8Array(await files[0].arrayBuffer()),pdf=await pdfjsLib.getDocument({data}).promise,lang=$('#ocrLang').value;let text='';for(let i=1;i<=pdf.numPages;i++){status(`OCR الصفحة ${i} من ${pdf.numPages} — قد يستغرق ذلك بعض الوقت…`);const canvas=await renderCanvasFromPage(pdf,i,1.5),r=await Tesseract.recognize(canvas,lang,{logger:m=>{if(m.progress)status(`OCR الصفحة ${i}/${pdf.numPages}: ${Math.round(m.progress*100)}%`)}});text+=`\n\n--- Page ${i} ---\n${r.data.text}`;}download(new Blob([text],{type:'text/plain;charset=utf-8'}),'ocr-text.txt');
   } else if(slug==='pdf-info'){
-   const f=files[0],doc=await loadPdf(f),info={name:f.name,size:human(f.size),pages:doc.getPageCount(),title:doc.getTitle()||'—',author:doc.getAuthor()||'—',subject:doc.getSubject()||'—',creator:doc.getCreator()||'—',producer:doc.getProducer()||'—'};$('#infoBox').innerHTML=Object.entries(info).map(([k,v])=>`<div class="file-row"><strong style="min-width:110px">${k}</strong><span>${String(v).replace(/[&<>]/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[s]))}</span></div>`).join('');
+   const f=files[0],host=$('#infoBox');host.replaceChildren();
+   const doc=await PDFDocument.load(await f.arrayBuffer(),{ignoreEncryption:false,updateMetadata:false});
+   const safeRead=fn=>{try{return fn()||'—'}catch{return '—'}};
+   const info={name:f.name,size:human(f.size),pages:doc.getPageCount(),title:safeRead(()=>doc.getTitle()),author:safeRead(()=>doc.getAuthor()),subject:safeRead(()=>doc.getSubject()),creator:safeRead(()=>doc.getCreator()),producer:safeRead(()=>doc.getProducer()),keywords:safeRead(()=>doc.getKeywords())};
+   function infoRow(parent,key,value){const row=document.createElement('div');row.className='file-row';const label=document.createElement('strong');label.style.minWidth='110px';label.textContent=key;const val=document.createElement('span');val.style.overflowWrap='anywhere';val.textContent=String(value);row.append(label,val);parent.appendChild(row);}
+   Object.entries(info).forEach(([key,value])=>infoRow(host,key,value));
+   const report=document.createElement('section');report.id='dm-pdf-health';report.className='content-block';host.appendChild(report);
+   const heading=document.createElement('h2');heading.textContent='فحص صحة وخصوصية PDF';report.appendChild(heading);
+   const pages=doc.getPages(),sizes=new Set(),rotations=new Map();let unusual=0;
+   for(const page of pages){const {width,height}=page.getSize();const angle=((page.getRotation().angle%360)+360)%360;sizes.add(Math.round(width*100)/100+' × '+Math.round(height*100)/100);rotations.set(angle,(rotations.get(angle)||0)+1);if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)unusual++;}
+   infoRow(report,'قراءة البنية','نجحت قراءة الملف؛ لا يعد هذا تحققًا كاملًا من معيار PDF.');
+   infoRow(report,'أبعاد الصفحات (pt)',[...sizes].slice(0,12).join('؛ ')+(sizes.size>12?' …':'')||'—');
+   infoRow(report,'أحجام مختلفة',sizes.size>1?'نعم — راجع إعدادات الطباعة':'لا');
+   infoRow(report,'أبعاد غير صالحة',unusual);
+   infoRow(report,'تدوير الصفحات',[...rotations].map(([a,n])=>a+'°: '+n).join('؛ ')||'—');
+   const fields=safeRead(()=>String(doc.getForm().getFields().length));
+   infoRow(report,'حقول النموذج',fields);
+   const present=['title','author','subject','creator','producer','keywords'].filter(k=>info[k]!=='—');
+   infoRow(report,'حقول وصفية موجودة',present.join(', ')||'لم تظهر حقول ضمن نطاق هذا الفحص');
+   const note=document.createElement('p');note.textContent='راجع البيانات قبل المشاركة. وجود حقول وصفية أو نماذج ليس دليلًا على تسريب. لا يفحص هذا التقرير النص المخفي أو الصور أو المرفقات أو التوقيعات أو البرمجيات الضارة، ولا يضمن إزالة البيانات الحساسة.';report.appendChild(note);
   } else if(slug==='remove-metadata'){
    const doc=await loadPdf(files[0]);doc.setTitle('');doc.setAuthor('');doc.setSubject('');doc.setKeywords([]);doc.setCreator('');doc.setProducer('');download(new Blob([await doc.save()],{type:'application/pdf'}),'metadata-removed.pdf');
   } else if(slug==='edit-metadata'){
