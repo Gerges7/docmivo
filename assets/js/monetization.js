@@ -3,7 +3,7 @@
   if(!document.body||document.body.getAttribute('data-ads-enabled')!=='true')return;
   var path=location.pathname;
   function consentGranted(){
-    try{var prefs=window.DocMivoConsent&&window.DocMivoConsent.get();return !!(prefs&&prefs.ads===true);}
+    try{if(navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1')return false;var prefs=window.DocMivoConsent&&window.DocMivoConsent.get();return !!(prefs&&prefs.ads===true);}
     catch(e){return false;}
   }
   function labelFor(slot){
@@ -82,12 +82,14 @@
     (config.placements||[]).forEach(function(placement){
       var slot=document.querySelector('.dm-ad-slot[data-ad-placement="'+placement.id+'"]');
       if(!slot||['loaded','loading','observing'].includes(slot.dataset.adState))return;
-      var mobile=window.matchMedia&&window.matchMedia('(max-width: 600px)').matches;
+      var available=slot.parentElement?slot.parentElement.clientWidth:window.innerWidth;
+      var mobile=window.matchMedia&&window.matchMedia('(max-width: 767px)').matches;
+      if(placement.provider==='adsterra'&&placement.desktopZone&&placement.desktopZone.width>available)mobile=true;
       if((mobile&&!placement.mobile)||(!mobile&&!placement.desktop)){clearSlot(slot,'device-disabled');return;}
       var load=function(){
         if(!consentGranted()){clearSlot(slot,'denied');return;}
         slot.dataset.adState='loading';
-        if(placement.provider==='adsterra'){var zone=mobile?placement.mobileZone:placement.desktopZone;if(zone)renderAdsterra(slot,zone);else clearSlot(slot,'unavailable');}
+        if(placement.provider==='adsterra'){var zone=mobile?placement.mobileZone:placement.desktopZone;if(zone&&zone.width<=available)renderAdsterra(slot,zone);else clearSlot(slot,'unavailable');}
         else if(placement.provider==='adsense'){renderAdSense(slot,placement).catch(function(){clearSlot(slot,'failed');});}
         else if(placement.provider==='infolinks')renderInfolinks(slot,placement);
         else if(placement.provider==='mediaNet')renderMediaNet(slot,placement);
