@@ -1,4 +1,4 @@
-import {handleMonetizationRequest,readMonetizationConfig,hasActivePlacementForPath,isEligibleMonetizationPath,requiresTcfForCountry} from './monetization.mjs';
+import {handleMonetizationRequest,readMonetizationConfig,hasActivePlacementForPath,isEligibleMonetizationPath,requiresTcfForCountry,isolatedImageTool} from './monetization.mjs';
 /** DocMivo Cloudflare Worker. Static HTML stays in ./dist; APIs run at the edge. */
 const CONVERTER_MODES = new Set([
   'word_to_pdf','excel_to_pdf','powerpoint_to_pdf','protect_pdf','unlock_pdf',
@@ -204,6 +204,14 @@ function securityHeaders(request,response){
   const requestUrl=new URL(request.url);
   if(requestUrl.hostname.endsWith('.workers.dev')||requestUrl.pathname.startsWith('/admin/monetization'))headers.set('X-Robots-Tag','noindex, nofollow');
   if(requestUrl.pathname.includes('/api/')||requestUrl.pathname.startsWith('/admin/monetization'))headers.set('Cache-Control','no-store, max-age=0');
+  if(requestUrl.pathname.startsWith('/isolated-tools/')||requestUrl.pathname.startsWith('/ad-tool-shells/')){
+    headers.set('X-Robots-Tag','noindex, nofollow');
+    headers.set('Cache-Control','no-store, max-age=0');
+  }
+  if(requestUrl.pathname.startsWith('/isolated-tools/')){
+    headers.set('Content-Security-Policy',"sandbox allow-scripts allow-forms allow-downloads; default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'; object-src 'none'");
+    headers.set('Referrer-Policy','no-referrer');
+  }
   return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
 }
 export default {
@@ -220,11 +228,21 @@ export default {
     else if(u.pathname==='/api/health')response=json({ok:true,service:'docmivo-cloudflare',ai:aiReady(env),converter:converterReady(env)});
     else if(request.method!=='GET'&&request.method!=='HEAD') response=err('Method not allowed.',405);
     else if(env.ASSETS?.fetch){
-      response=await env.ASSETS.fetch(request);
+      const pilot=isolatedImageTool(u.pathname);
+      const adsConfig=isEligibleMonetizationPath(u.pathname)?await readMonetizationConfig(env):null;
+      let active=!!adsConfig&&hasActivePlacementForPath(adsConfig,u.pathname);
+      if(pilot&&active){
+        const shellUrl=new URL('/ad-tool-shells/'+pilot,request.url);
+        const shell=await env.ASSETS.fetch(new Request(shellUrl,request));
+        if(shell.status===200&&/text\/html/i.test(shell.headers.get('content-type')||'')){
+          const headers=new Headers(shell.headers);headers.delete('X-Robots-Tag');headers.set('Cache-Control','no-store, max-age=0');
+          response=new Response(shell.body,{status:shell.status,headers});
+        }else active=false;
+      }
+      if(!response)response=await env.ASSETS.fetch(request);
       const contentType=response.headers.get('content-type')||'';
-      if(request.method==='GET'&&response.status===200&&/text\/html/i.test(contentType)&&isEligibleMonetizationPath(u.pathname)){
-        const adsConfig=await readMonetizationConfig(env);
-        if(hasActivePlacementForPath(adsConfig,u.pathname)){
+      if(request.method==='GET'&&response.status===200&&/text\/html/i.test(contentType)&&active){ 
+        if(!pilot||response.headers.get('Cache-Control')?.includes('no-store')){
           const country=request.cf&&request.cf.country?request.cf.country:'';
           const requiresTcf=requiresTcfForCountry(country);
           response=new HTMLRewriter().on('body',{element(element){element.setAttribute('data-ads-enabled','true');element.setAttribute('data-ads-requires-tcf',requiresTcf?'true':'false');}}).transform(response);
