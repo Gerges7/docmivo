@@ -128,6 +128,30 @@ await check('Consent defaults to denied and can be reopened without blocking PDF
   await p.locator('.dm-consent-banner').waitFor({state:'visible'});
  }finally{await p.close();}
 });
+await check('Analytics library loads only with explicit analytics consent and stops after withdrawal',async()=>{
+ const isolated=await browser.newContext({viewport:{width:1280,height:800}});
+ let requests=0;
+ await isolated.route('**/gtag/js?*',route=>{requests++;return route.fulfill({contentType:'application/javascript',body:'// analytics stub for consent test'});});
+ const p=await isolated.newPage();
+ try{
+  await p.goto(BASE+'/',{waitUntil:'domcontentloaded'});
+  await p.locator('.dm-consent-banner').waitFor({state:'visible'});
+  assert.equal(await p.locator('script[src*="googletagmanager.com/gtag/js"]').count(),0);
+  assert.equal(requests,0);
+  await p.locator('[data-consent-customize]').click();
+  await p.locator('#dm-consent-analytics').check();
+  await p.locator('#dm-consent-ads').uncheck();
+  await p.locator('[data-consent-save]').click();
+  await p.waitForFunction(()=>!!document.querySelector('script[data-docmivo-analytics]'));
+  await p.waitForFunction(()=>window.docmivoAnalyticsAllowed===true);
+  assert.equal(await p.locator('script[data-docmivo-analytics]').count(),1);
+  await p.locator('#privacy-settings-link').click();
+  await p.locator('[data-consent-reject]').click();
+  await p.waitForLoadState('domcontentloaded');
+  await p.waitForFunction(()=>window.docmivoAnalyticsAllowed===false&&!document.querySelector('script[data-docmivo-analytics]'));
+  assert.equal(await p.locator('script[src*="googletagmanager.com/gtag/js"]').count(),0);
+ }finally{await isolated.close();}
+});
 await check('PDF workflow guide offers useful interactive checklists on mobile',async()=>{
  const p=await pageAt('/guides/pdf-workflows',390);
  try{
