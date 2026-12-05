@@ -110,7 +110,7 @@ function isEligibleMonetizationPath(path){
 }
 function pathMatches(pattern,path){
   if(pattern.endsWith('*'))return path.startsWith(pattern.slice(0,-1))&&path.length>pattern.length-1;
-  return pattern===path||pattern===path+'/';
+  return pattern===path||(pattern!=='/'&&path===pattern+'/');
 }
 function getActivePlacements(config,path){
   const cfg=normalizeConfig(config);
