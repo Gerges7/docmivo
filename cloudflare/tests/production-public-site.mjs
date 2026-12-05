@@ -143,7 +143,7 @@ await check('Nonisolated interactive tools remain ad-free; isolated tools may sh
  }
 });
 await check('Tool pilot has a separate isolated workspace whenever ad configuration is active',async()=>{
- for(const slug of ['image-resize','image-compress','qr-code','merge-pdf','extract-pages','delete-pages','rotate-pdf','reorder-pages']){
+ for(const slug of ['image-resize','image-compress','qr-code','merge-pdf','extract-pages','delete-pages','rotate-pdf','reorder-pages','split-pdf']){
   const route='/tools/'+slug;
   const config=JSON.parse((await fetchText('/api/monetization/config?path='+encodeURIComponent(route))).body);
   const {body}=await fetchText(route);
@@ -161,7 +161,7 @@ await check('Tool pilot has a separate isolated workspace whenever ad configurat
    assert.equal(config.placements.length,1);
    assert.equal(config.activeProvider,'adsterra');
   }else{
-   assert.match(body,slug==='qr-code'?/id="qrForm"/:['merge-pdf','extract-pages','delete-pages','rotate-pdf','reorder-pages'].includes(slug)?/id="fileInput"/:/id="imageInput"/);
+   assert.match(body,slug==='qr-code'?/id="qrForm"/:['merge-pdf','extract-pages','delete-pages','rotate-pdf','reorder-pages','split-pdf'].includes(slug)?/id="fileInput"/:/id="imageInput"/);
    assert.doesNotMatch(body,/data-ad-placement=/);
   }
   console.log('ISOLATED TOOL MONETIZATION '+slug+' '+JSON.stringify({enabled:config.enabled,provider:config.activeProvider,requiresConsent:config.requireConsent}));
