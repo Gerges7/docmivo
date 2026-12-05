@@ -364,7 +364,22 @@ async function processTool(){
    infoRow(report,'حقول وصفية موجودة',present.join(', ')||'لم تظهر حقول ضمن نطاق هذا الفحص');
    const note=document.createElement('p');note.textContent='راجع البيانات قبل المشاركة. وجود حقول وصفية أو نماذج ليس دليلًا على تسريب. لا يفحص هذا التقرير النص المخفي أو الصور أو المرفقات أو التوقيعات أو البرمجيات الضارة، ولا يضمن إزالة البيانات الحساسة.';report.appendChild(note);
   } else if(slug==='remove-metadata'){
-   const doc=await loadPdf(files[0]);doc.setTitle('');doc.setAuthor('');doc.setSubject('');doc.setKeywords([]);doc.setCreator('');doc.setProducer('');download(new Blob([await doc.save()],{type:'application/pdf'}),'metadata-removed.pdf');
+   const inputs=files.slice();
+   if(inputs.length>20||inputs.reduce((sum,f)=>sum+f.size,0)>100*1024*1024)throw new Error('يمكن معالجة حتى 20 ملفًا بإجمالي 100 MiB في الدفعة الواحدة.');
+   const zip=inputs.length>1?new JSZip():null;
+   let single=null;
+   for(let i=0;i<inputs.length;i++){
+    status('تنظيف الحقول الوصفية للملف '+(i+1)+' من '+inputs.length+'…');
+    const doc=await PDFDocument.load(await inputs[i].arrayBuffer(),{ignoreEncryption:false,updateMetadata:false});
+    const count=doc.getPageCount();
+    doc.setTitle('');doc.setAuthor('');doc.setSubject('');doc.setKeywords([]);doc.setCreator('');doc.setProducer('');
+    const bytes=await doc.save(),verified=await PDFDocument.load(bytes,{ignoreEncryption:false,updateMetadata:false});
+    if(verified.getPageCount()!==count||[verified.getTitle(),verified.getAuthor(),verified.getSubject(),verified.getKeywords(),verified.getCreator(),verified.getProducer()].some(v=>String(v||'').trim()))throw new Error('تعذر التحقق من تنظيف الملف رقم '+(i+1)+'. لم يتم تنزيل الدفعة.');
+    if(zip)zip.file('metadata-removed-'+String(i+1).padStart(2,'0')+'.pdf',bytes);
+    else single=bytes;
+   }
+   if(zip)download(await zip.generateAsync({type:'blob'}),'metadata-removed-batch.zip');
+   else download(new Blob([single],{type:'application/pdf'}),'metadata-removed.pdf');
   } else if(slug==='edit-metadata'){
    const doc=await loadPdf(files[0]);doc.setTitle($('#metaTitle').value||'');doc.setAuthor($('#metaAuthor').value||'');doc.setSubject($('#metaSubject').value||'');doc.setKeywords(($('#metaKeywords').value||'').split(',').map(x=>x.trim()).filter(Boolean));download(new Blob([await doc.save()],{type:'application/pdf'}),'metadata-updated.pdf');
   } else if(slug==='text-to-pdf'){

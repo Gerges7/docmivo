@@ -28,7 +28,7 @@ window.DOCMIVO_TOOLS = [
  {"slug":"grayscale-pdf","icon":"◐","cat":"optimize","title":"تحويل PDF لأبيض وأسود","desc":"حوّل الصفحات إلى Grayscale لإنشاء نسخة أحادية اللون.","accept":".pdf","multiple":false,"noFile":false},
  {"slug":"flatten-pdf","icon":"🧱","cat":"security","title":"Flatten PDF","desc":"ثبّت حقول النماذج التفاعلية داخل PDF قبل المشاركة أو الطباعة.","accept":".pdf","multiple":false,"noFile":false},
  {"slug":"edit-metadata","icon":"🏷️","cat":"security","title":"تعديل بيانات PDF","desc":"عدّل Title وAuthor وSubject وKeywords داخل ملف PDF.","accept":".pdf","multiple":false,"noFile":false},
- {"slug":"remove-metadata","icon":"🧹","cat":"security","title":"إزالة البيانات الوصفية","desc":"احذف Title وAuthor وSubject وKeywords قبل مشاركة الملف.","accept":".pdf","multiple":false,"noFile":false},
+ {"slug":"remove-metadata","icon":"🧹","cat":"security","title":"إزالة البيانات الوصفية","desc":"احذف Title وAuthor وSubject وKeywords قبل مشاركة الملف.","accept":".pdf","multiple":true,"noFile":false},
  {"slug":"pdf-info","icon":"ℹ️","cat":"security","title":"معلومات PDF","desc":"اعرض عدد الصفحات والحجم والبيانات الوصفية للمستند.","accept":".pdf","multiple":false,"noFile":false},
  {"slug":"compare-pdf","icon":"🆚","cat":"security","title":"مقارنة ملفي PDF","desc":"قارن ملفي PDF بصريًا صفحة بصفحة واحصل على صور توضح مناطق الاختلاف.","accept":".pdf","multiple":true,"noFile":false},
  {"slug":"fill-pdf-form","icon":"✅","cat":"edit","title":"تعبئة نموذج PDF","desc":"املأ حقول PDF التفاعلية باستخدام JSON ثم احفظ نسخة جديدة اختيارياً بعد Flatten.","accept":".pdf","multiple":false,"noFile":false},
