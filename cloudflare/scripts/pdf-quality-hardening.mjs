@@ -121,7 +121,7 @@ const COMPRESS_NEW = `} else if(slug==='compress-pdf'||slug==='grayscale-pdf'){
   `;
 
 const OCR_NEW = `} else if(slug==='ocr-pdf'){
-   const raw=new Uint8Array(await files[0].arrayBuffer());
+   const sourceFile=files[0],raw=new Uint8Array(await sourceFile.arrayBuffer());
    const pdf=await pdfjsLib.getDocument({data:raw}).promise;
    const lang=docmivoOcrLanguages($('#ocrLang').value),strategy=$('#ocrStrategy')?.value||'smart';
    if(strategy!=='smart'&&strategy!=='force')throw new Error('وضع OCR غير معروف.');
@@ -157,6 +157,10 @@ const OCR_NEW = `} else if(slug==='ocr-pdf'){
      status('OCR الصفحة '+i+' من '+pdf.numPages+'…');
      const canvas=await renderCanvasFromPage(pdf,i,ocrScale);
      try{
+      if($('#ocrEnhanceContrast')?.checked===true&&typeof docmivoOcrEnhancePixels==='function'){
+       const ctx=canvas.getContext('2d'),pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
+       if(docmivoOcrEnhancePixels(pixels.data))ctx.putImageData(pixels,0,0);
+      }
       const result=await worker.recognize(canvas),value=String(result?.data?.text||'').trim();
       allText+='\\n\\n--- Page '+i+' (OCR) ---\\n'+value;
       if(value)nonempty++;
@@ -164,6 +168,7 @@ const OCR_NEW = `} else if(slug==='ocr-pdf'){
      }finally{canvas.width=0;canvas.height=0;}
     }
     if(!nonempty)throw new Error('لم يتم التعرف على نص في الملف. جرّب لغة أخرى أو ملفًا أوضح.');
+    if(files[0]!==sourceFile)throw new Error('تغير الملف أثناء المعالجة. شغّل OCR على الملف الجديد.');
     if($('#ocrReviewBeforeDownload')?.checked===true&&reviewPanel&&reviewText&&reviewDownload){
      reviewText.value=allText.trimStart();reviewPanel.hidden=false;
      reviewDownload.onclick=()=>{if(reviewPanel.hidden)return;const value=reviewText.value;if(!value.trim()){status('أضف نصًا قبل التنزيل.','err');return;}download(new Blob([value],{type:'text/plain;charset=utf-8'}),'ocr-text.txt');};
