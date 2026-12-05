@@ -3,7 +3,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 const sha=value=>createHash('sha256').update(value).digest('hex');
-export const trackedAssets=['assets/js/isolated-pdf-merge.js','assets/js/isolated-pdf-pages.js','assets/js/vendor/pdf-lib.min.js','assets/js/vendor/jszip.min.js','assets/js/monetization.js','assets/js/consent-manager.js','assets/js/v17-image.js','assets/js/v17-qr.js'];
+export const trackedAssets=['assets/js/isolated-pdf-merge.js','assets/js/isolated-pdf-pages.js','assets/js/vendor/pdf-lib.min.js','assets/js/vendor/jszip.min.js','assets/js/monetization.js','assets/js/consent-manager.js','assets/js/v17-image.js','assets/js/v17-qr.js','assets/js/isolated-extract-text.mjs','assets/js/vendor/pdfjs.mjs','assets/js/vendor/pdfjs-worker.mjs','assets/js/isolated-images-to-pdf.js'];
 export function releaseMarker(html){
  const tags=html.match(/<meta\b[^>]*>/gi)||[];
  const found=tags.filter(t=>/\bname\s*=\s*["']docmivo-release["']/i.test(t));
