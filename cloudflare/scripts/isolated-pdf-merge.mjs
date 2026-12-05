@@ -29,7 +29,7 @@ export function makeMergeAdShell(html){
  let shell=html.slice(0,start)+frame+html.slice(end);
  shell=shell.replace(/<script\b[^>]*src=["'][^"']*(?:pdf-lib(?:\.min)?|pdf(?:\.min)?|jszip(?:\.min)?|tool-engine\.v14|ads\.v14)\.js(?:\?[^"']*)?["'][^>]*>\s*<\/script>/gi,'');
  if(/id="fileInput"|id="runTool"|id="dm-workflow-pages"|tool-engine\.v14\.js/.test(shell))throw Error('Merge controls or engine leaked into ad shell');
- const marker='</div></main>';
+ const marker='</main>';
  if(!shell.includes(marker)||!shell.includes('</body>'))throw Error('Merge editorial content boundary missing');
  const banner='<div class="dm-ad-slot" data-ad-placement="isolatedTool" aria-label="مساحة إعلانية" style="margin:40px auto 24px"></div>';
  return shell.replace(marker,banner+marker).replace('</body>','<script defer src="/assets/js/monetization.js?v=4"></script></body>');
