@@ -11,7 +11,7 @@ const ADSENSE_SCRIPT_RE=/<script\b(?=[^>]*\bsrc=["'][^"']*pagead2\.googlesyndica
 const ADSENSE_INLINE_RE=/<script\b(?![^>]*\bsrc\s*=)[^>]*>(?:(?!<\/script>)[\s\S])*?\badsbygoogle\b(?:(?!<\/script>)[\s\S])*?<\/script>/gi;
 const LEGACY_AD_LOADER_RE=/<script\b(?=[^>]*\bsrc=["'][^"']*\/assets\/js\/ads(?:\.v\d+)?\.js(?:\?[^"']*)?["'])[^>]*>\s*<\/script>/gi;
 const THIRD_PARTY_AD_SCRIPT_RE=/<script\b(?=[^>]*\bsrc=["'](?:https?:)?\/\/[^"']*(?:highperformanceformat\.com|topcreativeformat\.com|bauval\.org|resources\.infolinks\.com|contextual\.media\.net|monetag\.com)[^"']*["'])[^>]*>\s*<\/script>/gi;
-const CONSENT_SCRIPT='<script defer src="/assets/js/consent-manager.js?v=1"></script>';
+const CONSENT_SCRIPT='<script defer src="/assets/js/consent-manager.js?v=2"></script>';
 const MONETIZATION_SCRIPT='<script defer src="/assets/js/monetization.js?v=4"></script>';
 const CONSENT_BOOT='<script>(function(){try{var c=JSON.parse(localStorage.getItem("docmivo:consent:v1")||"null");var p=navigator.globalPrivacyControl===true||navigator.doNotTrack==="1"||window.doNotTrack==="1";if(!p&&c&&c.ads===true)document.documentElement.classList.add("dm-ads-consented")}catch(e){}})();</script>';
 
