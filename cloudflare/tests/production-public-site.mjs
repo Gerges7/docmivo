@@ -61,7 +61,7 @@ await check('Ad networks stay disabled until approval and explicit consent',asyn
  const article=(await fetchText('/guides/merge-pdf-guide')).body;
  assert.match(article,/data-ad-placement=["']guideArticle["']/,'Editorial article placement missing');
  assert.match(article,/monetization\.js/,'Article manager missing');
- for(const route of ['/tools/merge-pdf','/tools/qr-code','/tools/compress-pdf']){
+ for(const route of ['/tools/merge-pdf','/tools/compress-pdf']){
   const page=(await fetchText(route)).body;
   assert.doesNotMatch(page,/monetization\.js|adsbygoogle\.js|highperformanceformat\.com/i,'Interactive tool must remain ad-free: '+route);
  }
@@ -129,7 +129,7 @@ await check('every indexed page is free of active third-party ad scripts by defa
  console.log('INFO: ad network scripts are absent from all '+targets.length+' sitemap pages until explicit activation.');
 });
 await check('Nonisolated interactive tools remain ad-free; isolated tools may show approved banners',async()=>{
- const monetizationExcluded=['/tools/qr-code','/tools/merge-pdf','/tools/compress-pdf','/tools/sign-pdf','/tools/watermark-pdf','/tools/ocr-pdf','/tools/rotate-pdf'];
+ const monetizationExcluded=['/tools/merge-pdf','/tools/compress-pdf','/tools/sign-pdf','/tools/watermark-pdf','/tools/ocr-pdf','/tools/rotate-pdf'];
  for(const route of monetizationExcluded){
   const page=(await fetchText(route)).body;
   assert.doesNotMatch(page,/monetization\.js|adsbygoogle\.js|highperformanceformat\.com/i,'Tool must not load ads: '+route);
@@ -143,7 +143,7 @@ await check('Nonisolated interactive tools remain ad-free; isolated tools may sh
  }
 });
 await check('Image pilot has a separate isolated workspace whenever ad configuration is active',async()=>{
- for(const slug of ['image-resize','image-compress']){
+ for(const slug of ['image-resize','image-compress','qr-code']){
   const route='/tools/'+slug;
   const config=JSON.parse((await fetchText('/api/monetization/config?path='+encodeURIComponent(route))).body);
   const {body}=await fetchText(route);
@@ -157,11 +157,11 @@ await check('Image pilot has a separate isolated workspace whenever ad configura
   if(config.enabled){
    assert.match(body,/data-ad-placement="isolatedTool"/);
    assert.match(body,/sandbox="allow-scripts allow-forms allow-downloads"/);
-   assert.doesNotMatch(body,/id="imageInput"|id="imageRun"/);
+   assert.doesNotMatch(body,/id="imageInput"|id="imageRun"|id="qrForm"|id="wifiPassword"/);
    assert.equal(config.placements.length,1);
    assert.equal(config.activeProvider,'adsterra');
   }else{
-   assert.match(body,/id="imageInput"/);
+   assert.match(body,slug==='qr-code'?/id="qrForm"/:/id="imageInput"/);
    assert.doesNotMatch(body,/data-ad-placement=/);
   }
   console.log('IMAGE TOOL MONETIZATION '+slug+' '+JSON.stringify({enabled:config.enabled,provider:config.activeProvider,requiresConsent:config.requireConsent}));
