@@ -607,6 +607,36 @@ await check('Isolated Split PDF downloads verified parts and rejects invalid gro
   assert.equal(await frame.locator('body').evaluate(async()=>{try{await fetch('/api/health');return false;}catch{return true;}}),true);
  }finally{await p.close();}
 });
+await check('Isolated modern PDF.js extracts real text and refuses an empty result without external requests',async()=>{
+ const p=await context.newPage();
+ const external=[];
+ const errors=[];
+ p.on('request',req=>{if(/^https?:/.test(req.url())&&!req.url().startsWith(BASE+'/'))external.push(req.url());});
+ p.on('pageerror',err=>errors.push(err.message));
+ try{
+  await p.route(BASE+'/qa-text-isolation',route=>route.fulfill({contentType:'text/html',body:'<html><body><iframe style="width:100%;height:900px" sandbox="allow-scripts allow-forms allow-downloads" src="/isolated-tools/extract-text"></iframe></body></html>'}));
+  await p.goto(BASE+'/qa-text-isolation',{waitUntil:'domcontentloaded'});
+  const frame=p.frameLocator('iframe');
+  await frame.locator('body[data-extract-ready=true]').waitFor({state:'attached',timeout:30000});
+  assert.equal(await p.evaluate(()=>{try{void document.querySelector('iframe').contentWindow.document;return false;}catch(e){return e.name==='SecurityError';}}),true);
+  await frame.locator('#fileInput').setInputFiles([{name:'synthetic.pdf',mimeType:'application/pdf',buffer:await makePdf([320,420])}]);
+  const [download]=await Promise.all([p.waitForEvent('download',{timeout:30000}),frame.locator('#runTool').click()]);
+  assert.equal(download.suggestedFilename(),'extracted-text.txt');
+  const output=fs.readFileSync(await download.path(),'utf8');
+  assert.match(output,/--- Page 1 ---\s+DOCMIVO PAGE 1/);
+  assert.match(output,/--- Page 2 ---\s+DOCMIVO PAGE 2/);
+  const blank=await PDFDocument.create();blank.addPage([320,420]);
+  let unwanted=0;p.on('download',()=>unwanted++);
+  await frame.locator('#fileInput').setInputFiles([{name:'blank.pdf',mimeType:'application/pdf',buffer:Buffer.from(await blank.save())}]);
+  await frame.locator('#runTool').click();
+  await frame.locator('#status.err').waitFor({state:'visible',timeout:30000});
+  assert.match(await frame.locator('#status').innerText(),/OCR/);
+  assert.equal(unwanted,0);
+  assert.equal(await frame.locator('body').evaluate(async()=>{try{await fetch('/api/health');return false;}catch{return true;}}),true);
+  assert.deepEqual(external,[]);
+  assert.deepEqual(errors,[]);
+ }finally{await p.close();}
+});
 await check('Paused converter page is explicitly unavailable and noindex',async()=>{
  const p=await pageAt('/tools/word-to-pdf');
  try{
