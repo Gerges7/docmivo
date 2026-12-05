@@ -56,3 +56,4 @@ run.addEventListener('click',async()=>{
  finally{if(task)try{await task.destroy();}catch{}busy=false;render();}
 });
 render();
+document.body.dataset.extractReady='true';
