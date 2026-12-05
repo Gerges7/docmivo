@@ -571,13 +571,23 @@ await check('Visual compression genuinely reduces image-only PDF while preservin
   await targetPage.locator('#fileInput').setInputFiles([{name:'target-scan.pdf',mimeType:'application/pdf',buffer:input}]);
   await targetPage.locator('#compressTargetKB').fill('200');
   await targetPage.locator('#scale').selectOption('1');
-  const [download]=await Promise.all([targetPage.waitForEvent('download',{timeout:60000}),targetPage.locator('#runTool').click()]);
+  await targetPage.locator('#compressPreview').check();
+  let downloads=0;targetPage.on('download',()=>downloads++);
+  await targetPage.locator('#runTool').click();
+  await targetPage.locator('#dm-compression-preview').waitFor({state:'visible',timeout:60000});
+  assert.equal(downloads,0);
+  assert.equal(await targetPage.locator('#dm-compression-canvases canvas').count(),2);
+  assert.match(await targetPage.locator('#dm-compression-summary').innerText(),/الصفحة الأولى/);
+  const [download]=await Promise.all([targetPage.waitForEvent('download',{timeout:30000}),targetPage.locator('#dm-compression-download').click()]);
   const bytes=fs.readFileSync(await download.path());
   assert.ok(bytes.length<=200*1024,'Downloaded result must meet the chosen target');
   const targetDoc=await PDFDocument.load(bytes);
   assert.equal(targetDoc.getPageCount(),1);
   assert.equal(Math.round(targetDoc.getPage(0).getWidth()),400);
   assert.equal(Math.round(targetDoc.getPage(0).getHeight()),500);
+  await targetPage.locator('#fileInput').setInputFiles([{name:'new-scan.pdf',mimeType:'application/pdf',buffer:input}]);
+  assert.equal(await targetPage.locator('#dm-compression-preview').isVisible(),false);
+  assert.equal(await targetPage.locator('#dm-compression-canvases canvas').count(),0);
  }finally{await targetPage.close();}
 });
 await check('Grayscale PDF returns valid pages instead of an empty or renamed image',async()=>{
