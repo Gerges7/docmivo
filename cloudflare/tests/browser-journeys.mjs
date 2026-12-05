@@ -519,6 +519,28 @@ await check('Isolated QR workspace protects Wi-Fi input and downloads PNG and SV
   assert.equal(await frame.locator('body').evaluate(async()=>{try{await fetch('/api/health');return false;}catch{return true;}}),true);
  }finally{await p.close();}
 });
+await check('Isolated PDF merge rejects parent inspection and produces ordered rotated real PDF',async()=>{
+ const p=await context.newPage();
+ try{
+  await p.route(BASE+'/qa-merge-isolation',route=>route.fulfill({contentType:'text/html',body:'<html><body><iframe style="width:100%;height:1100px" sandbox="allow-scripts allow-forms allow-downloads" src="/isolated-tools/merge-pdf"></iframe></body></html>'}));
+  await p.goto(BASE+'/qa-merge-isolation',{waitUntil:'domcontentloaded'});
+  const frame=p.frameLocator('iframe');
+  await frame.locator('#fileInput').waitFor({state:'attached'});
+  assert.equal(await p.evaluate(()=>{try{void document.querySelector('iframe').contentWindow.document;return false;}catch(e){return e.name==='SecurityError';}}),true);
+  const first=await makePdf([320,420]),second=await makePdf([620]);
+  await frame.locator('#fileInput').setInputFiles([{name:'one.pdf',mimeType:'application/pdf',buffer:first},{name:'two.pdf',mimeType:'application/pdf',buffer:second}]);
+  await frame.locator('#dm-workflow-options summary').click();
+  await frame.locator('#dm-workflow-pages').fill('3,1');
+  await frame.locator('#dm-workflow-rotate').selectOption('90');
+  await frame.locator('#dm-workflow-metadata').check();
+  const [dl]=await Promise.all([p.waitForEvent('download',{timeout:30000}),frame.locator('#runTool').click()]);
+  assert.equal(dl.suggestedFilename(),'pdf-workflow.pdf');
+  const doc=await PDFDocument.load(fs.readFileSync(await dl.path()),{updateMetadata:false});
+  assert.deepEqual(doc.getPages().map(x=>[x.getWidth(),x.getRotation().angle]),[[620,90],[320,90]]);
+  assert.equal(doc.getAuthor()||'','');assert.equal(doc.getProducer()||'','');
+  assert.equal(await frame.locator('body').evaluate(async()=>{try{await fetch('/api/health');return false;}catch{return true;}}),true);
+ }finally{await p.close();}
+});
 await check('Paused converter page is explicitly unavailable and noindex',async()=>{
  const p=await pageAt('/tools/word-to-pdf');
  try{
