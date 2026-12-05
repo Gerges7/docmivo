@@ -23,6 +23,19 @@ export function docmivoOcrPageSegMode(mode) {
   return layouts[mode];
 }
 
+export function docmivoOcrEnhancePixels(data) {
+  // Contrast stretch on luminance using percentile cutoffs to avoid amplifying isolated pixels.
+  const hist=new Uint32Array(256);let total=0;
+  for(let i=0;i<data.length;i+=4){if(data[i+3]<128)continue;const y=Math.round(.299*data[i]+.587*data[i+1]+.114*data[i+2]);hist[y]++;total++;}
+  if(!total)return false;
+  let low=0,high=255,sum=0;const cut=Math.floor(total*.01);
+  while(low<255&&sum+hist[low]<=cut){sum+=hist[low++];}
+  sum=0;while(high>0&&sum+hist[high]<=cut){sum+=hist[high--];}
+  if(high-low<20)return false;
+  for(let i=0;i<data.length;i+=4){if(data[i+3]<128)continue;const y=.299*data[i]+.587*data[i+1]+.114*data[i+2];const v=Math.max(0,Math.min(255,Math.round((y-low)*255/(high-low))));data[i]=data[i+1]=data[i+2]=v;}
+  return true;
+}
+
 const OLD_SCALE="const ocrScale=Math.min(1.7,Math.sqrt(10000000/(base.width*base.height)));";
 const NEW_SCALE="const ocrScale=docmivoOcrRenderScale($('#ocrDetail')?.value||'balanced',base.width*base.height);";
 const OLD_WORKER_SUFFIX = "      });\n     }\n     status('OCR الصفحة '+i+' من '+pdf.numPages+'…');";
@@ -40,7 +53,7 @@ export function patchOcrEngine(src){
   if(!src.includes('function docmivoUseTextLayer('))throw new Error('V18.6: requires V18.4 OCR engine first');
   let next=replaceExactlyOnce(src,OLD_SCALE,NEW_SCALE,'OCR render scale');
   next=replaceExactlyOnce(next,OLD_WORKER_SUFFIX,NEW_WORKER_SUFFIX,'OCR worker layout config');
-  const defs=docmivoOcrRenderScale.toString()+'\n'+docmivoOcrPageSegMode.toString()+'\n';
+  const defs=docmivoOcrRenderScale.toString()+'\n'+docmivoOcrPageSegMode.toString()+'\n'+docmivoOcrEnhancePixels.toString()+'\n';
   next=replaceExactlyOnce(next,'function parsePages(expr,total){',defs+'function parsePages(expr,total){','engine helper');
   return next;
 }
@@ -60,6 +73,7 @@ export function patchOcrLayoutHtml(src){
       <option value="line">سطر واحد فقط</option>
     </select></div>
    </div>
+   <p><label><input type="checkbox" id="ocrEnhanceContrast"> تحسين تباين النص المصور (اختياري)</label></p>
    <p class="notice" style="margin-top:8px">للمسح الصغير جرّب «نص صغير» و«كتلة نص واحدة». الدقة الأعلى تستخدم ذاكرة ووقتًا أكثر، ولا يمكنها استرجاع تفاصيل غير موجودة في الصورة.</p>`;
   return replaceExactlyOnce(src,OCR_PAGE_ANCHOR,ui+OCR_PAGE_ANCHOR,'OCR controls');
 }

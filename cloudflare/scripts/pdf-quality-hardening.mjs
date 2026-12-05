@@ -121,11 +121,15 @@ const COMPRESS_NEW = `} else if(slug==='compress-pdf'||slug==='grayscale-pdf'){
   `;
 
 const OCR_NEW = `} else if(slug==='ocr-pdf'){
-   const raw=new Uint8Array(await files[0].arrayBuffer());
+   const sourceFile=files[0],raw=new Uint8Array(await sourceFile.arrayBuffer());
    const pdf=await pdfjsLib.getDocument({data:raw}).promise;
    const lang=docmivoOcrLanguages($('#ocrLang').value),strategy=$('#ocrStrategy')?.value||'smart';
    if(strategy!=='smart'&&strategy!=='force')throw new Error('وضع OCR غير معروف.');
    let worker=null,allText='',nonempty=0,readFromPdf=0,ocrPages=0,pageInProgress=0;
+   const reviewPanel=$('#ocrReviewPanel'),reviewText=$('#ocrReviewText'),reviewDownload=$('#ocrReviewDownload');
+   if(reviewPanel)reviewPanel.hidden=true;
+   if(reviewText)reviewText.value='';
+   if(reviewDownload)reviewDownload.onclick=null;
    try{
     for(let i=1;i<=pdf.numPages;i++){
      pageInProgress=i;
@@ -134,7 +138,7 @@ const OCR_NEW = `} else if(slug==='ocr-pdf'){
      let embedded='';
      if(strategy==='smart'){
       const content=await page.getTextContent();
-      embedded=content.items.filter(x=>typeof x.str==='string').map(x=>x.str).join(' ').trim();
+      embedded=content.items.filter(x=>typeof x.str==='string').map(x=>x.str+(x.hasEOL?'\\n':' ')).join('').trim();
      }
      if(docmivoUseTextLayer(strategy,embedded)){
       allText+='\\n\\n--- Page '+i+' (embedded text) ---\\n'+embedded;
@@ -153,6 +157,10 @@ const OCR_NEW = `} else if(slug==='ocr-pdf'){
      status('OCR الصفحة '+i+' من '+pdf.numPages+'…');
      const canvas=await renderCanvasFromPage(pdf,i,ocrScale);
      try{
+      if($('#ocrEnhanceContrast')?.checked===true&&typeof docmivoOcrEnhancePixels==='function'){
+       const ctx=canvas.getContext('2d'),pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
+       if(docmivoOcrEnhancePixels(pixels.data))ctx.putImageData(pixels,0,0);
+      }
       const result=await worker.recognize(canvas),value=String(result?.data?.text||'').trim();
       allText+='\\n\\n--- Page '+i+' (OCR) ---\\n'+value;
       if(value)nonempty++;
@@ -160,8 +168,12 @@ const OCR_NEW = `} else if(slug==='ocr-pdf'){
      }finally{canvas.width=0;canvas.height=0;}
     }
     if(!nonempty)throw new Error('لم يتم التعرف على نص في الملف. جرّب لغة أخرى أو ملفًا أوضح.');
-    download(new Blob([allText.trimStart()],{type:'text/plain;charset=utf-8'}),'ocr-text.txt');
-    status('تم استخراج النص من '+pdf.numPages+' صفحة ('+readFromPdf+' بنص أصلي و'+ocrPages+' باستخدام OCR). الملف الناتج TXT، ويُفضّل مراجعة الأرقام والأسماء.','ok');
+    if(files[0]!==sourceFile)throw new Error('تغير الملف أثناء المعالجة. شغّل OCR على الملف الجديد.');
+    if($('#ocrReviewBeforeDownload')?.checked===true&&reviewPanel&&reviewText&&reviewDownload){
+     reviewText.value=allText.trimStart();reviewPanel.hidden=false;
+     reviewDownload.onclick=()=>{if(reviewPanel.hidden)return;const value=reviewText.value;if(!value.trim()){status('أضف نصًا قبل التنزيل.','err');return;}download(new Blob([value],{type:'text/plain;charset=utf-8'}),'ocr-text.txt');};
+    }else download(new Blob([allText.trimStart()],{type:'text/plain;charset=utf-8'}),'ocr-text.txt');
+    status('تم استخراج النص من '+pdf.numPages+' صفحة ('+readFromPdf+' بنص أصلي و'+ocrPages+' باستخدام OCR). الملف الناتج TXT، ويُفضّل مراجعة الأرقام والأسماء.'+($('#ocrReviewBeforeDownload')?.checked===true?' يمكنك تعديل النص في لوحة المراجعة قبل تنزيله.':''),'ok');
    }finally{
     if(worker)try{await worker.terminate();}catch{}
     try{await pdf.destroy();}catch{}
@@ -191,7 +203,12 @@ export function patchOcrPage(html) {
   if(!html.includes('id="ocrLang"')||!html.includes('id="runTool"'))throw new Error('V18.4: OCR page source changed');
   if(html.includes('id="ocrStrategy"'))throw new Error('V18.4: OCR page already patched');
   const newUI='<div class="field"><label for="ocrStrategy">طريقة استخراج النص</label><select id="ocrStrategy"><option value="smart" selected>ذكي: استخدم النص الأصلي إذا وجد، وOCR للصفحات المصورة</option><option value="force">OCR بصري لكل الصفحات</option></select></div><div class="notice" style="margin-top:14px">الناتج ملف TXT نصي، وليس PDF قابلًا للبحث. المعالجة على جهازك؛ يحتاج OCR تنزيل محرك وملفات اللغة أول استخدام.</div>';
-  return html.replace('<div class="notice" style="margin-top:14px">أول استخدام قد يحتاج تنزيل ملفات لغة OCR إلى المتصفح، وقد تكون العملية أبطأ على الهاتف.</div>',newUI);
+  const reviewToggle='<p><label><input type="checkbox" id="ocrReviewBeforeDownload"> مراجعة النص وتعديله قبل تنزيله (اختياري)</label></p>';
+  const panel='<section id="ocrReviewPanel" class="content-block" hidden><h2>مراجعة النص المستخرج</h2><p>صحح الكلمات والأسماء والأرقام عند الحاجة. لا يُرسل النص إلى الخادم.</p><label for="ocrReviewText">النص المستخرج</label><textarea id="ocrReviewText" dir="auto" rows="12" style="width:100%;box-sizing:border-box;resize:vertical" spellcheck="false"></textarea><button id="ocrReviewDownload" type="button" class="btn btn-primary">تنزيل النص بعد المراجعة</button></section>';
+  let result=html.replace('<div class="notice" style="margin-top:14px">أول استخدام قد يحتاج تنزيل ملفات لغة OCR إلى المتصفح، وقد تكون العملية أبطأ على الهاتف.</div>',newUI+reviewToggle);
+  if(result.includes('<div class="status" id="status"></div>'))result=result.replace('<div class="status" id="status"></div>','<div class="status" id="status"></div>'+panel);
+  else result+=panel;
+  return result;
 }
 export function installPdfQualityPatch(dist) {
   const files=[

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {docmivoOcrRenderScale,docmivoOcrPageSegMode,patchOcrEngine,patchOcrLayoutHtml,applyOcrReadability} from '../scripts/ocr-readability-hardening.mjs';
+import {docmivoOcrRenderScale,docmivoOcrPageSegMode,docmivoOcrEnhancePixels,patchOcrEngine,patchOcrLayoutHtml,applyOcrReadability} from '../scripts/ocr-readability-hardening.mjs';
 
 const OCR_ENGINE = `function docmivoUseTextLayer(mode, text){}\nfunction parsePages(expr,total){return [];}\n`+
 `async function process(){const base={width:450,height:280};\nconst ocrScale=Math.min(1.7,Math.sqrt(10000000/(base.width*base.height)));\n`+
@@ -65,4 +65,16 @@ test('site patch writes both OCR targets and nothing else',()=>{
    assert.match(readFileSync(path.join(d,'assets/js/tool-engine.v14.js'),'utf8'),/docmivoOcrRenderScale/);
    assert.match(readFileSync(path.join(d,'tools/ocr-pdf/index.html'),'utf8'),/ocrLayout/);
  }finally{rmSync(d,{recursive:true,force:true});}
+});
+
+test('optional contrast stretch expands faint text without modifying uniform pages',()=>{
+ const pixels=new Uint8ClampedArray([110,110,110,255,180,180,180,255,220,220,220,255]);
+ assert.equal(docmivoOcrEnhancePixels(pixels),true);
+ assert.equal(pixels[0],0);
+ assert.equal(pixels[8],255);
+ assert.equal(pixels[3],255);
+ const flat=new Uint8ClampedArray([190,190,190,255,190,190,190,255]);
+ assert.equal(docmivoOcrEnhancePixels(flat),false);
+ assert.equal(flat[0],190);
+ assert.match(patchOcrLayoutHtml(PAGE),/id="ocrEnhanceContrast"/);
 });
