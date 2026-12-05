@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "docmivo",
+  "main": "cloudflare/src/worker.mjs",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./cloudflare/dist",
+    "binding": "ASSETS",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": [
+      "/*",
+      "!/assets/*",
+      "!/favicon.svg",
+      "!/manifest.webmanifest"
+    ]
+  },
+  "vars": {
+    "GEMINI_MODEL": "gemini-3.5-flash-lite",
+    "CONVERTER_MAX_UPLOAD_BYTES": "26214400"
+  },
+  "kv_namespaces": [
+    {
+      "binding": "ADS_CONFIG_KV",
+      "id": "f280581fb8e64da8b31dbd8b7d72d31f"
+    }
+  ]
+}
