@@ -205,12 +205,17 @@ function normalizeReportRow(row,config){
   const p=normalizeConfig(config).placements;
   const placementId=String(row.placement_id??row.placementId??row.placement??row.zone_id??'');
   const mapped=Object.keys(p).filter(k=>placementId&&(p[k].placementId===placementId||p[k].mobilePlacementId===placementId));
+  const pages=mapped.map(k=>PLACEMENTS[k].path);
+  for(const slug of ISOLATED_IMAGE_TOOLS){
+    const route='/tools/'+slug,slot=getActivePlacements(config,route)[0],home=p.home;
+    if(slot&&((slot.desktopZone&&home.placementId===placementId)||(slot.mobileZone&&home.mobilePlacementId===placementId))&&placementId)pages.push(route);
+  }
   const impressions=numberOrNull(row.impressions??row.views??row.impression);
   const clicks=numberOrNull(row.clicks??row.click);
   const revenue=numberOrNull(row.revenue??row.earnings??row.amount);
   const cpm=numberOrNull(row.cpm??row.ecpm);
-  return {date:cleanText(String(row.date??row.day??''),30),placementId:placementId||null,page:mapped.length===1?PLACEMENTS[mapped[0]].path:null,
-    pages:mapped.map(k=>PLACEMENTS[k].path),
+  return {date:cleanText(String(row.date??row.day??''),30),placementId:placementId||null,page:pages.length===1?pages[0]:null,
+    pages,
     impressions,clicks,ctr:numberOrNull(row.ctr),cpm,revenue,
     rpm:revenue!==null&&impressions!==null&&impressions>0?revenue/impressions*1000:null};
 }
