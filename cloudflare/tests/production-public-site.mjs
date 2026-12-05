@@ -75,12 +75,20 @@ await check('Ad networks stay disabled until approval and explicit consent',asyn
  assert.match(robots,/User-agent:\s*Mediapartners-Google\s*\nAllow:\s*\//i);
  assert.match(robots,/https:\/\/getdocmivo\.com\/sitemap\.xml/i);
  assert.ok(!/^Disallow:\s*\/\s*$/m.test(robots),'robots.txt blocks entire site');
- const config=JSON.parse((await fetchText('/api/monetization/config?path=%2Fguides%2Fmerge-pdf-guide')).body);
- assert.equal(config.requireConsent,true);
- assert.equal(typeof config.enabled,'boolean');
- assert.ok(Array.isArray(config.placements)&&config.placements.length<=1,'At most one configured ad placement per page');
- if(config.enabled)assert.equal(config.placements.length,1,'Enabled route must have a valid configured placement');
- else assert.equal(config.placements.length,0);
+ for(const route of ['/','/guides','/guides/merge-pdf-guide','/guides/pdf-upload-size-limit','/guides/pdf-submission-checklist']){
+  const config=JSON.parse((await fetchText('/api/monetization/config?path='+encodeURIComponent(route))).body);
+  assert.equal(config.requireConsent,true);
+  assert.equal(typeof config.enabled,'boolean');
+  assert.ok(Array.isArray(config.placements)&&config.placements.length<2,'At most one configured ad placement per page');
+  assert.equal(config.placements.length,config.enabled?1:0);
+  const placement=config.placements[0];
+  const desktop=placement?.desktopZone,mobile=placement?.mobileZone;
+  if(config.activeProvider==='adsterra'){
+   if(desktop)assert.deepEqual([desktop.width,desktop.height],[728,90]);
+   if(mobile)assert.deepEqual([mobile.width,mobile.height],[320,50]);
+  }
+  console.log('MONETIZATION '+route+' '+JSON.stringify({enabled:config.enabled,provider:config.activeProvider,desktop:desktop?desktop.width+'x'+desktop.height:null,mobile:mobile?mobile.width+'x'+mobile.height:null,requiresConsent:config.requireConsent}));
+ }
  const toolConfig=JSON.parse((await fetchText('/api/monetization/config?path=%2Ftools%2Fmerge-pdf')).body);
  assert.equal(toolConfig.enabled,false,'File processing pages must never receive ad configuration');
  assert.equal(toolConfig.requireConsent,true);
