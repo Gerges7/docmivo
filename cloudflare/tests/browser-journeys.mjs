@@ -137,6 +137,28 @@ await check('QR generates a nonblank image and downloadable PNG/SVG',async()=>{
   await p.screenshot({path:path.join(OUT,'qr-desktop.png'),fullPage:true});
  }finally{await p.close();}
 });
+await check('Published practice documents open and merge into the promised four pages',async()=>{
+ const p=await pageAt('/tools/merge-pdf');
+ try{
+  const links=p.locator('[data-practice-samples] a[download]');
+  assert.equal(await links.count(),2);
+  const files=[];
+  for(let i=0;i<2;i++){
+   const href=await links.nth(i).getAttribute('href');
+   const response=await context.request.get(BASE+href);
+   assert.equal(response.status(),200);
+   const buffer=await response.body();
+   const sample=await PDFDocument.load(buffer);
+   assert.equal(sample.getPageCount(),i===0?1:3);
+   files.push({name:href.split('/').pop(),mimeType:'application/pdf',buffer});
+  }
+  const {data}=await toolDownload('/tools/merge-pdf',files);
+  const merged=await PDFDocument.load(data);
+  assert.equal(merged.getPageCount(),4);
+  assert.equal(merged.getPage(2).getWidth(),842);
+  assert.equal(merged.getPage(2).getHeight(),595);
+ }finally{await p.close();}
+});
 await check('Merge PDF preserves page order, count and dimensions',async()=>{
  const a=await makePdf([330]),b=await makePdf([510]);
  const {data}=await toolDownload('/tools/merge-pdf',[
