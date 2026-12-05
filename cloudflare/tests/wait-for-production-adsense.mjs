@@ -18,8 +18,8 @@ const checks=[
  ['/tools/compress-pdf',s=>!s.includes('monetization.js')&&!s.includes('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js')],
  ['/api/monetization/config?path=%2Fguides%2Fqr-code-guide',s=>{try{const c=JSON.parse(s);return typeof c.enabled==='boolean'&&c.requireConsent===true&&Array.isArray(c.placements)&&c.placements.length===(c.enabled?1:0);}catch{return false;}}],
  ['/api/monetization/config?path=%2Ftools%2Fcompress-pdf',s=>{try{const c=JSON.parse(s);return c.enabled===false&&c.requireConsent===true&&Array.isArray(c.placements)&&c.placements.length===0;}catch{return false;}}],
- ...['image-resize','image-compress','qr-code','merge-pdf','extract-pages','delete-pages','rotate-pdf','reorder-pages'].flatMap(slug=>[
-  ['/isolated-tools/'+slug,s=>s.includes('noindex,nofollow')&&s.includes(slug==='qr-code'?'id="qrForm"':['merge-pdf','extract-pages','delete-pages','rotate-pdf','reorder-pages'].includes(slug)?'id="fileInput"':'id="imageInput"')&&!s.includes('monetization.js')],
+ ...['image-resize','image-compress','qr-code','merge-pdf','extract-pages','delete-pages','rotate-pdf','reorder-pages','split-pdf'].flatMap(slug=>[
+  ['/isolated-tools/'+slug,s=>s.includes('noindex,nofollow')&&s.includes(slug==='qr-code'?'id="qrForm"':['merge-pdf','extract-pages','delete-pages','rotate-pdf','reorder-pages','split-pdf'].includes(slug)?'id="fileInput"':'id="imageInput"')&&!s.includes('monetization.js')],
   ['/ad-tool-shells/'+slug,s=>s.includes('data-ad-placement="isolatedTool"')&&s.includes('sandbox="allow-scripts allow-forms allow-downloads"')&&!s.includes('id="imageInput"')&&!s.includes('id="qrForm"')&&!s.includes('id="fileInput"')]
  ]),
  ['/admin/monetization',s=>/name=["']robots["'][^>]*noindex/i.test(s)&&s.includes('ADS_ADMIN_TOKEN')&&s.includes('id="adsterra-preset"')&&s.includes('id="tool-banners-enabled"')&&s.includes('id="pdf-merge-banners-enabled"')&&s.includes('id="pdf-page-banners-enabled"')],
