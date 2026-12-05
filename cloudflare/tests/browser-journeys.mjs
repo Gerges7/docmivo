@@ -607,6 +607,62 @@ await check('Isolated Split PDF downloads verified parts and rejects invalid gro
   assert.equal(await frame.locator('body').evaluate(async()=>{try{await fetch('/api/health');return false;}catch{return true;}}),true);
  }finally{await p.close();}
 });
+await check('Isolated modern PDF.js extracts real text and refuses an empty result without external requests',async()=>{
+ const p=await context.newPage();
+ const external=[];
+ const errors=[];
+ p.on('request',req=>{if(/^https?:/.test(req.url())&&!req.url().startsWith(BASE+'/'))external.push(req.url());});
+ p.on('pageerror',err=>errors.push(err.message));
+ try{
+  await p.route(BASE+'/qa-text-isolation',route=>route.fulfill({contentType:'text/html',body:'<html><body><iframe style="width:100%;height:900px" sandbox="allow-scripts allow-forms allow-downloads" src="/isolated-tools/extract-text"></iframe></body></html>'}));
+  await p.goto(BASE+'/qa-text-isolation',{waitUntil:'domcontentloaded'});
+  const frame=p.frameLocator('iframe');
+  await frame.locator('body[data-extract-ready=true]').waitFor({state:'attached',timeout:30000});
+  assert.equal(await p.evaluate(()=>{try{void document.querySelector('iframe').contentWindow.document;return false;}catch(e){return e.name==='SecurityError';}}),true);
+  await frame.locator('#fileInput').setInputFiles([{name:'synthetic.pdf',mimeType:'application/pdf',buffer:await makePdf([320,420])}]);
+  const [download]=await Promise.all([p.waitForEvent('download',{timeout:30000}),frame.locator('#runTool').click()]);
+  assert.equal(download.suggestedFilename(),'extracted-text.txt');
+  const output=fs.readFileSync(await download.path(),'utf8');
+  assert.match(output,/--- Page 1 ---\s+DOCMIVO PAGE 1/);
+  assert.match(output,/--- Page 2 ---\s+DOCMIVO PAGE 2/);
+  const blank=await PDFDocument.create();blank.addPage([320,420]);
+  let unwanted=0;p.on('download',()=>unwanted++);
+  await frame.locator('#fileInput').setInputFiles([{name:'blank.pdf',mimeType:'application/pdf',buffer:Buffer.from(await blank.save())}]);
+  await frame.locator('#runTool').click();
+  await frame.locator('#status.err').waitFor({state:'visible',timeout:30000});
+  assert.match(await frame.locator('#status').innerText(),/OCR/);
+  assert.equal(unwanted,0);
+  assert.equal(await frame.locator('body').evaluate(async()=>{try{await fetch('/api/health');return false;}catch{return true;}}),true);
+  assert.deepEqual(external,[]);
+  assert.deepEqual(errors,[]);
+ }finally{await p.close();}
+});
+await check('Isolated Images to PDF validates image formats and exports real A4 pages',async()=>{
+ const p=await context.newPage();
+ try{
+  await p.route(BASE+'/qa-image-pdf-isolation',route=>route.fulfill({contentType:'text/html',body:'<html><body><iframe style="width:100%;height:1000px" sandbox="allow-scripts allow-forms allow-downloads" src="/isolated-tools/images-to-pdf"></iframe></body></html>'}));
+  await p.goto(BASE+'/qa-image-pdf-isolation',{waitUntil:'domcontentloaded'});
+  const frame=p.frameLocator('iframe');await frame.locator('#fileInput').waitFor({state:'attached'});
+  assert.equal(await p.evaluate(()=>{try{void document.querySelector('iframe').contentWindow.document;return false;}catch(e){return e.name==='SecurityError';}}),true);
+  const fixtures=await p.evaluate(()=>{
+   const canvas=document.createElement('canvas');canvas.width=80;canvas.height=40;
+   const ctx=canvas.getContext('2d');ctx.fillStyle='#c23';ctx.fillRect(0,0,80,40);
+   return ['image/png','image/jpeg','image/webp'].map(type=>canvas.toDataURL(type).split(',')[1]);
+  });
+  const types=['png','jpeg','webp'];
+  await frame.locator('#fileInput').setInputFiles(fixtures.map((base64,i)=>({name:'image-'+i+'.'+types[i],mimeType:'image/'+types[i],buffer:Buffer.from(base64,'base64')})));
+  await frame.locator('button[data-action=down][data-index="0"]').click();
+  assert.match(await frame.locator('#fileList .name').first().innerText(),/image-1\.jpeg/);
+  const [download]=await Promise.all([p.waitForEvent('download',{timeout:30000}),frame.locator('#runTool').click()]);
+  assert.equal(download.suggestedFilename(),'images.pdf');
+  const doc=await PDFDocument.load(fs.readFileSync(await download.path()));
+  assert.equal(doc.getPageCount(),3);
+  for(const page of doc.getPages()){assert.ok(Math.abs(page.getWidth()-595.28)<.02);assert.ok(Math.abs(page.getHeight()-841.89)<.02);}
+  await frame.locator('#fileInput').setInputFiles([{name:'broken.png',mimeType:'image/png',buffer:Buffer.from('invalid')}]);
+  await frame.locator('#runTool').click();await frame.locator('#status.err').waitFor({state:'visible'});
+  assert.equal(await frame.locator('body').evaluate(async()=>{try{await fetch('/api/health');return false;}catch{return true;}}),true);
+ }finally{await p.close();}
+});
 await check('Paused converter page is explicitly unavailable and noindex',async()=>{
  const p=await pageAt('/tools/word-to-pdf');
  try{
