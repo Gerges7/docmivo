@@ -541,6 +541,40 @@ await check('Isolated PDF merge rejects parent inspection and produces ordered r
   assert.equal(await frame.locator('body').evaluate(async()=>{try{await fetch('/api/health');return false;}catch{return true;}}),true);
  }finally{await p.close();}
 });
+await check('Four isolated PDF page tools verify page order, rotation and invalid selections',async()=>{
+ const source=await makePdf([320,420,620]);
+ const cases=[
+  ['extract-pages','#pageRanges','3,1','extracted-pages.pdf',[620,320],0,'4'],
+  ['delete-pages','#pageRanges','2','cleaned.pdf',[320,620],0,'1-3'],
+  ['reorder-pages','#pageOrder','3,1,2','reordered.pdf',[620,320,420],0,'1,1,2'],
+  ['rotate-pdf','#rotation','90','rotated.pdf',[320,420,620],90,null]
+ ];
+ for(const [slug,field,value,filename,widths,angle,invalid] of cases){
+  const p=await context.newPage();
+  try{
+   await p.route(BASE+'/qa-page-isolation',route=>route.fulfill({contentType:'text/html',body:'<html><body><iframe style="width:100%;height:900px" sandbox="allow-scripts allow-forms allow-downloads" src="/isolated-tools/'+slug+'"></iframe></body></html>'}));
+   await p.goto(BASE+'/qa-page-isolation',{waitUntil:'domcontentloaded'});
+   const frame=p.frameLocator('iframe');
+   await frame.locator('#fileInput').waitFor({state:'attached'});
+   assert.equal(await p.evaluate(()=>{try{void document.querySelector('iframe').contentWindow.document;return false;}catch(e){return e.name==='SecurityError';}}),true);
+   await frame.locator('#fileInput').setInputFiles([{name:'synthetic.pdf',mimeType:'application/pdf',buffer:source}]);
+   const option=frame.locator(field);
+   if(slug==='rotate-pdf')await option.selectOption(value);else await option.fill(value);
+   const [dl]=await Promise.all([p.waitForEvent('download',{timeout:30000}),frame.locator('#runTool').click()]);
+   assert.equal(dl.suggestedFilename(),filename);
+   const doc=await PDFDocument.load(fs.readFileSync(await dl.path()),{updateMetadata:false});
+   assert.deepEqual(doc.getPages().map(page=>page.getWidth()),widths);
+   assert.deepEqual(doc.getPages().map(page=>page.getRotation().angle),widths.map(()=>angle));
+   if(invalid){
+    let invalidDownloads=0;p.on('download',()=>invalidDownloads++);
+    await option.fill(invalid);await frame.locator('#runTool').click();
+    await frame.locator('#status.err').waitFor({state:'visible'});
+    assert.equal(invalidDownloads,0);
+   }
+   assert.equal(await frame.locator('body').evaluate(async()=>{try{await fetch('/api/health');return false;}catch{return true;}}),true);
+  }finally{await p.close();}
+ }
+});
 await check('Paused converter page is explicitly unavailable and noindex',async()=>{
  const p=await pageAt('/tools/word-to-pdf');
  try{
