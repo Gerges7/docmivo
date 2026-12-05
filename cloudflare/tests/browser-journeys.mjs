@@ -578,6 +578,34 @@ await check('Four isolated PDF page tools verify page order, rotation and invali
   }finally{await p.close();}
  }
 });
+await check('Isolated Split PDF downloads verified parts and rejects invalid groups',async()=>{
+ const p=await context.newPage();
+ try{
+  await p.route(BASE+'/qa-split-isolation',route=>route.fulfill({contentType:'text/html',body:'<html><body><iframe style="width:100%;height:900px" sandbox="allow-scripts allow-forms allow-downloads" src="/isolated-tools/split-pdf"></iframe></body></html>'}));
+  await p.goto(BASE+'/qa-split-isolation',{waitUntil:'domcontentloaded'});
+  const frame=p.frameLocator('iframe');
+  await frame.locator('#fileInput').waitFor({state:'attached'});
+  assert.equal(await p.evaluate(()=>{try{void document.querySelector('iframe').contentWindow.document;return false;}catch(e){return e.name==='SecurityError';}}),true);
+  await frame.locator('#fileInput').setInputFiles([{name:'synthetic.pdf',mimeType:'application/pdf',buffer:await makePdf([320,420,620])}]);
+  await frame.locator('#pageRanges').fill('3,1;2');
+  const [download]=await Promise.all([p.waitForEvent('download',{timeout:30000}),frame.locator('#runTool').click()]);
+  assert.equal(download.suggestedFilename(),'split-pdf.zip');
+  const archive=await JSZip.loadAsync(fs.readFileSync(await download.path()));
+  assert.deepEqual(Object.keys(archive.files).sort(),['part-1.pdf','part-2.pdf']);
+  for(const [name,widths] of [['part-1.pdf',[620,320]],['part-2.pdf',[420]]]){
+   const doc=await PDFDocument.load(await archive.file(name).async('uint8array'));
+   assert.deepEqual(doc.getPages().map(x=>x.getWidth()),widths);
+  }
+  for(const bad of ['1;;2','4','3-1']){
+   await frame.locator('#pageRanges').fill(bad);await frame.locator('#runTool').click();
+   await frame.locator('#status.err').waitFor({state:'visible'});
+  }
+  await frame.locator('#pageRanges').fill('');
+  const [all]=await Promise.all([p.waitForEvent('download',{timeout:30000}),frame.locator('#runTool').click()]);
+  assert.equal(Object.keys((await JSZip.loadAsync(fs.readFileSync(await all.path()))).files).length,3);
+  assert.equal(await frame.locator('body').evaluate(async()=>{try{await fetch('/api/health');return false;}catch{return true;}}),true);
+ }finally{await p.close();}
+});
 await check('Paused converter page is explicitly unavailable and noindex',async()=>{
  const p=await pageAt('/tools/word-to-pdf');
  try{
