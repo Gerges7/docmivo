@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
+import {releaseMarker} from '../scripts/release-integrity.mjs';
 const digest=value=>createHash('sha256').update(value).digest('hex');
 const BASE=(process.env.DOCMIVO_BASE||'https://getdocmivo.com').replace(/\/+$/,'');
 const publisher='1551519098591089';
@@ -28,20 +29,13 @@ const checks=[
  ['/guides/qr-code-guide',s=>s.includes('data-editorial-wave3="qr-code"')&&s.includes('data-ad-placement="guideArticle"')&&!/name=["']robots["'][^>]*noindex/i.test(s)],
  ['/guides/image-optimization-guide',s=>s.includes('data-editorial-wave3="image-optimization"')&&s.includes('data-ad-placement="guideArticle"')&&!/name=["']robots["'][^>]*noindex/i.test(s)]
 ];
-// Match actual generated workspaces/shells, not just legacy route markers.
-// No user files, secrets or network ad requests are involved.
-for(const dir of ['isolated-tools','ad-tool-shells']){
- const folder=path.resolve('dist',dir);
- if(!fs.existsSync(folder))throw Error('Build the current release before production verification: '+folder);
- for(const name of fs.readdirSync(folder).filter(n=>n.endsWith('.html')).sort()){
-  const expected=digest(fs.readFileSync(path.join(folder,name)));
-  checks.push(['/'+dir+'/'+name.slice(0,-5),body=>digest(body)===expected]);
- }
-}
-for(const file of ['assets/js/isolated-pdf-merge.js','assets/js/isolated-pdf-pages.js','assets/js/vendor/pdf-lib.min.js','assets/js/vendor/jszip.min.js']){
- const expected=digest(fs.readFileSync(path.resolve('dist',file)));
- checks.push(['/'+file,body=>digest(body)===expected]);
-}
+// Match per-page build identities even if Cloudflare transforms HTML whitespace.
+const manifest=JSON.parse(fs.readFileSync(path.resolve('dist/assets/docmivo-release.json'),'utf8'));
+checks.push(['/assets/docmivo-release.json?release='+manifest.release,body=>{
+ try{return JSON.parse(body).release===manifest.release;}catch{return false;}
+}]);
+for(const [route,expected] of Object.entries(manifest.pages))checks.push([route,body=>releaseMarker(body)===expected]);
+for(const [route,expected] of Object.entries(manifest.assets))checks.push([route+'?release='+expected,body=>digest(body)===expected]);
 async function get(route){
  const response=await fetch(BASE+route,{redirect:'follow',headers:{'User-Agent':'DocMivo-GitHub-Production-QA/1.0','Accept':'text/html,application/json,text/plain,*/*','Cache-Control':'no-cache'},signal:AbortSignal.timeout(20000)});
  if(response.status!==200)throw new Error(route+' returned HTTP '+response.status);
