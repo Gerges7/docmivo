@@ -718,6 +718,27 @@ await check('OCR smart mode extracts embedded text from every PDF page to TXT',a
  assert.match(output,/Page 2 \(embedded text\)/);
  assert.match(output,/DOCMIVO PAGE 2/);
 });
+await check('OCR review allows local editing before download and clears old results on file change',async()=>{
+ const input=await makePdf([330,510]);
+ const p=await pageAt('/tools/ocr-pdf');
+ try{
+  await p.waitForFunction(()=>!!window.PDFLib&&!!window.pdfjsLib,{timeout:30000});
+  await p.locator('#fileInput').setInputFiles([{name:'review.pdf',mimeType:'application/pdf',buffer:input}]);
+  await p.locator('#ocrReviewBeforeDownload').check();
+  let downloads=0;p.on('download',()=>downloads++);
+  await p.locator('#runTool').click();
+  await p.locator('#ocrReviewPanel').waitFor({state:'visible',timeout:30000});
+  assert.equal(downloads,0);
+  assert.match(await p.locator('#ocrReviewText').inputValue(),/DOCMIVO PAGE 1/);
+  const corrected='نص عربي بعد المراجعة — corrected 123';
+  await p.locator('#ocrReviewText').fill(corrected);
+  const [download]=await Promise.all([p.waitForEvent('download'),p.locator('#ocrReviewDownload').click()]);
+  assert.equal(fs.readFileSync(await download.path(),'utf8'),corrected);
+  await p.locator('#fileInput').setInputFiles([{name:'new.pdf',mimeType:'application/pdf',buffer:input}]);
+  assert.equal(await p.locator('#ocrReviewPanel').isVisible(),false);
+  assert.equal(await p.locator('#ocrReviewText').inputValue(),'');
+ }finally{await p.close();}
+});
 await check('OCR force mode recognizes a clear English scan and exports TXT',async()=>{
  const p=await pageAt('/tools/ocr-pdf');
  try{
