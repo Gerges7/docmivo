@@ -152,12 +152,57 @@ test('admin config saves to KV only after same-origin authorization',async()=>{
   assert.equal(stored.enabled,true);assert.equal(stored.providers.adsterra.approved,true);assert.equal(stored.placements.guideArticle.placementId,'998877');
 });
 
-test('duplicate Adsterra zone keys are rejected across page placements and duplicate report IDs are de-duplicated',()=>{
-  const cfg=activeConfig();cfg.placements.home.enabled=true;cfg.placements.home.desktopCode=banner(728,90);cfg.placements.home.placementId='998877';
+test('approved Adsterra banner units can be shared across separate pages without duplicate page placements',()=>{
+  const cfg=activeConfig();
+  for(const key of ['home','guidesHub']){
+    cfg.placements[key].enabled=true;
+    cfg.placements[key].desktopCode=cfg.placements.guideArticle.desktopCode;
+    cfg.placements[key].mobileCode=cfg.placements.guideArticle.mobileCode;
+    cfg.placements[key].placementId='998877';
+    cfg.placements[key].mobilePlacementId='998878';
+  }
+  cfg.placements.guideArticle.mobilePlacementId='998878';
   const normalized=normalizeConfig(cfg);
-  assert.equal(normalized.placements.home.placementId,'998877');assert.equal(normalized.placements.guideArticle.placementId,'');
-  assert.deepEqual(getActivePlacements(normalized,'/'),[]);
-  assert.deepEqual(getActivePlacements(normalized,'/guides/merge-pdf-guide'),[]);
+  for(const key of ['home','guidesHub','guideArticle']){
+    assert.equal(normalized.placements[key].placementId,'998877');
+    assert.equal(normalized.placements[key].mobilePlacementId,'998878');
+  }
+  for(const [url,key] of [['/','home'],['/guides','guidesHub'],['/guides/','guidesHub'],['/guides/merge-pdf-guide','guideArticle']]){
+    const placements=getActivePlacements(normalized,url);
+    assert.equal(placements.length,1);
+    assert.equal(placements[0].id,key);
+    assert.ok(placements[0].desktopZone);
+    assert.ok(placements[0].mobileZone);
+  }
+  assert.deepEqual(getActivePlacements(normalized,'/tools/merge-pdf'),[]);
+  assert.deepEqual(getActivePlacements(normalized,'/guides/word-to-pdf-guide'),[]);
+  const row=normalizeReportRow({placement_id:'998878',impressions:50,revenue:0.10},normalized);
+  assert.equal(row.page,null);
+  assert.deepEqual(row.pages,['/','/guides','/guides/*']);
+});
+test('shared desktop and mobile units are requested once each and revenue is not multiplied by page count',async()=>{
+  const cfg=activeConfig();
+  for(const key of ['home','guidesHub','guideArticle']){
+    cfg.placements[key].enabled=true;
+    cfg.placements[key].placementId='998877';
+    cfg.placements[key].mobilePlacementId='998878';
+  }
+  const env={ADS_ADMIN_TOKEN:'admin-secret',ADSTERRA_API_TOKEN:'publisher-api-secret',ADS_CONFIG_KV:{get:async()=>cfg}};
+  const originalFetch=globalThis.fetch;const calls=[];
+  globalThis.fetch=async(url)=>{
+    const id=new URL(url).searchParams.get('placement');calls.push(id);
+    return new Response(JSON.stringify({items:[{impressions:100,clicks:2,revenue:0.5}]}),{status:200});
+  };
+  try{
+    const response=await handleMonetizationRequest(new Request('https://getdocmivo.com/api/monetization/reports?start=2026-11-28&end=2026-11-28',{headers:{Authorization:'Bearer admin-secret'}}),env);
+    const data=await response.json();
+    assert.equal(response.status,200);
+    assert.deepEqual(calls.sort(),['998877','998878']);
+    assert.equal(data.rows.length,2);
+    assert.equal(data.totals.impressions,200);
+    assert.equal(data.totals.revenue,1);
+    assert.ok(data.rows.every(row=>row.page===null&&row.pages.length===3));
+  }finally{globalThis.fetch=originalFetch;}
 });
 
 test('Google TCF is mandatory in EEA, UK and Switzerland but not assumed for Egypt',()=>{
