@@ -119,3 +119,15 @@ test('removing legacy inline ads preserves earlier and later unrelated scripts',
  assert.ok(out.includes('<script src="../assets/js/site.v14.js"></script>'));
  assert.doesNotMatch(out,/adsbygoogle\.push/);
 });
+
+test('analytics uses a local consent stub and no external loader before opt-in',()=>{
+ const out=scopeAdSensePage(home,'index.html',publisher);
+ assert.doesNotMatch(out,/<script[^>]+src=["'][^"']*googletagmanager\.com/i);
+ assert.match(out,/docmivoAnalyticsId="G-TEST123"/);
+ assert.match(out,/docmivoAnalyticsAllowed=false/);
+ const stub=out.match(/<script>(window\.docmivoAnalyticsId=[\s\S]*?)<\/script>/)[1];
+ const window={};const run=new Function('window','var dataLayer;'+stub.replace('window.dataLayer=window.dataLayer||[];','dataLayer=window.dataLayer=window.dataLayer||[];')+';return gtag;');
+ const gtag=run(window);const before=window.dataLayer.length;
+ gtag('event','tool_start',{tool:'merge-pdf'});assert.equal(window.dataLayer.length,before);
+ window.docmivoAnalyticsAllowed=true;gtag('event','tool_start',{tool:'merge-pdf'});assert.equal(window.dataLayer.length,before+1);
+});
