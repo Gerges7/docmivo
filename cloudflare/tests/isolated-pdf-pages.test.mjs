@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {PAGE_TOOLS,makePageWorkspace} from '../scripts/isolated-pdf-pages.mjs';
+import {PAGE_TOOLS,makePageWorkspace,makePageAdShell} from '../scripts/isolated-pdf-pages.mjs';
 for(const [slug,[title,field]] of Object.entries(PAGE_TOOLS)){
  test(slug+' workspace retains controls and contains no ad or remote scripts',()=>{
   const html=fs.readFileSync(new URL('../../tools/'+slug+'/index.html',import.meta.url),'utf8');
@@ -15,3 +15,12 @@ for(const [slug,[title,field]] of Object.entries(PAGE_TOOLS)){
   assert.throws(()=>makePageWorkspace(html.replace('id="'+field+'"','id="wrong"'),slug),/Missing/);
  });
 }
+
+for(const slug of Object.keys(PAGE_TOOLS))test(slug+' ad shell separates controls from banner and preserves editorial content',()=>{
+ const html=fs.readFileSync(new URL('../../tools/'+slug+'/index.html',import.meta.url),'utf8');
+ const shell=makePageAdShell(html,slug);
+ assert.match(shell,/sandbox="allow-scripts allow-forms allow-downloads"/);
+ assert.ok(shell.includes('src="/isolated-tools/'+slug+'"'));
+ assert.equal((shell.match(/data-ad-placement="isolatedTool"/g)||[]).length,1);
+ assert.doesNotMatch(shell,/id="fileInput"|id="runTool"|tool-engine\.v14\.js|cdn\.jsdelivr\.net\/npm\/(?:pdf-lib|pdfjs-dist|jszip)/);
+});
