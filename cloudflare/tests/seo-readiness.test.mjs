@@ -30,10 +30,10 @@ function fixture(){
  return root;
 }
 
-test('verified tools are deliberately limited to QR and image resize',()=>{
- assert.deepEqual([...AUDITED_TOOLS],['qr-code','image-resize']);
- assert.ok(NOT_AUDITED.includes('image-compress'));
- assert.throws(()=>makeAuditedToolIndexable(qrPage('image-compress'),'image-compress'),/refusing/);
+test('verified tools include QR, image resize and image compression',()=>{
+ assert.deepEqual([...AUDITED_TOOLS],['qr-code','image-resize','image-compress']);
+ assert.ok(!NOT_AUDITED.includes('image-compress'));
+ assert.throws(()=>makeAuditedToolIndexable(qrPage('add-text-pdf'),'add-text-pdf'),/refusing/);
 });
 test('QA-passed QR page can be indexed but retains canonical',()=>{
  const result=makeAuditedToolIndexable(qrPage('qr-code'),'qr-code');
@@ -42,10 +42,10 @@ test('QA-passed QR page can be indexed but retains canonical',()=>{
  assert.doesNotMatch(result,/مرحلة V17 التجريبية/);
  assert.match(result,/اختبر الناتج/);
 });
-test('noindex remains for untested image compress and paused tools',()=>{
+test('verified image compress is indexable but paused tools remain noindex',()=>{
  const dist=fixture();
  try{runSeoReadiness(dist);
-  assert.match(fs.readFileSync(path.join(dist,'tools/image-compress/index.html'),'utf8'),/noindex/);
+  assert.doesNotMatch(fs.readFileSync(path.join(dist,'tools/image-compress/index.html'),'utf8'),/noindex/);
   assert.match(fs.readFileSync(path.join(dist,'tools/word-to-pdf/index.html'),'utf8'),/noindex/);
  }finally{fs.rmSync(dist,{recursive:true,force:true});}
 });
@@ -78,11 +78,11 @@ test('curator excludes noindex, keeps canonical, skips nonexistent routes, adds 
  try {
   for(const slug of AUDITED_TOOLS)put(dist,`tools/${slug}/index.html`,makeAuditedToolIndexable(qrPage(slug),slug));
   const data=curateSitemap(xml([...siteUrls,'https://getdocmivo.com/tools/missing','https://getdocmivo.com/tools/merge-pdf']),dist);
-  assert.equal((data.xml.match(/<loc>/g)||[]).length,4);
+  assert.equal((data.xml.match(/<loc>/g)||[]).length,5);
   assert.match(data.xml,/tools\/qr-code/);
   assert.match(data.xml,/tools\/image-resize/);
   assert.doesNotMatch(data.xml,/word-to-pdf|missing/);
-  assert.doesNotMatch(data.xml,/image-compress/);
+  assert.match(data.xml,/image-compress/);
   assert.ok(data.excluded>=2);
  }finally{fs.rmSync(dist,{recursive:true,force:true});}
 });
@@ -90,7 +90,7 @@ test('production-style release writes all assets and sitemap, and QA gate passes
  const dist=fixture();
  try{
   const result=runSeoReadiness(dist);
-  assert.equal(result.sitemapUrls,4);
+  assert.equal(result.sitemapUrls,5);
   assert.equal(checkCrawling(dist).bad.length,0);
   assert.match(fs.readFileSync(path.join(dist,'assets/js/tool-engine.v14.js'),'utf8'),/preserve_interword_spaces/);
   assert.match(fs.readFileSync(path.join(dist,'404.html'),'utf8'),/href="\/assets\/css\/styles\.css"/);
@@ -112,6 +112,6 @@ test('sitemap URLs never contain www, workers.dev, or noindex paused tools',()=>
  const dist=fixture();
  try{runSeoReadiness(dist);
   const s=fs.readFileSync(path.join(dist,'sitemap.xml'),'utf8');
-  for(const deny of ['www.getdocmivo.com','workers.dev','tools/word-to-pdf','tools/image-compress'])assert.ok(!s.includes(deny));
+  for(const deny of ['www.getdocmivo.com','workers.dev','tools/word-to-pdf'])assert.ok(!s.includes(deny));
  }finally{fs.rmSync(dist,{recursive:true,force:true});}
 });

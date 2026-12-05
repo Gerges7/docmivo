@@ -57,9 +57,10 @@ test('claims about Word conversion and OCR can be corrected without touching unr
  assert.match(updated,/عبارة اختبار إنجليزية في صورة ممسوحة/);
  assert.match(updated,/other content/);
  assert.match(updated,/50 رابطًا/);
- assert.match(updated,/43 صفحة/);
+ assert.match(updated,/فقط بعد موافقة التحليلات/);
  assert.match(updated,/الأدوات المنشورة الأخرى التي اجتازت اختبارات مستقلة/);
- assert.match(updated,/Image Compress وAdd Text وPDF إلى PowerPoint noindex/);
+ assert.match(updated,/اجتازت أداة Image Compress اختبارات Chromium/);
+ assert.match(updated,/Add Text وPDF إلى PowerPoint noindex/);
  assert.doesNotMatch(updated,/ثم نرفض التعديل تلقائيًا/);
  assert.throws(()=>improveQualityClaims(updated));
 });

@@ -1,7 +1,7 @@
 /**
  * DocMivo V18.8: truthful, build-time SEO & indexability checks on Cloudflare dist.
  * - KEEP paused tools noindex; the script never re-enables their indexing.
- * - Mark only previously QA-tested QR and Resize tools indexable.
+ * - Mark only QA-tested QR, Resize and Image Compress tools indexable.
  * - Keep sitemap restricted to existing indexable pages on getdocmivo.com.
  * - Enable a documented OCR Tesseract parameter without fabricating missing spaces.
  * This executes AFTER V18.7's layout patch and does not modify original site files.
@@ -11,8 +11,8 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const ORIGIN='https://getdocmivo.com';
-export const AUDITED_TOOLS = Object.freeze(['qr-code','image-resize']);
-export const NOT_AUDITED = Object.freeze(['image-compress']); // Keep noindex until production QA.
+export const AUDITED_TOOLS = Object.freeze(['qr-code','image-resize','image-compress']);
+export const NOT_AUDITED = Object.freeze([]); // Image Compress now passed output and race-safety QA.
 const TITLE_NEW='DocMivo — أدوات PDF والصور وQR مجانية';
 const META_NEW='استخدم أدوات DocMivo المجانية لدمج وضغط وتقسيم PDF واستخراج النصوص وتحويل الصور وإنشاء QR، مع شرح واضح للخصوصية وجودة النتائج.';
 
@@ -73,7 +73,7 @@ export function makeAuditedToolIndexable(html,slug){
  must(hasNoindex(out),'expected original noindex tag on '+slug);
  out=out.replace(/<meta\b(?=[^>]*\bname\s*=\s*["']robots["'])(?=[^>]*\bcontent\s*=\s*["']noindex\s*,\s*follow["'])[^>]*>\s*/i,'');
  must(!hasNoindex(out),'a noindex directive still remains on '+slug);
- // Remove the beta-status footer on only the two verified tools.
+ // Remove the beta-status footer on only the verified tools.
  out=out.replace(/هذه الأدوات في مرحلة V17 التجريبية، ويتم اختبارها قبل فهرستها\./g,
   'التحويل يتم داخل متصفحك. اختبر الناتج قبل استخدامه في الطباعة أو المشاركة.');
  return out;
@@ -146,7 +146,7 @@ export function runSeoReadiness(dist){
   sitemap=curateSitemap(original,dist);
   fs.writeFileSync(path.join(dist,'sitemap.xml'),sitemap.xml);
   const stats=checkCrawling(dist);
-  console.log(`DocMivo V18.8: indexable sitemap ${stats.sitemapUrls} pages; excluded ${sitemap.excluded} absent/noindex URLs; QR/Resize verified; OCR spacing setting enabled.`);
+  console.log(`DocMivo V18.8: indexable sitemap ${stats.sitemapUrls} pages; excluded ${sitemap.excluded} absent/noindex URLs; QR/Resize/Compress verified; OCR spacing setting enabled.`);
   return {sitemapUrls:stats.sitemapUrls,excluded:sitemap.excluded};
  }catch(error){
   for(const [p,v] of backup)fs.writeFileSync(p,v);

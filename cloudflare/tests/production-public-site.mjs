@@ -75,12 +75,20 @@ await check('Ad networks stay disabled until approval and explicit consent',asyn
  assert.match(robots,/User-agent:\s*Mediapartners-Google\s*\nAllow:\s*\//i);
  assert.match(robots,/https:\/\/getdocmivo\.com\/sitemap\.xml/i);
  assert.ok(!/^Disallow:\s*\/\s*$/m.test(robots),'robots.txt blocks entire site');
- const config=JSON.parse((await fetchText('/api/monetization/config?path=%2Fguides%2Fmerge-pdf-guide')).body);
- assert.equal(config.requireConsent,true);
- assert.equal(typeof config.enabled,'boolean');
- assert.ok(Array.isArray(config.placements)&&config.placements.length<=1,'At most one configured ad placement per page');
- if(config.enabled)assert.equal(config.placements.length,1,'Enabled route must have a valid configured placement');
- else assert.equal(config.placements.length,0);
+ for(const route of ['/','/guides','/guides/merge-pdf-guide','/guides/pdf-upload-size-limit','/guides/pdf-submission-checklist']){
+  const config=JSON.parse((await fetchText('/api/monetization/config?path='+encodeURIComponent(route))).body);
+  assert.equal(config.requireConsent,true);
+  assert.equal(typeof config.enabled,'boolean');
+  assert.ok(Array.isArray(config.placements)&&config.placements.length<2,'At most one configured ad placement per page');
+  assert.equal(config.placements.length,config.enabled?1:0);
+  const placement=config.placements[0];
+  const desktop=placement?.desktopZone,mobile=placement?.mobileZone;
+  if(config.activeProvider==='adsterra'){
+   if(desktop)assert.deepEqual([desktop.width,desktop.height],[728,90]);
+   if(mobile)assert.deepEqual([mobile.width,mobile.height],[320,50]);
+  }
+  console.log('MONETIZATION '+route+' '+JSON.stringify({enabled:config.enabled,provider:config.activeProvider,desktop:desktop?desktop.width+'x'+desktop.height:null,mobile:mobile?mobile.width+'x'+mobile.height:null,requiresConsent:config.requireConsent}));
+ }
  const toolConfig=JSON.parse((await fetchText('/api/monetization/config?path=%2Ftools%2Fmerge-pdf')).body);
  assert.equal(toolConfig.enabled,false,'File processing pages must never receive ad configuration');
  assert.equal(toolConfig.requireConsent,true);
@@ -93,7 +101,7 @@ await check('Sitemap is canonical, nonempty and excludes paused tools',async()=>
  assert.equal(new Set(urls).size,urls.length,'Sitemap duplicate URL');
  for(const url of urls)assert.ok(url.startsWith(BASE+'/'),'Noncanonical sitemap host '+url);
  for(const paused of ['word-to-pdf','excel-to-pdf','protect-pdf','repair-pdf','searchable-ocr-pdf','pdfa-converter'])assert.ok(!urls.includes(BASE+'/tools/'+paused),'Paused tool indexed: '+paused);
- for(const required of ['/','/guides','/guides/pdf-workflows','/guides/qr-code-guide','/guides/image-optimization-guide','/tools/qr-code','/tools/image-resize'])assert.ok(urls.includes(BASE+required),'Missing important sitemap URL: '+required);
+ for(const required of ['/','/guides','/guides/pdf-workflows','/guides/qr-code-guide','/guides/image-optimization-guide','/tools/qr-code','/tools/image-resize','/tools/image-compress'])assert.ok(urls.includes(BASE+required),'Missing important sitemap URL: '+required);
  for(const required of ['/guides/qr-code-guide','/guides/image-optimization-guide','/guides/pdf-workflows','/about','/privacy','/cookies','/quality']){
   const loc='<loc>'+BASE+required+'</loc>',at=sitemap.indexOf(loc);
   assert.ok(at>=0,'Missing lastmod target '+required);
@@ -127,7 +135,7 @@ await check('interactive tools remain indexable where approved but never request
   assert.doesNotMatch(page,/monetization\.js|adsbygoogle\.js|highperformanceformat\.com/i,'Tool must not load ads: '+route);
   assert.ok(!page.includes('data-ad-placement='),'Tool must not contain ad slot: '+route);
  }
- for(const route of ['/tools/image-compress','/tools/add-text-pdf','/tools/pdf-to-powerpoint']){
+ for(const route of ['/tools/add-text-pdf','/tools/pdf-to-powerpoint']){
   const page=(await fetchText(route)).body;
   assert.match(page,/noindex/i,'Untested beta tool should remain noindex: '+route);
   assert.doesNotMatch(page,/monetization\.js|adsbygoogle\.js/i,'Untested beta tool must not load ads: '+route);
