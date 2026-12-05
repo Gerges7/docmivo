@@ -41,7 +41,7 @@ code{direction:ltr;display:inline-block;background:#f0f2f8;padding:2px 5px;borde
 <section class="card">
 <h2>2. التحكم العام والشبكة</h2>
 <div class="grid">
- <label class="check"><input type="checkbox" id="global-enabled"> تفعيل جميع الإعلانات (Feature Flag)</label><label class="check"><input type="checkbox" id="tool-banners-enabled" checked> بانر Adsterra في الأدوات المعزولة (يستخدم وحدات الرئيسية)</label><label class="check"><input type="checkbox" id="pdf-merge-banners-enabled" checked> السماح ببانر في صفحة دمج PDF المعزولة</label>
+ <label class="check"><input type="checkbox" id="global-enabled"> تفعيل جميع الإعلانات (Feature Flag)</label><label class="check"><input type="checkbox" id="tool-banners-enabled" checked> بانر Adsterra في الأدوات المعزولة (يستخدم وحدات الرئيسية)</label><label class="check"><input type="checkbox" id="pdf-merge-banners-enabled" checked> السماح ببانر في صفحة دمج PDF المعزولة</label><label class="check"><input type="checkbox" id="pdf-page-banners-enabled" checked> السماح بالبانرات في أدوات استخراج وحذف وترتيب وتدوير الصفحات</label>
  <div class="field"><label for="active-provider">الشبكة النشطة لهذا الموقع</label><select id="active-provider"><option value="adsterra">Adsterra — Banner فقط</option><option value="adsense">Google AdSense</option><option value="infolinks">Infolinks — محتوى نصي</option><option value="mediaNet">Media.net — Display</option><option value="monetag">Monetag — غير متاح وفق قيود التنسيقات الحالية</option></select></div>
 </div>
 <div class="row" style="margin-top:14px">
@@ -161,7 +161,7 @@ function setProviderFields(){
 }
 function collect(){
  var name=$('active-provider').value;
- config.enabled=$('global-enabled').checked;config.toolBannersEnabled=$('tool-banners-enabled').checked;config.pdfMergeBannersEnabled=$('pdf-merge-banners-enabled').checked;config.activeProvider=name;config.requireConsent=true;
+ config.enabled=$('global-enabled').checked;config.toolBannersEnabled=$('tool-banners-enabled').checked;config.pdfMergeBannersEnabled=$('pdf-merge-banners-enabled').checked;config.pdfPageBannersEnabled=$('pdf-page-banners-enabled').checked;config.activeProvider=name;config.requireConsent=true;
  syncProviderFields(name);
  Object.keys(placementInfo).forEach(function(key){
   var p=config.placements[key];p.enabled=$(key+'-enabled').checked;p.desktop=$(key+'-desktop').checked;p.mobile=$(key+'-mobile').checked;
@@ -175,7 +175,7 @@ async function connect(){
  try{
   var response=await fetch('/api/monetization/admin/config',{headers:auth(),cache:'no-store'});
   var data=await response.json();if(!response.ok)throw new Error(data.error||'فشل الاتصال.');
-  config=data.config;$('global-enabled').checked=config.enabled;$('tool-banners-enabled').checked=config.toolBannersEnabled!==false;$('pdf-merge-banners-enabled').checked=config.pdfMergeBannersEnabled!==false;$('active-provider').value=config.activeProvider;
+  config=data.config;$('global-enabled').checked=config.enabled;$('tool-banners-enabled').checked=config.toolBannersEnabled!==false;$('pdf-merge-banners-enabled').checked=config.pdfMergeBannersEnabled!==false;$('pdf-page-banners-enabled').checked=config.pdfPageBannersEnabled!==false;$('active-provider').value=config.activeProvider;
   setProviderFields();renderPlacements();
   var health=await fetch('/api/monetization/admin/status',{headers:auth(),cache:'no-store'}).then(function(r){return r.json();});
   $('storage-state').textContent=health.storageConfigured?'KV متصل':'KV غير مربوط';
@@ -208,7 +208,7 @@ $('save').addEventListener('click',async function(){
  try{
   var response=await fetch('/api/monetization/admin/config',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},auth()),body:JSON.stringify(collect())});
   var data=await response.json();if(!response.ok)throw new Error(data.error||'فشل الحفظ.');
-  config=data.config;$('global-enabled').checked=config.enabled;$('tool-banners-enabled').checked=config.toolBannersEnabled!==false;$('pdf-merge-banners-enabled').checked=config.pdfMergeBannersEnabled!==false;setProviderFields();renderPlacements();
+  config=data.config;$('global-enabled').checked=config.enabled;$('tool-banners-enabled').checked=config.toolBannersEnabled!==false;$('pdf-merge-banners-enabled').checked=config.pdfMergeBannersEnabled!==false;$('pdf-page-banners-enabled').checked=config.pdfPageBannersEnabled!==false;setProviderFields();renderPlacements();
   var checks=await Promise.all(['/','/guides','/guides/merge-pdf-guide'].map(function(path){return fetch('/api/monetization/config?path='+encodeURIComponent(path),{cache:'no-store'}).then(function(r){return r.json();});}));
   var ready=checks.filter(function(x){return x.enabled;}).length;
   status('save-message','تم حفظ الإعدادات. مواضع الصفحات الصالحة حاليًا: '+ready+'/3. '+(config.enabled&&ready===0?'لم يتم تفعيل أي وحدة: راجع موافقة الشبكة وكود Banner ومقاسه وPlacement IDs.':'حالة العرض تخضع أيضًا لموافقة المستخدم على الإعلانات.'),ready?'good':'');
