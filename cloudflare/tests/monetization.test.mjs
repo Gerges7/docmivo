@@ -252,7 +252,8 @@ test('new publisher banner URL is accepted only on the exact host and matching k
  cfg.enabled=true;cfg.providers.adsterra.enabled=true;cfg.providers.adsterra.approved=true;
  cfg.placements.home.enabled=true;cfg.placements.home.desktopCode=snippet;cfg.placements.home.mobile=false;
  assert.equal(getActivePlacements(cfg,'/')[0]?.desktopZone?.scriptUrl,zone.scriptUrl);
- assert.deepEqual(getActivePlacements(cfg,'/tools/merge-pdf'),[]);
+ assert.equal(getActivePlacements(cfg,'/tools/merge-pdf')[0]?.desktopZone?.scriptUrl,zone.scriptUrl);
+ assert.deepEqual(getActivePlacements(cfg,'/tools/compress-pdf'),[]);
 });
 
 test('image pilot inherits approved home units only and respects its independent kill switch',()=>{
