@@ -30,9 +30,9 @@ function defaultConfig(){
       mediaNet:{enabled:false,approved:false,cid:''}
     },
     placements:{
-      home:{enabled:false,path:'/',desktop:true,mobile:true,desktopCode:'',mobileCode:'',placementId:'',adSenseSlotId:'',mediaNetTagId:''},
-      guidesHub:{enabled:false,path:'/guides',desktop:true,mobile:true,desktopCode:'',mobileCode:'',placementId:'',adSenseSlotId:'',mediaNetTagId:''},
-      guideArticle:{enabled:false,path:'/guides/*',desktop:true,mobile:true,desktopCode:'',mobileCode:'',placementId:'',adSenseSlotId:'',mediaNetTagId:''}
+      home:{enabled:false,path:'/',desktop:true,mobile:true,desktopCode:'',mobileCode:'',placementId:'',mobilePlacementId:'',adSenseSlotId:'',mediaNetTagId:''},
+      guidesHub:{enabled:false,path:'/guides',desktop:true,mobile:true,desktopCode:'',mobileCode:'',placementId:'',mobilePlacementId:'',adSenseSlotId:'',mediaNetTagId:''},
+      guideArticle:{enabled:false,path:'/guides/*',desktop:true,mobile:true,desktopCode:'',mobileCode:'',placementId:'',mobilePlacementId:'',adSenseSlotId:'',mediaNetTagId:''}
     }
   };
 }
@@ -72,14 +72,9 @@ function normalizeConfig(input){
     dst.desktopCode=cleanText(src.desktopCode,12000);
     dst.mobileCode=cleanText(src.mobileCode,12000);
     dst.placementId=cleanText(src.placementId,40).replace(/[^0-9]/g,'');
+    dst.mobilePlacementId=cleanText(src.mobilePlacementId,40).replace(/[^0-9]/g,'');
     dst.adSenseSlotId=cleanText(src.adSenseSlotId,40).replace(/[^0-9]/g,'');
     dst.mediaNetTagId=cleanText(src.mediaNetTagId,100).replace(/[^A-Za-z0-9_-]/g,'');
-  }
-  const seenPlacementIds=new Set();
-  for(const key of Object.keys(PLACEMENTS)){
-    const id=out.placements[key].placementId;
-    if(id&&seenPlacementIds.has(id))out.placements[key].placementId='';
-    else if(id)seenPlacementIds.add(id);
   }
   return out;
 }
@@ -108,13 +103,13 @@ function parseAdsterraBannerCode(code){
 }
 function isEligibleMonetizationPath(path){
   if(path==='/')return true;
-  if(path==='/guides')return true;
+  if(path==='/guides'||path==='/guides/')return true;
   if(!path.startsWith('/guides/'))return false;
   const excluded=['/guides/word-to-pdf-guide','/guides/searchable-ocr-guide','/guides/pdfa-guide','/guides/repair-pdf-guide','/guides/office-fonts-pdf-guide'];
   return !excluded.some(x=>path===x||path===x+'/');
 }
 function pathMatches(pattern,path){
-  if(pattern.endsWith('*'))return path.startsWith(pattern.slice(0,-1));
+  if(pattern.endsWith('*'))return path.startsWith(pattern.slice(0,-1))&&path.length>pattern.length-1;
   return pattern===path||pattern===path+'/';
 }
 function getActivePlacements(config,path){
@@ -131,10 +126,7 @@ function getActivePlacements(config,path){
     if(provider==='adsterra'){
       let desktopZone=p.desktop?parseAdsterraBannerCode(p.desktopCode):null;
       let mobileZone=p.mobile?parseAdsterraBannerCode(p.mobileCode):null;
-      const usedElsewhere=(zone)=>zone&&Object.keys(PLACEMENTS).some(otherKey=>otherKey!==key&&
-        [cfg.placements[otherKey].desktopCode,cfg.placements[otherKey].mobileCode].some(code=>parseAdsterraBannerCode(code)?.key===zone.key));
-      if(usedElsewhere(desktopZone))desktopZone=null;
-      if(usedElsewhere(mobileZone))mobileZone=null;
+      // Adsterra permits the same unit on different pages. Each route still returns at most one placement.
       if(desktopZone||mobileZone)output.push({...base,desktopZone,mobileZone});
     }else if(provider==='adsense'){
       const clientId=settings.clientId,slotId=p.adSenseSlotId;
@@ -197,12 +189,13 @@ function numberOrNull(value){
 function normalizeReportRow(row,config){
   const p=normalizeConfig(config).placements;
   const placementId=String(row.placement_id??row.placementId??row.placement??row.zone_id??'');
-  const mapped=Object.keys(p).find(k=>p[k].placementId&&p[k].placementId===placementId);
+  const mapped=Object.keys(p).filter(k=>placementId&&(p[k].placementId===placementId||p[k].mobilePlacementId===placementId));
   const impressions=numberOrNull(row.impressions??row.views??row.impression);
   const clicks=numberOrNull(row.clicks??row.click);
   const revenue=numberOrNull(row.revenue??row.earnings??row.amount);
   const cpm=numberOrNull(row.cpm??row.ecpm);
-  return {date:cleanText(String(row.date??row.day??''),30),placementId:placementId||null,page:mapped?PLACEMENTS[mapped].path:null,
+  return {date:cleanText(String(row.date??row.day??''),30),placementId:placementId||null,page:mapped.length===1?PLACEMENTS[mapped[0]].path:null,
+    pages:mapped.map(k=>PLACEMENTS[k].path),
     impressions,clicks,ctr:numberOrNull(row.ctr),cpm,revenue,
     rpm:revenue!==null&&impressions!==null&&impressions>0?revenue/impressions*1000:null};
 }
@@ -212,8 +205,8 @@ async function adsterraReports(request,env,config){
   const domainId=config.providers.adsterra.domainId;
   if(!config.providers.adsterra.approved)return json({ok:true,configured:false,source:'Adsterra Publisher API',rows:[],message:'أكد اعتماد الموقع لدى Adsterra أولًا.'});
   if(!token||!domainId)return json({ok:true,configured:false,source:'Adsterra Publisher API',rows:[],message:'أضف API token كـ Secret وDomain ID بعد الموافقة.'});
-  const placementEntries=Object.keys(config.placements).filter(k=>config.placements[k].placementId);
-  if(!placementEntries.length)return json({ok:true,configured:false,source:'Adsterra Publisher API',rows:[],message:'أضف Placement ID مستقلًا لكل موضع تريد قياسه.'});
+  const placementEntries=[...new Set(Object.values(config.placements).flatMap(p=>[p.placementId,p.mobilePlacementId]).filter(Boolean))];
+  if(!placementEntries.length)return json({ok:true,configured:false,source:'Adsterra Publisher API',rows:[],message:'أضف Ad Unit IDs الرسمية للمقاسات التي تريد قياسها.'});
   const url=new URL(request.url);
   const end=url.searchParams.get('end')||new Date().toISOString().slice(0,10);
   const start=url.searchParams.get('start')||new Date(Date.now()-6*86400000).toISOString().slice(0,10);
@@ -221,8 +214,7 @@ async function adsterraReports(request,env,config){
   const span=(Date.parse(end+'T00:00:00Z')-Date.parse(start+'T00:00:00Z'))/86400000;
   if(span>92)return error('الحد الأقصى لفترة التقرير 93 يومًا.');
   const results=await Promise.all(placementEntries.map(async key=>{
-    const placement=config.placements[key];
-    const params=new URLSearchParams({domain:domainId,placement:placement.placementId,start_date:start,finish_date:end,group_by:'placement'});
+    const params=new URLSearchParams({domain:domainId,placement:key,start_date:start,finish_date:end,group_by:'placement'});
     let response;
     try{
       response=await fetch('https://api3.adsterratools.com/publisher/stats.json?'+params.toString(),{
@@ -233,7 +225,7 @@ async function adsterraReports(request,env,config){
     let payload;
     try{payload=await response.json();}catch{return {key,ok:false,status:502};}
     const sourceRows=rowsFromPayload(payload);
-    return {key,ok:true,rows:sourceRows.map(row=>normalizeReportRow({...row,placement_id:row.placement_id??row.placementId??placement.placementId},config))};
+    return {key,ok:true,rows:sourceRows.map(row=>normalizeReportRow({...row,placement_id:row.placement_id??row.placementId??key},config))};
   }));
   const failed=results.filter(x=>!x.ok);
   const rows=results.filter(x=>x.ok).flatMap(x=>x.rows);
