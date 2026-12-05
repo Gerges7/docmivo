@@ -46,11 +46,11 @@ async function makePdf(widths){
  return Buffer.from(await doc.save());
 }
 async function toolDownload(route,files,field,value){
- const isolatedPdf=['/tools/merge-pdf','/tools/extract-pages','/tools/delete-pages','/tools/rotate-pdf','/tools/reorder-pages'].includes(route);
+ const isolatedPdf=['/tools/merge-pdf','/tools/extract-pages','/tools/delete-pages','/tools/rotate-pdf','/tools/reorder-pages','/tools/split-pdf'].includes(route);
  const p=isolatedPdf?await localWorkspaceAt(route):await pageAt(route);
  const errors=[];p.on('pageerror',e=>errors.push(e.message));
  try{
-  await p.waitForFunction(merge=>!!window.PDFLib&&(merge||!!window.pdfjsLib&&!!window.JSZip),isolatedPdf,{timeout:30000});
+  await p.waitForFunction(({isolatedPdf,split})=>!!window.PDFLib&&(isolatedPdf?(!split||!!window.JSZip):!!window.pdfjsLib&&!!window.JSZip),{isolatedPdf,split:route==='/tools/split-pdf'},{timeout:30000});
   await p.locator('#fileInput').setInputFiles(files);
   if(field){const e=p.locator(field);if(await e.evaluate(n=>n.tagName)==='SELECT')await e.selectOption(value);else await e.fill(value);}
   const [download]=await Promise.all([p.waitForEvent('download',{timeout:30000}),p.locator('#runTool').click()]);
@@ -581,8 +581,9 @@ await check('Four isolated PDF page tools verify page order, rotation and invali
 await check('Isolated Split PDF downloads verified parts and rejects invalid groups',async()=>{
  const p=await context.newPage();
  try{
-  await p.route(BASE+'/qa-split-isolation',route=>route.fulfill({contentType:'text/html',body:'<html><body><iframe style="width:100%;height:900px" sandbox="allow-scripts allow-forms allow-downloads" src="/isolated-tools/split-pdf"></iframe></body></html>'}));
-  await p.goto(BASE+'/qa-split-isolation',{waitUntil:'domcontentloaded'});
+  await p.goto(BASE+'/ad-tool-shells/split-pdf',{waitUntil:'domcontentloaded'});
+  assert.equal(await p.locator('#fileInput').count(),0);
+  assert.equal(await p.locator('[data-ad-placement="isolatedTool"]').count(),1);
   const frame=p.frameLocator('iframe');
   await frame.locator('#fileInput').waitFor({state:'attached'});
   assert.equal(await p.evaluate(()=>{try{void document.querySelector('iframe').contentWindow.document;return false;}catch(e){return e.name==='SecurityError';}}),true);
