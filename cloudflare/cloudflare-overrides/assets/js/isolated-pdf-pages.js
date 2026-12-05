@@ -46,6 +46,29 @@ function order(text,total){
  if(pages.length!==total||new Set(pages).size!==total||pages.some(n=>!Number.isSafeInteger(n)||n<1||n>total))throw Error('يجب إدخال كل صفحة مرة واحدة بالضبط.');
  return pages.map(n=>n-1);
 }
+async function splitDocument(src,range,total){
+ const tokens=range?range.split(';').map(x=>x.trim()):Array.from({length:total},(_,i)=>String(i+1));
+ if(tokens.length>500||tokens.some(x=>!x))throw Error('استخدم مجموعات صحيحة لا تتجاوز 500 ملف ناتج.');
+ const groups=tokens.map(token=>selection(token,total));
+ const copied=groups.reduce((n,g)=>n+g.length,0);
+ if(copied>5000)throw Error('الحد 5000 صفحة منسوخة إجمالًا.');
+ const zip=new window.JSZip();let bytesTotal=0;
+ for(let i=0;i<groups.length;i++){
+  const pages=groups[i],doc=await PDFDocument.create();
+  (await doc.copyPages(src,pages)).forEach(p=>doc.addPage(p));
+  const bytes=await doc.save();
+  bytesTotal+=bytes.byteLength;
+  if(bytesTotal>250*1024*1024)throw Error('تجاوز الناتج 250 MiB قبل ضغط ZIP. قسّم الملف على دفعات.');
+  const verified=await PDFDocument.load(bytes,{ignoreEncryption:false,updateMetadata:false});
+  if(verified.getPageCount()!==pages.length)throw Error('عدد صفحات أحد الأجزاء غير مطابق.');
+  zip.file('part-'+(i+1)+'.pdf',bytes);
+  say('جاري تجهيز الجزء '+(i+1)+' من '+groups.length+'…');
+ }
+ const archive=await zip.generateAsync({type:'blob',compression:'STORE'});
+ if(!archive.size)throw Error('ملف ZIP الناتج فارغ.');
+ const url=URL.createObjectURL(archive),a=document.createElement('a');a.href=url;a.download='split-pdf.zip';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
+ say('تمت العملية بنجاح. عدد الأجزاء: '+groups.length,'ok');
+}
 run.addEventListener('click',async()=>{
  if(!file||busy)return;
  const chosen=file,range=$('pageRanges')?.value.trim()||'',sequence=$('pageOrder')?.value.trim()||'',angle=Number($('rotation')?.value||0);
@@ -53,6 +76,7 @@ run.addEventListener('click',async()=>{
  try{
   const src=await PDFDocument.load(await chosen.arrayBuffer(),{ignoreEncryption:false,updateMetadata:false});
   const total=src.getPageCount();if(total<1||total>5000)throw Error('الحد من صفحة واحدة إلى 5000 صفحة.');
+  if(mode==='split-pdf'){await splitDocument(src,range,total);return;}
   let result=src,indices=src.getPageIndices(),filename;
   if(mode==='rotate-pdf'){
    if(![90,180,270].includes(angle))throw Error('زاوية تدوير غير صالحة.');
