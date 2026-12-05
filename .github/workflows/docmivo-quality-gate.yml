@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'cloudflare/**'
+      - 'package.json'
+      - 'wrangler.jsonc'
       - 'assets/**'
       - 'tools/**'
       - 'guides/**'
@@ -17,6 +19,8 @@ on:
     branches: [main]
     paths:
       - 'cloudflare/**'
+      - 'package.json'
+      - 'wrangler.jsonc'
       - 'assets/**'
       - 'tools/**'
       - 'guides/**'
@@ -37,21 +41,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install Cloudflare build dependencies
-        working-directory: cloudflare
+      - name: Install repository root build dependencies
         run: npm install --no-audit --no-fund
-      - name: Run regression suite
-        working-directory: cloudflare
-        run: npm test
+      - name: Run regression suite from repository root
+        run: npm run test
       - name: Validate production QA script syntax
         working-directory: cloudflare
         run: |
           node --check tests/production-public-site.mjs
           node --check tests/wait-for-production-adsense.mjs
           node --check tests/production-browser-probe.mjs
-      - name: Assemble public site and verify static assets
-        working-directory: cloudflare
+      - name: Reproduce Cloudflare build command from repository root
         run: npm run build
+      - name: Validate Wrangler deployment package from root
+        run: npx wrangler deploy --dry-run --outdir /tmp/docmivo-worker-root-preflight
+      - name: Validate canonical subdirectory deployment package
+        working-directory: cloudflare
+        run: npx wrangler deploy --dry-run --outdir /tmp/docmivo-worker-preflight
       - name: Check built output and accidental secret exposure
         run: |
           test -f cloudflare/dist/index.html
