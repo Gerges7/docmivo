@@ -254,3 +254,18 @@ test('new publisher banner URL is accepted only on the exact host and matching k
  assert.equal(getActivePlacements(cfg,'/')[0]?.desktopZone?.scriptUrl,zone.scriptUrl);
  assert.deepEqual(getActivePlacements(cfg,'/tools/merge-pdf'),[]);
 });
+
+test('image pilot inherits approved home units only and respects its independent kill switch',()=>{
+ const cfg=activeConfig();
+ assert.deepEqual(getActivePlacements(cfg,'/tools/image-resize'),[]);
+ cfg.placements.home={...cfg.placements.guideArticle,path:'/'};
+ for(const route of ['/tools/image-resize','/tools/image-compress','/tools/image-resize/']){
+  const slots=getActivePlacements(cfg,route);
+  assert.equal(slots.length,1);assert.equal(slots[0].id,'isolatedTool');
+  assert.equal(slots[0].desktopZone.width,728);assert.equal(slots[0].mobileZone.width,320);
+ }
+ for(const route of ['/tools/merge-pdf','/tools/qr-code','/tools/word-to-pdf','/isolated-tools/image-resize','/ad-tool-shells/image-resize'])assert.deepEqual(getActivePlacements(cfg,route),[]);
+ cfg.toolBannersEnabled=false;assert.deepEqual(getActivePlacements(cfg,'/tools/image-resize'),[]);
+ cfg.toolBannersEnabled=true;cfg.activeProvider='adsense';cfg.providers.adsense.enabled=true;cfg.providers.adsense.approved=true;cfg.placements.home.adSenseSlotId='123456789';
+ assert.deepEqual(getActivePlacements(cfg,'/tools/image-resize'),[]);
+});
