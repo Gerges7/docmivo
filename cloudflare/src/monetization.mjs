@@ -102,9 +102,9 @@ function parseAdsterraBannerCode(code){
   if(!ALLOWED_BANNER_SIZES.includes(width+'x'+height)||formatMatch[1].toLowerCase()!=='iframe')return null;
   return {key:keyMatch[1],format:'iframe',width,height,scriptUrl:url.toString(),params:{}};
 }
-const ISOLATED_IMAGE_TOOLS=new Set(['image-resize','image-compress']);
+const ISOLATED_IMAGE_TOOLS=new Set(['image-resize','image-compress','qr-code']);
 export function isolatedImageTool(path){
- const m=/^\/tools\/(image-resize|image-compress)\/?$/.exec(path);
+ const m=/^\/tools\/(image-resize|image-compress|qr-code)\/?$/.exec(path);
  return m&&ISOLATED_IMAGE_TOOLS.has(m[1])?m[1]:null;
 }
 function isEligibleMonetizationPath(path){
@@ -131,7 +131,7 @@ function getActivePlacements(config,path){
     if(!home)return [];
     const desktopZone=home.desktopZone?.width===728&&home.desktopZone.height===90?home.desktopZone:null;
     const mobileZone=home.mobileZone?.width===320&&home.mobileZone.height===50?home.mobileZone:null;
-    return desktopZone||mobileZone?[{...home,id:'isolatedTool',label:'Isolated image tool banner',desktop:!!desktopZone,mobile:!!mobileZone,desktopZone,mobileZone}]:[];
+    return desktopZone||mobileZone?[{...home,id:'isolatedTool',label:'Isolated local tool banner',desktop:!!desktopZone,mobile:!!mobileZone,desktopZone,mobileZone}]:[];
   }
   const output=[];
   for(const key of Object.keys(PLACEMENTS)){
