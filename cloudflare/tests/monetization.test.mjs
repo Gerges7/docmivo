@@ -188,3 +188,24 @@ test('Media.net adapter is restricted to desktop banners and requires a real tag
   assert.equal(placement.desktop,true);assert.equal(placement.mobile,false);
   assert.equal(placement.tagId,'tag_123');assert.equal(placement.cid,'customer_123');
 });
+
+test('new publisher banner URL is accepted only on the exact host and matching key path',()=>{
+ const key='0123456789abcdef0123456789abcdef';
+ const snippet=banner(728,90).replaceAll('Abcdefghijklmnopqrstuvwxyz123456',key)
+  .replace('https://www.highperformanceformat.com/'+key+'/invoke.js','https://bauval.org/22/'+key);
+ const zone=parseAdsterraBannerCode(snippet);
+ assert.equal(zone?.scriptUrl,'https://bauval.org/22/'+key);
+ assert.equal(zone?.width,728);
+ assert.equal(zone?.height,90);
+ for(const url of ['https://bauval.org.evil.example/22/'+key,
+  'https://sub.bauval.org/22/'+key,'http://bauval.org/22/'+key,
+  'https://bauval.org/23/'+key,'https://bauval.org/22/'+'f'.repeat(32),
+  'https://bauval.org/22/'+key+'?x=1','https://bauval.org:444/22/'+key]){
+  assert.equal(parseAdsterraBannerCode(snippet.replace(zone.scriptUrl,url)),null,url);
+ }
+ const cfg=defaultConfig();
+ cfg.enabled=true;cfg.providers.adsterra.enabled=true;cfg.providers.adsterra.approved=true;
+ cfg.placements.home.enabled=true;cfg.placements.home.desktopCode=snippet;cfg.placements.home.mobile=false;
+ assert.equal(getActivePlacements(cfg,'/')[0]?.desktopZone?.scriptUrl,zone.scriptUrl);
+ assert.deepEqual(getActivePlacements(cfg,'/tools/merge-pdf'),[]);
+});
