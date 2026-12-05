@@ -35,8 +35,26 @@
     var creative=document.createElement('div');creative.className='dm-ad-creative';
     creative.style.width=Number(zone.width)+'px';creative.style.height=Number(zone.height)+'px';
     creative.id='dm-ad-'+Math.random().toString(36).slice(2,10);slot.appendChild(creative);
+    // Isolate the new third-party loader from the document and first-party storage.
+    if(/^https:\/\/bauval\.org\//.test(zone.scriptUrl)){
+      if(!/^[a-f0-9]{32}$/.test(zone.key)||zone.scriptUrl!=='https://bauval.org/22/'+zone.key){
+        clearSlot(slot,'unavailable');return;
+      }
+      var frame=document.createElement('iframe');
+      frame.title=document.documentElement.lang==='ar'?'إعلان':'Advertisement';
+      frame.setAttribute('sandbox','allow-scripts allow-popups');
+      frame.setAttribute('referrerpolicy','strict-origin-when-cross-origin');
+      frame.width=String(Number(zone.width));frame.height=String(Number(zone.height));
+      frame.style.border='0';frame.style.display='block';
+      var options={key:zone.key,format:'iframe',height:Number(zone.height),width:Number(zone.width),params:{}};
+      frame.srcdoc='<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;overflow:hidden"><script>window.atOptions='+JSON.stringify(options)+';<\/script><script data-cfasync="false" src="'+zone.scriptUrl+'"><\/script></body></html>';
+      frame.onload=function(){if(frame.isConnected&&consentGranted())slot.dataset.adState='loaded';};
+      frame.onerror=function(){if(frame.isConnected)clearSlot(slot,'failed');};
+      creative.appendChild(frame);
+      return;
+    }
     window.atOptions={key:zone.key,format:'iframe',height:Number(zone.height),width:Number(zone.width),params:{}};
-    var script=document.createElement('script');script.async=true;script.src=zone.scriptUrl;
+    var script=document.createElement('script');script.async=true;script.setAttribute('data-cfasync','false');script.src=zone.scriptUrl;
     script.dataset.docmivoPlacement=slot.dataset.adPlacement||'';
     script.onload=function(){slot.dataset.adState='loaded';};script.onerror=function(){clearSlot(slot,'failed');};
     creative.appendChild(script);
