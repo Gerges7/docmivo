@@ -96,9 +96,12 @@ function parseAdsterraBannerCode(code){
   let url;
   try{url=new URL(src);}catch{return null;}
   const host=url.hostname.toLowerCase();
-  const trusted=ADSTERRA_HOSTS.some(root=>host===root||host.endsWith('.'+root));
-  if(!trusted||url.protocol!=='https:'||url.username||url.password)return null;
-  if(!/\/invoke\.js$/i.test(url.pathname))return null;
+  const legacy=ADSTERRA_HOSTS.some(root=>host===root||host.endsWith('.'+root));
+  // New publisher-issued loader format. Keep the exact hostname and bind the path to the banner key.
+  const modern=host==='bauval.org'&&/^[a-f0-9]{32}$/.test(keyMatch[1])&&url.pathname==='/22/'+keyMatch[1];
+  if((!legacy&&!modern)||url.protocol!=='https:'||url.username||url.password||url.port)return null;
+  if(modern&&(url.search||url.hash))return null;
+  if(legacy&&!url.pathname.endsWith('/'+keyMatch[1]+'/invoke.js'))return null;
   const width=Number(widthMatch[1]),height=Number(heightMatch[1]);
   if(!ALLOWED_BANNER_SIZES.includes(width+'x'+height)||formatMatch[1].toLowerCase()!=='iframe')return null;
   return {key:keyMatch[1],format:'iframe',width,height,scriptUrl:url.toString(),params:{}};

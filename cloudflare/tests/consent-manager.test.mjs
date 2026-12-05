@@ -57,3 +57,29 @@ test('saved ad consent cannot bypass a browser privacy signal',async()=>{
   assert.equal(rendered,0);
  }
 });
+
+test('modern Adsterra banner stays inside a sandboxed frame and is removed on consent withdrawal',async()=>{
+ const key='0123456789abcdef0123456789abcdef';
+ const node=tag=>({tag,style:{removeProperty(){}},dataset:{},children:[],attrs:{},
+  setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];},
+  appendChild(v){this.children.push(v);},replaceChildren(){this.children=[];}});
+ const slot=node('div');slot.parentElement={clientWidth:1000};slot.dataset.adPlacement='home';
+ const listeners={};let consent=true;
+ const window={DocMivoConsent:{get:()=>({ads:consent})},matchMedia:()=>({matches:false})};
+ const document={body:{getAttribute:()=> 'true'},documentElement:{lang:'en',classList:{add(){},remove(){}}},
+  createElement:node,querySelector:()=>slot,querySelectorAll:()=>[slot],
+  addEventListener:(event,callback)=>{listeners[event]=callback;}};
+ const placement={id:'home',provider:'adsterra',desktop:true,mobile:false,
+  desktopZone:{key,width:728,height:90,scriptUrl:'https://bauval.org/22/'+key}};
+ vm.runInNewContext(read('assets/js/monetization.js'),{window,document,navigator:{},location:{pathname:'/'},
+  fetch:async()=>({ok:true,json:async()=>({enabled:true,placements:[placement]})})});
+ await new Promise(resolve=>setImmediate(resolve));
+ const frame=slot.children[1]?.children[0];
+ assert.equal(frame?.tag,'iframe');
+ assert.equal(frame.attrs.sandbox,'allow-scripts allow-popups');
+ assert.ok(frame.srcdoc.includes('https://bauval.org/22/'+key));
+ assert.equal(window.atOptions,undefined);
+ consent=false;listeners['docmivo:consent-updated']({detail:{ads:false}});
+ assert.equal(slot.children.length,0);
+ assert.equal(slot.hidden,true);
+});
