@@ -20,7 +20,7 @@ https://:version.:subdomain.workers.dev/*
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-store
 
-# Public, immutable-in-content code only: permit module imports in opaque-origin processing frames.
+# Public static code only: permit module imports in opaque-origin processing frames.
 /assets/js/isolated-extract-text.mjs
   Access-Control-Allow-Origin: *
 /assets/js/vendor/pdfjs.mjs
