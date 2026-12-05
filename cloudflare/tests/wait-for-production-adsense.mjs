@@ -14,7 +14,11 @@ const checks=[
  ['/tools/merge-pdf',s=>!s.includes('monetization.js')&&!s.includes('pagead2.googlesyndication.com/pagead/js/adsbygoogle.js')],
  ['/api/monetization/config?path=%2Fguides%2Fqr-code-guide',s=>{try{const c=JSON.parse(s);return typeof c.enabled==='boolean'&&c.requireConsent===true&&Array.isArray(c.placements)&&c.placements.length===(c.enabled?1:0);}catch{return false;}}],
  ['/api/monetization/config?path=%2Ftools%2Fmerge-pdf',s=>{try{const c=JSON.parse(s);return c.enabled===false&&c.requireConsent===true&&Array.isArray(c.placements)&&c.placements.length===0;}catch{return false;}}],
- ['/admin/monetization',s=>/name=["']robots["'][^>]*noindex/i.test(s)&&s.includes('ADS_ADMIN_TOKEN')&&s.includes('id="adsterra-preset"')],
+ ...['image-resize','image-compress','qr-code'].flatMap(slug=>[
+  ['/isolated-tools/'+slug,s=>s.includes('noindex,nofollow')&&s.includes(slug==='qr-code'?'id="qrForm"':'id="imageInput"')&&!s.includes('monetization.js')],
+  ['/ad-tool-shells/'+slug,s=>s.includes('data-ad-placement="isolatedTool"')&&s.includes('sandbox="allow-scripts allow-forms allow-downloads"')&&!s.includes('id="imageInput"')&&!s.includes('id="qrForm"')]
+ ]),
+ ['/admin/monetization',s=>/name=["']robots["'][^>]*noindex/i.test(s)&&s.includes('ADS_ADMIN_TOKEN')&&s.includes('id="adsterra-preset"')&&s.includes('id="tool-banners-enabled"')],
  ['/sitemap.xml',s=>(s.match(/<loc>/g)||[]).length>=50&&s.includes('<loc>https://getdocmivo.com/guides/qr-code-guide</loc>')&&s.includes('<loc>https://getdocmivo.com/guides/image-optimization-guide</loc>')],
  ['/guides',s=>s.includes('href="/guides/qr-code-guide"')&&s.includes('href="/guides/image-optimization-guide"')],
  ['/guides/qr-code-guide',s=>s.includes('data-editorial-wave3="qr-code"')&&s.includes('data-ad-placement="guideArticle"')&&!/name=["']robots["'][^>]*noindex/i.test(s)],
@@ -31,7 +35,7 @@ for(let attempt=1;attempt<=18;attempt++){
   try{const body=await get(route);if(!validate(body))failures.push(route+' does not contain the expected deployed configuration');}
   catch(e){failures.push(route+': '+e.message);}
  }
- if(!failures.length){console.log('PASS production monetization guards and content routes are deployed; consent required and document tools remain ad-free');process.exit(0);}
+ if(!failures.length){console.log('PASS production monetization guards and content routes are deployed; consent required, isolated workspaces deployed and PDF tools remain ad-free');process.exit(0);}
  console.log('Waiting for Cloudflare deployment ('+attempt+'/18): '+failures.join(' | '));
  if(attempt<18)await new Promise(resolve=>setTimeout(resolve,10000));
 }
