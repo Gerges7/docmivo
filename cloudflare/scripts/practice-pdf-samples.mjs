@@ -29,9 +29,9 @@ export function createPracticePdf(pages){
 const tasks={
  'merge-pdf':{files:['practice-cover.pdf','practice-report.pdf'],text:'ادمج الغلاف أولًا ثم التقرير. النتيجة المتوقعة: أربع صفحات، والثالثة أفقية.'},
  'split-pdf':{files:['practice-report.pdf'],text:'استخدم النطاق 1;2-3. النتيجة المتوقعة: ملف بصفحة واحدة وملف بصفحتين داخل ZIP.'},
- 'rotate-pdf':{files:['practice-report.pdf'],text:'دوّر الصفحة الثانية بمقدار 90 درجة، ثم تأكد من بقاء عدد الصفحات ثلاثًا.'},
+ 'rotate-pdf':{files:['practice-report.pdf'],text:'دوّر المستند 90 درجة. النتيجة المتوقعة: تدوير الصفحات الثلاث كلها مع بقاء ترتيبها وعددها.'},
  'extract-pages':{files:['practice-report.pdf'],text:'استخرج الصفحة 2 فقط. النتيجة المتوقعة: صفحة أفقية واحدة تحتوي REPORT - PAGE 2 LANDSCAPE.'},
- 'pdf-info':{files:['practice-report.pdf'],text:'افحص عدد الصفحات وأبعادها. النتيجة المتوقعة: ثلاث صفحات، الثانية أفقية بمقاس 842 × 595 نقطة.'},
+ 'pdf-info':{files:['practice-report.pdf'],text:'افحص معلومات المستند. النتيجة المتوقعة: ثلاث صفحات؛ راجع عدد الصفحات والحجم والحقول الوصفية المعروضة.'},
  'extract-text':{files:['practice-report.pdf'],text:'استخرج النص ثم تحقق من وجود REPORT - PAGE 1 وREPORT - PAGE 2 LANDSCAPE وREPORT - PAGE 3.'}
 };
 export function applyPracticeSamples(dist){
