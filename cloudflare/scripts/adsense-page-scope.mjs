@@ -11,7 +11,7 @@ const ADSENSE_SCRIPT_RE=/<script\b(?=[^>]*\bsrc=["'][^"']*pagead2\.googlesyndica
 const ADSENSE_INLINE_RE=/<script\b(?![^>]*\bsrc\s*=)[^>]*>(?:(?!<\/script>)[\s\S])*?\badsbygoogle\b(?:(?!<\/script>)[\s\S])*?<\/script>/gi;
 const LEGACY_AD_LOADER_RE=/<script\b(?=[^>]*\bsrc=["'][^"']*\/assets\/js\/ads(?:\.v\d+)?\.js(?:\?[^"']*)?["'])[^>]*>\s*<\/script>/gi;
 const THIRD_PARTY_AD_SCRIPT_RE=/<script\b(?=[^>]*\bsrc=["'](?:https?:)?\/\/[^"']*(?:highperformanceformat\.com|topcreativeformat\.com|bauval\.org|resources\.infolinks\.com|contextual\.media\.net|monetag\.com)[^"']*["'])[^>]*>\s*<\/script>/gi;
-const CONSENT_SCRIPT='<script defer src="/assets/js/consent-manager.js?v=2"></script>';
+const CONSENT_SCRIPT='<script defer src="/assets/js/consent-manager.js?v=3"></script>';
 const MONETIZATION_SCRIPT='<script defer src="/assets/js/monetization.js?v=4"></script>';
 const CONSENT_BOOT='<script>(function(){try{var c=JSON.parse(localStorage.getItem("docmivo:consent:v1")||"null");var p=navigator.globalPrivacyControl===true||navigator.doNotTrack==="1"||window.doNotTrack==="1";if(!p&&c&&c.ads===true)document.documentElement.classList.add("dm-ads-consented")}catch(e){}})();</script>';
 
@@ -72,10 +72,10 @@ function gateAnalytics(html){
     return /gtag\s*\(\s*['"](?:config|js|consent)['"]/.test(block)?'':block;
   });
   if(id){
-    const init='<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("consent","default",{analytics_storage:"denied",ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied",wait_for_update:500});gtag("js",new Date());gtag("config","'+id+'",{send_page_view:false});</script>';
-    const loader='<script async src="https://www.googletagmanager.com/gtag/js?id='+id+'"></script>';
+    assert(/^G-[A-Z0-9]+$/.test(id),'Unexpected analytics measurement ID');
+    const init='<script>window.docmivoAnalyticsId="'+id+'";window.docmivoAnalyticsAllowed=false;window.dataLayer=window.dataLayer||[];function gtag(){if(arguments[0]==="event"&&!window.docmivoAnalyticsAllowed)return;dataLayer.push(arguments);}gtag("consent","default",{analytics_storage:"denied",ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied"});gtag("js",new Date());gtag("config","'+id+'",{send_page_view:false});</script>';
     assert(html.includes('</head>'),'HTML head close missing while applying consent defaults');
-    html=html.replace('</head>',init+loader+'</head>');
+    html=html.replace('</head>',init+'</head>');
   }
   return html;
 }

@@ -2,6 +2,7 @@
   'use strict';
   var KEY='docmivo:consent:v1';
   var pageViewSent=false;
+  var analyticsStarted=false;
   var sessionPrefs=null;
   function read(){
     if(sessionPrefs)return sessionPrefs;
@@ -18,6 +19,10 @@
   function updateTags(prefs){
     var analytics=prefs.analytics===true&&!privacySignal();
     var ads=prefs.ads===true&&!privacySignal();
+    var id=window.docmivoAnalyticsId;
+    var revokeAnalytics=analyticsStarted&&!analytics;
+    window.docmivoAnalyticsAllowed=analytics;
+    if(id)window['ga-disable-'+id]=!analytics;
     if(typeof window.gtag==='function'){
       window.gtag('consent','update',{
         analytics_storage:analytics?'granted':'denied',
@@ -25,10 +30,18 @@
         ad_user_data:ads?'granted':'denied',
         ad_personalization:ads?'granted':'denied'
       });
-      if(analytics&&!pageViewSent){window.gtag('event','page_view');pageViewSent=true;}
+      if(analytics&&id&&!analyticsStarted){
+        analyticsStarted=true;
+        var script=document.createElement('script');
+        script.async=true;script.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(id);
+        script.dataset.docmivoAnalytics='true';
+        document.head.appendChild(script);
+      }
+      if(analytics&&id&&!pageViewSent){window.gtag('event','page_view');pageViewSent=true;}
     }
     document.documentElement.classList.toggle('dm-ads-consented',ads);
     document.dispatchEvent(new CustomEvent('docmivo:consent-updated',{detail:{analytics:analytics,ads:ads}}));
+    if(revokeAnalytics)location.reload();
   }
   function banner(){
     var existing=document.querySelector('.dm-consent-banner');
