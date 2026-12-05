@@ -444,6 +444,45 @@ await check('Image tools reject stale processing results and recover after inval
   assert.deepEqual(dims,[160,80]);
  }finally{await p.close();}
 });
+await check('Isolated image ad shell denies parent access, blocks workspace network and downloads genuine PNG',async()=>{
+ const isolated=await browser.newContext({acceptDownloads:true,viewport:{width:1280,height:900}});
+ const p=await isolated.newPage();
+ let adRequests=0,networkRequests=0;
+ try{
+  await isolated.route(BASE+'/tools/image-resize',async route=>{
+   const shell=await route.fetch({url:BASE+'/ad-tool-shells/image-resize'});
+   assert.equal(shell.status(),200);
+   const body=(await shell.text()).replace('<body','<body data-ads-enabled="true"');
+   await route.fulfill({response:shell,body});
+  });
+  await isolated.route('**/api/monetization/config?*',route=>route.fulfill({json:{ok:true,enabled:true,activeProvider:'adsterra',requireConsent:true,placements:[{id:'isolatedTool',provider:'adsterra',desktop:true,mobile:true,desktopZone:{key:'0123456789abcdef0123456789abcdef',scriptUrl:'https://bauval.org/22/0123456789abcdef0123456789abcdef',width:728,height:90},mobileZone:{key:'fedcba9876543210fedcba9876543210',scriptUrl:'https://bauval.org/22/fedcba9876543210fedcba9876543210',width:320,height:50}}]}}));
+  await isolated.route('https://bauval.org/**',route=>{adRequests++;return route.fulfill({contentType:'application/javascript',body:'window.qaAdLoaded=true;'});});
+  await isolated.route('**/qa-private-probe',route=>{networkRequests++;return route.fulfill({body:'unexpected'});});
+  await p.goto(BASE+'/tools/image-resize',{waitUntil:'domcontentloaded'});
+  const frame=p.frameLocator('.dm-isolated-image-frame');
+  assert.equal(await p.locator('#imageInput').count(),0);
+  await frame.locator('#imageInput').waitFor({state:'visible'});
+  assert.equal(adRequests,0);
+  const bytes=await p.evaluate(()=>{const c=document.createElement('canvas');c.width=160;c.height=80;c.getContext('2d').fillRect(0,0,160,80);return c.toDataURL('image/png').split(',')[1];});
+  await frame.locator('#imageInput').setInputFiles([{name:'private-input.png',mimeType:'image/png',buffer:Buffer.from(bytes,'base64')}]);
+  await frame.locator('#imageRun').waitFor({state:'visible'});
+  await p.locator('[data-consent-customize]').click();
+  await p.locator('#dm-consent-ads').check();
+  await p.locator('[data-consent-save]').click();
+  await p.waitForFunction(()=>window.qaAdLoaded===true);
+  assert.equal(adRequests,1);
+  const inaccessible=await p.evaluate(()=>{try{void document.querySelector('iframe.dm-isolated-image-frame').contentWindow.document;return false;}catch(e){return e.name==='SecurityError';}});
+  assert.equal(inaccessible,true);
+  const denied=await frame.locator('body').evaluate(async()=>{try{await fetch('/qa-private-probe');return false;}catch{return true;}});
+  assert.equal(denied,true);assert.equal(networkRequests,0);
+  await frame.locator('#imgWidth').fill('80');
+  await frame.locator('#imgFormat').selectOption('image/png');
+  const [dl]=await Promise.all([p.waitForEvent('download',{timeout:30000}),frame.locator('#imageRun').click()]);
+  const png=fs.readFileSync(await dl.path());
+  assert.equal(png.subarray(1,4).toString(),'PNG');
+  assert.equal(png.readUInt32BE(16),80);assert.equal(png.readUInt32BE(20),40);
+ }finally{await isolated.close();}
+});
 await check('Paused converter page is explicitly unavailable and noindex',async()=>{
  const p=await pageAt('/tools/word-to-pdf');
  try{
