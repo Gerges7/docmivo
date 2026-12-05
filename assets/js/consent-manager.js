@@ -4,6 +4,7 @@
   var pageViewSent=false;
   var sessionPrefs=null;
   function read(){
+    if(sessionPrefs)return sessionPrefs;
     try{
       var value=JSON.parse(localStorage.getItem(KEY)||'null');
       if(value&&typeof value==='object')return {analytics:value.analytics===true,ads:value.ads===true,updatedAt:value.updatedAt||null};
