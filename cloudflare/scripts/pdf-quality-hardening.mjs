@@ -39,7 +39,7 @@ function replaceBetween(src,start,end,newBlock,label) {
 }
 
 const COMPRESS_NEW = `} else if(slug==='compress-pdf'||slug==='grayscale-pdf'){
-   const raw=new Uint8Array(await files[0].arrayBuffer());
+   const compressionSource=files[0],raw=new Uint8Array(await compressionSource.arrayBuffer());
    const pdf=await pdfjsLib.getDocument({data:raw.slice()}).promise;
    const quality=Number($('#quality').value),scale=Number($('#scale').value);
    try{
@@ -69,6 +69,8 @@ const COMPRESS_NEW = `} else if(slug==='compress-pdf'||slug==='grayscale-pdf'){
       if(result.byteLength>=files[0].size)
        throw new Error('هذا PDF يحتوي نصًا قابلًا للنسخ ولم تنجح إعادة تعبئته في تقليل حجمه. يمكنك اختيار «ضغط بالصور» إذا كنت تقبل فقدان النص القابل للتحديد، أو الاحتفاظ بالأصل.');
       if(target!==null&&result.byteLength>target)throw new Error('لم يتحقق الحجم المستهدف مع الحفاظ على النص. أفضل نتيجة لهذه المحاولة: '+Math.ceil(result.byteLength/1024)+' KB. يمكنك تعديل الهدف أو اختيار ضغط بالصور صراحةً.');
+      if(files[0]!==compressionSource)throw new Error('تغير الملف أثناء المعالجة.');
+      if($('#compressPreview')?.checked===true){await showCompressionPreview(pdf,compressionSource,result,'preserve-text');status('تم تجهيز المعاينة. راجع النتيجة ثم اضغط تنزيل.','ok');return;}
       download(new Blob([result],{type:'application/pdf'}),'compressed.pdf');
       status('تم تقليل حجم PDF مع الحفاظ على طبقة النص. '+(target!==null?'تحقق الهدف: '+Math.ceil(result.byteLength/1024)+' KB. ':'')+'راجع الناتج قبل مشاركة المستند.','ok');
      }else{
@@ -95,6 +97,8 @@ const COMPRESS_NEW = `} else if(slug==='compress-pdf'||slug==='grayscale-pdf'){
       }
       if(!result)throw new Error('لم يتحقق الحجم المستهدف بعد '+attempts.length+' محاولات. أصغر نتيجة: '+Math.ceil(bestSize/1024)+' KB. ارفع الهدف أو قسّم المستند؛ لم يتم تنزيل ملف غير مطابق.');
       if(result.byteLength>=files[0].size)throw new Error('الناتج ليس أصغر من الأصل. قلّل جودة JPEG أو دقة العرض، أو احتفظ بالأصل.');
+      if(files[0]!==compressionSource)throw new Error('تغير الملف أثناء المعالجة.');
+      if($('#compressPreview')?.checked===true){await showCompressionPreview(pdf,compressionSource,result,'raster');status('تم تجهيز المعاينة. راجع النتيجة ثم اضغط تنزيل.','ok');return;}
       download(new Blob([result],{type:'application/pdf'}),'compressed.pdf');
       const gain=Math.round((1-result.byteLength/files[0].size)*100);
       status('تم تقليل الحجم بنسبة '+gain+'%. '+(target!==null?'تحقق الهدف: '+Math.ceil(result.byteLength/1024)+' KB. ':'')+'تنبيه: الصفحات صارت صورًا، وقد تفقد النص القابل للبحث والنسخ.','ok');
@@ -197,7 +201,9 @@ export function patchCompressPage(html) {
   if(html.includes('id="compressMode"'))throw new Error('V18.4: compress page already patched');
   const ui=`<div class="field" style="margin:12px 0"><label for="compressMode">طريقة الضغط</label><select id="compressMode"><option value="auto" selected>ذكي: احمِ النص القابل للبحث والنسخ</option><option value="raster">ضغط بصري بالصور (قد يفقد النص)</option></select><small style="display:block;margin-top:7px;line-height:1.7">في الوضع الذكي: PDF النصي يُعاد حفظه دون تحويله لصور؛ الملفات الممسوحة تُضغط بصريًا. إذا لم يصغر الحجم ستظهر رسالة صريحة بدل نتيجة مضللة.</small></div>`;
   const targetUI='<div class="field"><label for="compressTargetKB">الحجم المستهدف KB (اختياري)</label><input type="number" id="compressTargetKB" min="10" max="100000" step="1" placeholder="500"><small>اتركه فارغًا للضغط العادي. 1 KB = 1024 bytes. نجرب حتى أربع درجات ضغط بصري عند الحاجة، ولا ننزّل ملفًا يتجاوز الهدف. الوضع الذكي لا يحوّل النص إلى صور تلقائيًا؛ لا نضمن إمكانية بلوغ أي حجم.</small></div>';
-  return html.replace('<div class="notice" style="margin-top:14px">'+COMPRESS_NOTICE+'</div>',ui+targetUI+'<div class="notice" style="margin-top:14px">⚠️ الضغط بالصور قد يفقد النص القابل للتحديد، والعلامات والتوقيعات الرقمية قد لا تبقى صالحة بعد أي تعديل للملف. احتفظ دائمًا بالأصل.</div>');
+  const previewToggle='<p><label><input type="checkbox" id="compressPreview"> معاينة الصفحة الأولى قبل وبعد الضغط قبل التنزيل (اختياري)</label></p>';
+  const previewPanel='<section id="dm-compression-preview" class="content-block" hidden><h2>مقارنة قبل وبعد الضغط</h2><p id="dm-compression-summary"></p><div id="dm-compression-canvases" class="form-grid" style="gap:12px"></div><p>المعاينة بحدود دقة العرض على الشاشة، وليست ضمانًا لجودة كل الصفحات.</p><button type="button" id="dm-compression-download" class="btn btn-primary">تنزيل PDF الناتج</button></section>';
+  return html.replace('<div class="status" id="status"></div>','<div class="status" id="status"></div>'+previewPanel).replace('<div class="notice" style="margin-top:14px">'+COMPRESS_NOTICE+'</div>',ui+targetUI+previewToggle+'<div class="notice" style="margin-top:14px">⚠️ الضغط بالصور قد يفقد النص القابل للتحديد، والعلامات والتوقيعات الرقمية قد لا تبقى صالحة بعد أي تعديل للملف. احتفظ دائمًا بالأصل.</div>');
 }
 export function patchOcrPage(html) {
   if(!html.includes('id="ocrLang"')||!html.includes('id="runTool"'))throw new Error('V18.4: OCR page source changed');
