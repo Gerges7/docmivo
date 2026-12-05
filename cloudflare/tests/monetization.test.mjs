@@ -178,7 +178,7 @@ test('approved Adsterra banner units can be shared across separate pages without
   assert.deepEqual(getActivePlacements(normalized,'/guides/word-to-pdf-guide'),[]);
   const row=normalizeReportRow({placement_id:'998878',impressions:50,revenue:0.10},normalized);
   assert.equal(row.page,null);
-  assert.deepEqual(row.pages,['/','/guides','/guides/*']);
+  assert.deepEqual(row.pages,['/','/guides','/guides/*','/tools/image-resize','/tools/image-compress']);
 });
 test('shared desktop and mobile units are requested once each and revenue is not multiplied by page count',async()=>{
   const cfg=activeConfig();
