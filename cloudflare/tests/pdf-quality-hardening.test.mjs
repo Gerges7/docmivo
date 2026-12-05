@@ -96,7 +96,7 @@ test('site patch only writes expected three built files',()=>{
  }finally{rmSync(dist,{recursive:true,force:true});}
 });
 
-function simulatedProcessingEnv({hasText=false,pages=1,compressionBytes=350,ocrMode='smart'}={}) {
+function simulatedProcessingEnv({hasText=false,pages=1,compressionBytes=350,ocrMode='smart',inputBytes=1000,targetKB='',trialSizes=null}={}) {
  const attempts={download:[],status:[],loaded:0,created:0,rendered:0,workers:0,recognized:0,terminated:0,destroyed:0};
  const page=i=>({
   getTextContent:async()=>({items:hasText===true || (Array.isArray(hasText)&&hasText[i-1]) ? [{str:'Original embedded text on page '+i}] : []}),
@@ -105,16 +105,16 @@ function simulatedProcessingEnv({hasText=false,pages=1,compressionBytes=350,ocrM
  const pdf={numPages:pages,getPage:async i=>page(i),destroy:async()=>{attempts.destroyed++}};
  const worker={recognize:async()=>{attempts.recognized++;return {data:{text:'Recognized OCR text!'}}},terminate:async()=>{attempts.terminated++}};
  const env={
-  files:[{size:1000,arrayBuffer:async()=>new Uint8Array(1000).buffer}],
+  files:[{size:inputBytes,arrayBuffer:async()=>new Uint8Array(inputBytes).buffer}],
   pdfjsLib:{getDocument:()=>({promise:Promise.resolve(pdf)})},
   PDFDocument:{
    load:async()=>{attempts.loaded++;return{save:async()=>new Uint8Array(compressionBytes)}},
    create:async()=>{attempts.created++;return {
-    addPage:()=>({drawImage:()=>{}}),embedJpg:async()=>({}),save:async()=>new Uint8Array(compressionBytes)
+    addPage:()=>({drawImage:()=>{}}),embedJpg:async()=>({}),save:async()=>new Uint8Array(trialSizes?.[attempts.created-1]??compressionBytes)
    }}
   },
   window:{Tesseract:{createWorker:async()=>{attempts.workers++;return worker}}},
-  $:id=>({value:({ '#quality':'0.82','#scale':'1.35','#compressMode':'auto','#ocrLang':'eng','#ocrStrategy':ocrMode})[id]}),
+  $:id=>({value:({ '#quality':'0.82','#scale':'1.35','#compressMode':'auto','#compressTargetKB':targetKB,'#ocrLang':'eng','#ocrStrategy':ocrMode})[id]}),
   status:(v)=>attempts.status.push(v),
   download:(blob,name)=>attempts.download.push({blob,name}),
   renderCanvasFromPage:async()=>{attempts.rendered++;return {width:20,height:20}},
@@ -179,4 +179,39 @@ test('simulated forced OCR scans every page with one worker',async()=>{
  assert.equal(attempts.workers,1);
  assert.equal(attempts.recognized,2);
  assert.equal(attempts.terminated,1);
+});
+
+test('target-size compression retries at most four times and downloads only a compliant result',async()=>{
+ const {env,attempts}=simulatedProcessingEnv({inputBytes:50000,targetKB:'10',trialSizes:[21000,14000,9000]});
+ await simulateProcessing('compress-pdf',env);
+ assert.equal(attempts.created,3);
+ assert.equal(attempts.download.length,1);
+ assert.equal(attempts.download[0].blob.size,9000);
+ assert.match(attempts.status.at(-1),/تحقق الهدف/);
+ assert.equal(attempts.destroyed,1);
+});
+test('unreachable target refuses to download or silently rasterize searchable text',async()=>{
+ for(const hasText of [true,false]){
+  const {env,attempts}=simulatedProcessingEnv({hasText,inputBytes:50000,targetKB:'10',compressionBytes:20000});
+  await assert.rejects(()=>simulateProcessing('compress-pdf',env),/لم يتحقق الحجم المستهدف/);
+  assert.equal(attempts.download.length,0);
+  assert.equal(attempts.created,hasText?0:4);
+  assert.equal(attempts.destroyed,1);
+ }
+});
+test('already-compliant input is not needlessly recompressed',async()=>{
+ const {env,attempts}=simulatedProcessingEnv({inputBytes:9000,targetKB:'10'});
+ await simulateProcessing('compress-pdf',env);
+ assert.equal(attempts.created,0);
+ assert.equal(attempts.loaded,0);
+ assert.equal(attempts.download.length,0);
+ assert.match(attempts.status.at(-1),/بالفعل ضمن الحجم المستهدف/);
+ assert.equal(attempts.destroyed,1);
+});
+test('target input is optional and bounded',async()=>{
+ const h=patchCompressPage(compPage);
+ assert.match(h,/id="compressTargetKB" min="10" max="100000"/);
+ const {env,attempts}=simulatedProcessingEnv({inputBytes:50000,targetKB:'0'});
+ await assert.rejects(()=>simulateProcessing('compress-pdf',env),/حجمًا مستهدفًا صحيحًا/);
+ assert.equal(attempts.download.length,0);
 });
