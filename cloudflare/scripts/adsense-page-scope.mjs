@@ -10,9 +10,9 @@ const ADSENSE_META_RE=/<meta\b[^>]*\bname=["']google-adsense-account["'][^>]*>/g
 const ADSENSE_SCRIPT_RE=/<script\b(?=[^>]*\bsrc=["'][^"']*pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js[^"']*["'])[^>]*>\s*<\/script>/gi;
 const ADSENSE_INLINE_RE=/<script\b(?![^>]*\bsrc\s*=)[^>]*>(?:(?!<\/script>)[\s\S])*?\badsbygoogle\b(?:(?!<\/script>)[\s\S])*?<\/script>/gi;
 const LEGACY_AD_LOADER_RE=/<script\b(?=[^>]*\bsrc=["'][^"']*\/assets\/js\/ads(?:\.v\d+)?\.js(?:\?[^"']*)?["'])[^>]*>\s*<\/script>/gi;
-const THIRD_PARTY_AD_SCRIPT_RE=/<script\b(?=[^>]*\bsrc=["'](?:https?:)?\/\/[^"']*(?:highperformanceformat\.com|topcreativeformat\.com|resources\.infolinks\.com|contextual\.media\.net|monetag\.com)[^"']*["'])[^>]*>\s*<\/script>/gi;
+const THIRD_PARTY_AD_SCRIPT_RE=/<script\b(?=[^>]*\bsrc=["'](?:https?:)?\/\/[^"']*(?:highperformanceformat\.com|topcreativeformat\.com|bauval\.org|resources\.infolinks\.com|contextual\.media\.net|monetag\.com)[^"']*["'])[^>]*>\s*<\/script>/gi;
 const CONSENT_SCRIPT='<script defer src="/assets/js/consent-manager.js?v=1"></script>';
-const MONETIZATION_SCRIPT='<script defer src="/assets/js/monetization.js?v=2"></script>';
+const MONETIZATION_SCRIPT='<script defer src="/assets/js/monetization.js?v=3"></script>';
 const CONSENT_BOOT='<script>(function(){try{var c=JSON.parse(localStorage.getItem("docmivo:consent:v1")||"null");var p=navigator.globalPrivacyControl===true||navigator.doNotTrack==="1"||window.doNotTrack==="1";if(!p&&c&&c.ads===true)document.documentElement.classList.add("dm-ads-consented")}catch(e){}})();</script>';
 
 function assert(ok,message){if(!ok)throw new Error('Monetization build failed: '+message);}
