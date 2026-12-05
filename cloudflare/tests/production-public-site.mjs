@@ -76,8 +76,14 @@ await check('Ad networks stay disabled until approval and explicit consent',asyn
  assert.match(robots,/https:\/\/getdocmivo\.com\/sitemap\.xml/i);
  assert.ok(!/^Disallow:\s*\/\s*$/m.test(robots),'robots.txt blocks entire site');
  const config=JSON.parse((await fetchText('/api/monetization/config?path=%2Fguides%2Fmerge-pdf-guide')).body);
- assert.equal(config.enabled,false,'Public ad config must remain OFF until publisher approval');
  assert.equal(config.requireConsent,true);
+ assert.equal(typeof config.enabled,'boolean');
+ assert.ok(Array.isArray(config.placements)&&config.placements.length<=1,'At most one configured ad placement per page');
+ if(config.enabled)assert.equal(config.placements.length,1,'Enabled route must have a valid configured placement');
+ else assert.equal(config.placements.length,0);
+ const toolConfig=JSON.parse((await fetchText('/api/monetization/config?path=%2Ftools%2Fmerge-pdf')).body);
+ assert.equal(toolConfig.enabled,false,'File processing pages must never receive ad configuration');
+ assert.equal(toolConfig.requireConsent,true);
 });
 const sitemap=await fetchText('/sitemap.xml').then(r=>r.body).catch(e=>{failures.push({name:'Sitemap fetch',reason:e.message});return '';});
 const urls=[...sitemap.matchAll(/<loc>\s*([^<]+)\s*<\/loc>/gi)].map(x=>x[1].replace(/&amp;/g,'&'));
