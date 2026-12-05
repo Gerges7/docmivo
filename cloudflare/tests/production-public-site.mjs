@@ -93,7 +93,7 @@ await check('Sitemap is canonical, nonempty and excludes paused tools',async()=>
  assert.equal(new Set(urls).size,urls.length,'Sitemap duplicate URL');
  for(const url of urls)assert.ok(url.startsWith(BASE+'/'),'Noncanonical sitemap host '+url);
  for(const paused of ['word-to-pdf','excel-to-pdf','protect-pdf','repair-pdf','searchable-ocr-pdf','pdfa-converter'])assert.ok(!urls.includes(BASE+'/tools/'+paused),'Paused tool indexed: '+paused);
- for(const required of ['/','/guides','/guides/pdf-workflows','/guides/qr-code-guide','/guides/image-optimization-guide','/tools/qr-code','/tools/image-resize'])assert.ok(urls.includes(BASE+required),'Missing important sitemap URL: '+required);
+ for(const required of ['/','/guides','/guides/pdf-workflows','/guides/qr-code-guide','/guides/image-optimization-guide','/tools/qr-code','/tools/image-resize','/tools/image-compress'])assert.ok(urls.includes(BASE+required),'Missing important sitemap URL: '+required);
  for(const required of ['/guides/qr-code-guide','/guides/image-optimization-guide','/guides/pdf-workflows','/about','/privacy','/cookies','/quality']){
   const loc='<loc>'+BASE+required+'</loc>',at=sitemap.indexOf(loc);
   assert.ok(at>=0,'Missing lastmod target '+required);
@@ -127,7 +127,7 @@ await check('interactive tools remain indexable where approved but never request
   assert.doesNotMatch(page,/monetization\.js|adsbygoogle\.js|highperformanceformat\.com/i,'Tool must not load ads: '+route);
   assert.ok(!page.includes('data-ad-placement='),'Tool must not contain ad slot: '+route);
  }
- for(const route of ['/tools/image-compress','/tools/add-text-pdf','/tools/pdf-to-powerpoint']){
+ for(const route of ['/tools/add-text-pdf','/tools/pdf-to-powerpoint']){
   const page=(await fetchText(route)).body;
   assert.match(page,/noindex/i,'Untested beta tool should remain noindex: '+route);
   assert.doesNotMatch(page,/monetization\.js|adsbygoogle\.js/i,'Untested beta tool must not load ads: '+route);
