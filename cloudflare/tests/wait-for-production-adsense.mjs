@@ -38,7 +38,7 @@ for(const dir of ['isolated-tools','ad-tool-shells']){
   checks.push(['/'+dir+'/'+name.slice(0,-5),body=>digest(body)===expected]);
  }
 }
-for(const file of ['assets/js/isolated-pdf-merge.js','assets/js/isolated-pdf-pages.js','assets/js/vendor/pdf-lib.min.js']){
+for(const file of ['assets/js/isolated-pdf-merge.js','assets/js/isolated-pdf-pages.js','assets/js/vendor/pdf-lib.min.js','assets/js/vendor/jszip.min.js']){
  const expected=digest(fs.readFileSync(path.resolve('dist',file)));
  checks.push(['/'+file,body=>digest(body)===expected]);
 }
