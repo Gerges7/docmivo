@@ -178,7 +178,7 @@ test('approved Adsterra banner units can be shared across separate pages without
   assert.deepEqual(getActivePlacements(normalized,'/guides/word-to-pdf-guide'),[]);
   const row=normalizeReportRow({placement_id:'998878',impressions:50,revenue:0.10},normalized);
   assert.equal(row.page,null);
-  assert.deepEqual(row.pages,['/','/guides','/guides/*','/tools/image-resize','/tools/image-compress','/tools/qr-code','/tools/merge-pdf']);
+  assert.deepEqual(row.pages,['/','/guides','/guides/*','/tools/image-resize','/tools/image-compress','/tools/qr-code','/tools/merge-pdf','/tools/extract-pages','/tools/delete-pages','/tools/rotate-pdf','/tools/reorder-pages']);
 });
 test('shared desktop and mobile units are requested once each and revenue is not multiplied by page count',async()=>{
   const cfg=activeConfig();
@@ -274,4 +274,12 @@ test('image pilot inherits approved home units only and respects its independent
 test('Merge PDF inherits approved banners only with isolated tools and PDF switches enabled',()=>{
  const cfg=defaultConfig();cfg.enabled=true;cfg.activeProvider='adsterra';cfg.providers.adsterra.enabled=true;cfg.providers.adsterra.approved=true;cfg.placements.home.enabled=true;cfg.placements.home.desktopCode='<script>atOptions={"key":"Abcdefghijklmnopqrstuvwxyz123456","format":"iframe","width":728,"height":90}</script><script src="https://www.highperformanceformat.com/Abcdefghijklmnopqrstuvwxyz123456/invoke.js"></script>';
  assert.equal(getActivePlacements(cfg,'/tools/merge-pdf').length,1);cfg.pdfMergeBannersEnabled=false;assert.deepEqual(getActivePlacements(cfg,'/tools/merge-pdf'),[]);assert.equal(getActivePlacements(cfg,'/tools/qr-code').length,1);cfg.pdfMergeBannersEnabled=true;cfg.toolBannersEnabled=false;assert.deepEqual(getActivePlacements(cfg,'/tools/merge-pdf'),[]);
+});
+
+test('verified isolated page tools inherit approved banners and respect independent switch',()=>{
+ const cfg=activeConfig();cfg.placements.home={...cfg.placements.guideArticle,path:'/'};
+ const routes=['extract-pages','delete-pages','rotate-pdf','reorder-pages'].map(x=>'/tools/'+x);
+ for(const route of routes){const slots=getActivePlacements(cfg,route);assert.equal(slots.length,1);assert.equal(slots[0].desktopZone.width,728);assert.equal(slots[0].mobileZone.width,320);}
+ cfg.pdfPageBannersEnabled=false;for(const route of routes)assert.deepEqual(getActivePlacements(cfg,route),[]);
+ assert.equal(getActivePlacements(cfg,'/tools/merge-pdf').length,1);assert.deepEqual(getActivePlacements(cfg,'/tools/compress-pdf'),[]);
 });
