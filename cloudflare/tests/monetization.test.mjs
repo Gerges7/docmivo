@@ -178,7 +178,7 @@ test('approved Adsterra banner units can be shared across separate pages without
   assert.deepEqual(getActivePlacements(normalized,'/guides/word-to-pdf-guide'),[]);
   const row=normalizeReportRow({placement_id:'998878',impressions:50,revenue:0.10},normalized);
   assert.equal(row.page,null);
-  assert.deepEqual(row.pages,['/','/guides','/guides/*','/tools/image-resize','/tools/image-compress']);
+  assert.deepEqual(row.pages,['/','/guides','/guides/*','/tools/image-resize','/tools/image-compress','/tools/qr-code']);
 });
 test('shared desktop and mobile units are requested once each and revenue is not multiplied by page count',async()=>{
   const cfg=activeConfig();
@@ -259,12 +259,12 @@ test('image pilot inherits approved home units only and respects its independent
  const cfg=activeConfig();
  assert.deepEqual(getActivePlacements(cfg,'/tools/image-resize'),[]);
  cfg.placements.home={...cfg.placements.guideArticle,path:'/'};
- for(const route of ['/tools/image-resize','/tools/image-compress','/tools/image-resize/']){
+ for(const route of ['/tools/image-resize','/tools/image-compress','/tools/image-resize/','/tools/qr-code']){
   const slots=getActivePlacements(cfg,route);
   assert.equal(slots.length,1);assert.equal(slots[0].id,'isolatedTool');
   assert.equal(slots[0].desktopZone.width,728);assert.equal(slots[0].mobileZone.width,320);
  }
- for(const route of ['/tools/merge-pdf','/tools/qr-code','/tools/word-to-pdf','/isolated-tools/image-resize','/ad-tool-shells/image-resize'])assert.deepEqual(getActivePlacements(cfg,route),[]);
+ for(const route of ['/tools/merge-pdf','/tools/word-to-pdf','/isolated-tools/image-resize','/ad-tool-shells/image-resize'])assert.deepEqual(getActivePlacements(cfg,route),[]);
  cfg.toolBannersEnabled=false;assert.deepEqual(getActivePlacements(cfg,'/tools/image-resize'),[]);
  cfg.toolBannersEnabled=true;cfg.activeProvider='adsense';cfg.providers.adsense.enabled=true;cfg.providers.adsense.approved=true;cfg.placements.home.adSenseSlotId='123456789';
  assert.deepEqual(getActivePlacements(cfg,'/tools/image-resize'),[]);

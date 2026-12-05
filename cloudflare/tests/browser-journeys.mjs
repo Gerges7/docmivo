@@ -12,7 +12,8 @@ fs.mkdirSync(OUT,{recursive:true});
 let passed=0,failed=0;
 const browser=await chromium.launch({headless:true,...(process.env.DOCMIVO_BROWSER_CHANNEL?{channel:process.env.DOCMIVO_BROWSER_CHANNEL}:{})});
 const context=await browser.newContext({acceptDownloads:true,viewport:{width:1280,height:800}});
-await context.route(/google-analytics\.com|googletagmanager\.com|googlesyndication\.com|doubleclick\.net/,r=>r.abort());
+const AD_NETWORK=/google-analytics\.com|googletagmanager\.com|googlesyndication\.com|doubleclick\.net|bauval\.org|highperformanceformat\.com|topcreativeformat\.com|resources\.infolinks\.com|contextual\.media\.net|monetag\.com/i;
+await context.route(AD_NETWORK,r=>r.abort());
 async function check(name,fn){
  try{await fn();passed++;console.log('PASS '+name);}
  catch(error){failed++;console.error('FAIL '+name+': '+(error.stack||error));}
@@ -22,6 +23,17 @@ async function pageAt(route,width=1280){
  await page.setViewportSize({width,height:800});
  const response=await page.goto(BASE+route,{waitUntil:'domcontentloaded',timeout:45000});
  assert.equal(response?.status(),200,'HTTP status for '+route);
+ return page;
+}
+async function localWorkspaceAt(route){
+ const page=await pageAt(route);
+ if(await page.locator('.dm-isolated-image-frame').count()){
+  const src=await page.locator('.dm-isolated-image-frame').getAttribute('src');
+  assert.equal(src,route.replace('/tools/','/isolated-tools/'));
+  const response=await page.goto(BASE+src,{waitUntil:'domcontentloaded'});
+  assert.equal(response.status(),200);
+  assert.match(response.headers()['content-security-policy']||'',/connect-src 'none'/);
+ }
  return page;
 }
 async function makePdf(widths){
@@ -131,6 +143,7 @@ await check('Consent defaults to denied and can be reopened without blocking PDF
 await check('Analytics library loads only with explicit analytics consent and stops after withdrawal',async()=>{
  const isolated=await browser.newContext({viewport:{width:1280,height:800}});
  let requests=0;
+ await isolated.route(AD_NETWORK,r=>r.abort());
  await isolated.route('**/gtag/js?*',route=>{requests++;return route.fulfill({contentType:'application/javascript',body:'// analytics stub for consent test'});});
  const p=await isolated.newPage();
  try{
@@ -172,7 +185,7 @@ await check('PDF workflow guide offers useful interactive checklists on mobile',
 });
 
 await check('QR generates a nonblank image and downloadable PNG/SVG',async()=>{
- const p=await pageAt('/tools/qr-code');
+ const p=await localWorkspaceAt('/tools/qr-code');
  try{
   await p.locator('#qrUrl').fill('https://getdocmivo.com/');
   await p.locator('#qrGenerate').click();
@@ -311,7 +324,7 @@ await check('PDF to JPG returns genuine JPEGs in a ZIP',async()=>{
  }
 });
 await check('Image Resize preserves aspect ratio and PNG dimensions',async()=>{
- const p=await pageAt('/tools/image-resize');
+ const p=await localWorkspaceAt('/tools/image-resize');
  try{
   const base64=await p.evaluate(()=>{
    const c=document.createElement('canvas');c.width=120;c.height=60;
@@ -394,7 +407,7 @@ await check('Page Numbers puts sequential labels in source PDF',async()=>{
  }finally{await p.close();}
 });
 await check('Image Compress produces correctly labelled actual JPEG',async()=>{
- const p=await pageAt('/tools/image-compress');
+ const p=await localWorkspaceAt('/tools/image-compress');
  try{
   const source=await p.evaluate(()=>{
    const c=document.createElement('canvas');c.width=120;c.height=60;
@@ -411,7 +424,7 @@ await check('Image Compress produces correctly labelled actual JPEG',async()=>{
 });
 
 await check('Image tools reject stale processing results and recover after invalid input',async()=>{
- const p=await pageAt('/tools/image-compress');
+ const p=await localWorkspaceAt('/tools/image-compress');
  try{
   const source=await p.evaluate(()=>{
    const c=document.createElement('canvas');c.width=160;c.height=80;c.getContext('2d').fillRect(0,0,160,80);
@@ -449,6 +462,7 @@ await check('Isolated image ad shell denies parent access, blocks workspace netw
  const p=await isolated.newPage();
  let adRequests=0,networkRequests=0;
  try{
+  await isolated.route(AD_NETWORK,r=>r.abort());
   await isolated.route(BASE+'/tools/image-resize',async route=>{
    const shell=await route.fetch({url:BASE+'/ad-tool-shells/image-resize'});
    assert.equal(shell.status(),200);
@@ -482,6 +496,28 @@ await check('Isolated image ad shell denies parent access, blocks workspace netw
   assert.equal(png.subarray(1,4).toString(),'PNG');
   assert.equal(png.readUInt32BE(16),80);assert.equal(png.readUInt32BE(20),40);
  }finally{await isolated.close();}
+});
+await check('Isolated QR workspace protects Wi-Fi input and downloads PNG and SVG',async()=>{
+ const p=await context.newPage();
+ try{
+  await p.goto(BASE+'/ad-tool-shells/qr-code',{waitUntil:'domcontentloaded'});
+  const frame=p.frameLocator('.dm-isolated-image-frame');
+  await frame.locator('#qrMode').waitFor({state:'visible'});
+  assert.equal(await p.locator('#wifiPassword').count(),0);
+  assert.equal(await p.evaluate(()=>{try{void document.querySelector('iframe.dm-isolated-image-frame').contentWindow.document;return false;}catch(e){return e.name==='SecurityError';}}),true);
+  await frame.locator('#qrMode').selectOption('wifi');
+  await frame.locator('#wifiSsid').fill('DocMivo QA synthetic');
+  await frame.locator('#wifiPassword').fill('synthetic-password-123');
+  await frame.locator('#qrGenerate').click();
+  await frame.locator('#qrDownloadPng').waitFor({state:'visible'});
+  const [png]=await Promise.all([p.waitForEvent('download',{timeout:30000}),frame.locator('#qrDownloadPng').click()]);
+  const bytes=fs.readFileSync(await png.path());
+  assert.equal(bytes.subarray(1,4).toString(),'PNG');
+  assert.ok(bytes.length>100);
+  const [svg]=await Promise.all([p.waitForEvent('download',{timeout:30000}),frame.locator('#qrDownloadSvg').click()]);
+  assert.match(fs.readFileSync(await svg.path(),'utf8'),/<svg\b/);
+  assert.equal(await frame.locator('body').evaluate(async()=>{try{await fetch('/api/health');return false;}catch{return true;}}),true);
+ }finally{await p.close();}
 });
 await check('Paused converter page is explicitly unavailable and noindex',async()=>{
  const p=await pageAt('/tools/word-to-pdf');

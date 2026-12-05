@@ -5,14 +5,13 @@ import {isolateImagePage,PILOT} from '../scripts/isolated-image-tools.mjs';
 import worker from '../src/worker.mjs';
 import {defaultConfig} from '../src/monetization.mjs';
 for(const slug of PILOT)test(slug+' separates input, processing scripts and ad slot',()=>{
- const html=fs.readFileSync(new URL('../../tools/'+slug+'/index.html',import.meta.url),'utf8');
+ const html=fs.readFileSync(new URL(slug==='qr-code'?'../cloudflare-overrides/tools/qr-code/index.html':'../../tools/'+slug+'/index.html',import.meta.url),'utf8');
  const {shell,child}=isolateImagePage(html,slug);
  assert.match(shell,/sandbox="allow-scripts allow-forms allow-downloads"/);
  assert.doesNotMatch(shell,/allow-same-origin|id="imageInput"|id="imageRun"|v17-image\.js/);
  assert.equal((shell.match(/data-ad-placement="isolatedTool"/g)||[]).length,1);
  assert.ok(shell.indexOf('</article>')<shell.indexOf('data-ad-placement="isolatedTool"'));
- assert.match(child,/id="imageInput"/);
- assert.match(child,/\/assets\/js\/v17-image\.js/);
+ if(slug==='qr-code'){assert.match(child,/id="qrForm"/);assert.match(child,/docmivo-qr-engine\.js/);assert.doesNotMatch(shell,/id="qrForm"|id="wifiPassword"|v17-qr\.js/);}else{assert.match(child,/id="imageInput"/);assert.match(child,/\/assets\/js\/v17-image\.js/);}
  assert.doesNotMatch(child,/monetization\.js|consent-manager|gtag|data-ad-placement/);
 });
 test('workspace response enforces opaque origin and denies outgoing requests and indexing',async()=>{
