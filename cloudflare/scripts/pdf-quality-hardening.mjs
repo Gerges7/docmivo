@@ -46,6 +46,14 @@ const COMPRESS_NEW = `} else if(slug==='compress-pdf'||slug==='grayscale-pdf'){
     if(slug==='compress-pdf'){
      const mode=$('#compressMode')?.value||'auto';
      if(mode!=='auto'&&mode!=='raster')throw new Error('طريقة ضغط غير صالحة.');
+     const targetInput=String($('#compressTargetKB')?.value||'').trim();
+     const targetKB=targetInput?Number(targetInput):null;
+     if(targetInput&&(!Number.isSafeInteger(targetKB)||targetKB<10||targetKB>100000))throw new Error('أدخل حجمًا مستهدفًا صحيحًا بين 10 و100000 KB.');
+     const target=targetKB===null?null:targetKB*1024;
+     if(target!==null&&raw.byteLength<=target){
+      status('الملف الأصلي بالفعل ضمن الحجم المستهدف ('+Math.ceil(raw.byteLength/1024)+' KB). لا حاجة إلى تعديل الملف.','ok');return;
+     }
+     if(target!==null&&pdf.numPages>100)throw new Error('الضغط بحجم مستهدف يدعم حتى 100 صفحة في العملية الواحدة. قسّم المستند إلى أجزاء.');
      let hasText=false;
      if(mode==='auto'){
       status('فحص طبقات النص للحفاظ على البحث والنسخ…');
@@ -60,28 +68,36 @@ const COMPRESS_NEW = `} else if(slug==='compress-pdf'||slug==='grayscale-pdf'){
       const result=await doc.save({useObjectStreams:true});
       if(result.byteLength>=files[0].size)
        throw new Error('هذا PDF يحتوي نصًا قابلًا للنسخ ولم تنجح إعادة تعبئته في تقليل حجمه. يمكنك اختيار «ضغط بالصور» إذا كنت تقبل فقدان النص القابل للتحديد، أو الاحتفاظ بالأصل.');
+      if(target!==null&&result.byteLength>target)throw new Error('لم يتحقق الحجم المستهدف مع الحفاظ على النص. أفضل نتيجة لهذه المحاولة: '+Math.ceil(result.byteLength/1024)+' KB. يمكنك تعديل الهدف أو اختيار ضغط بالصور صراحةً.');
       download(new Blob([result],{type:'application/pdf'}),'compressed.pdf');
-      status('تم تقليل حجم PDF مع الحفاظ على طبقة النص. راجع الناتج قبل مشاركة المستند.','ok');
+      status('تم تقليل حجم PDF مع الحفاظ على طبقة النص. '+(target!==null?'تحقق الهدف: '+Math.ceil(result.byteLength/1024)+' KB. ':'')+'راجع الناتج قبل مشاركة المستند.','ok');
      }else{
-      const out=await PDFDocument.create();
-      for(let i=1;i<=pdf.numPages;i++){
-       status('ضغط الصفحة '+i+' من '+pdf.numPages+'…');
-       const page=await pdf.getPage(i),base=page.getViewport({scale:1});
-       const safeScale=Math.min(scale,Math.sqrt(16000000/(base.width*base.height)));
-       if(!Number.isFinite(safeScale)||safeScale<0.5)throw new Error('أبعاد الصفحة كبيرة جدًا للضغط الآمن داخل المتصفح.');
-       const canvas=await renderCanvasFromPage(pdf,i,safeScale);
-       try{
-        const blob=await canvasBlob(canvas,'image/jpeg',quality);
-        const img=await out.embedJpg(await blob.arrayBuffer());
-        const p=out.addPage([base.width,base.height]);
-        p.drawImage(img,{x:0,y:0,width:base.width,height:base.height});
-       }finally{canvas.width=0;canvas.height=0;}
+      const attempts=target===null?[[quality,scale]]:[[quality,scale],[Math.min(quality,0.60),Math.min(scale,1.15)],[Math.min(quality,0.42),Math.min(scale,0.85)],[Math.min(quality,0.28),Math.min(scale,0.60)]];
+      let result=null,bestSize=Infinity;
+      for(let attempt=0;attempt<attempts.length;attempt++){
+       const [trialQuality,trialScale]=attempts[attempt],out=await PDFDocument.create();
+       for(let i=1;i<=pdf.numPages;i++){
+        status('محاولة '+(attempt+1)+'/'+attempts.length+' — ضغط الصفحة '+i+' من '+pdf.numPages+'…');
+        const page=await pdf.getPage(i),base=page.getViewport({scale:1});
+        const safeScale=Math.min(trialScale,Math.sqrt(16000000/(base.width*base.height)));
+        if(!Number.isFinite(safeScale)||safeScale<0.5)throw new Error('أبعاد الصفحة كبيرة جدًا للضغط الآمن داخل المتصفح.');
+        const canvas=await renderCanvasFromPage(pdf,i,safeScale);
+        try{
+         const blob=await canvasBlob(canvas,'image/jpeg',trialQuality);
+         const img=await out.embedJpg(await blob.arrayBuffer());
+         const p=out.addPage([base.width,base.height]);
+         p.drawImage(img,{x:0,y:0,width:base.width,height:base.height});
+        }finally{canvas.width=0;canvas.height=0;}
+       }
+       const candidate=await out.save();
+       bestSize=Math.min(bestSize,candidate.byteLength);
+       if(target===null||candidate.byteLength<=target){result=candidate;break;}
       }
-      const result=await out.save();
+      if(!result)throw new Error('لم يتحقق الحجم المستهدف بعد '+attempts.length+' محاولات. أصغر نتيجة: '+Math.ceil(bestSize/1024)+' KB. ارفع الهدف أو قسّم المستند؛ لم يتم تنزيل ملف غير مطابق.');
       if(result.byteLength>=files[0].size)throw new Error('الناتج ليس أصغر من الأصل. قلّل جودة JPEG أو دقة العرض، أو احتفظ بالأصل.');
       download(new Blob([result],{type:'application/pdf'}),'compressed.pdf');
       const gain=Math.round((1-result.byteLength/files[0].size)*100);
-      status('تم تقليل الحجم بنسبة '+gain+'%. تنبيه: الصفحات صارت صورًا، وقد تفقد النص القابل للبحث والنسخ.','ok');
+      status('تم تقليل الحجم بنسبة '+gain+'%. '+(target!==null?'تحقق الهدف: '+Math.ceil(result.byteLength/1024)+' KB. ':'')+'تنبيه: الصفحات صارت صورًا، وقد تفقد النص القابل للبحث والنسخ.','ok');
      }
     }else{
      const out=await PDFDocument.create();
@@ -168,7 +184,8 @@ export function patchCompressPage(html) {
   if(!html.includes(COMPRESS_NOTICE)||!html.includes('id="runTool"'))throw new Error('V18.4: compress page source changed');
   if(html.includes('id="compressMode"'))throw new Error('V18.4: compress page already patched');
   const ui=`<div class="field" style="margin:12px 0"><label for="compressMode">طريقة الضغط</label><select id="compressMode"><option value="auto" selected>ذكي: احمِ النص القابل للبحث والنسخ</option><option value="raster">ضغط بصري بالصور (قد يفقد النص)</option></select><small style="display:block;margin-top:7px;line-height:1.7">في الوضع الذكي: PDF النصي يُعاد حفظه دون تحويله لصور؛ الملفات الممسوحة تُضغط بصريًا. إذا لم يصغر الحجم ستظهر رسالة صريحة بدل نتيجة مضللة.</small></div>`;
-  return html.replace('<div class="notice" style="margin-top:14px">'+COMPRESS_NOTICE+'</div>',ui+'<div class="notice" style="margin-top:14px">⚠️ الضغط بالصور قد يفقد النص القابل للتحديد، والعلامات والتوقيعات الرقمية قد لا تبقى صالحة بعد أي تعديل للملف. احتفظ دائمًا بالأصل.</div>');
+  const targetUI='<div class="field"><label for="compressTargetKB">الحجم المستهدف KB (اختياري)</label><input type="number" id="compressTargetKB" min="10" max="100000" step="1" placeholder="500"><small>اتركه فارغًا للضغط العادي. 1 KB = 1024 bytes. نجرب حتى أربع درجات ضغط بصري عند الحاجة، ولا ننزّل ملفًا يتجاوز الهدف. الوضع الذكي لا يحوّل النص إلى صور تلقائيًا؛ لا نضمن إمكانية بلوغ أي حجم.</small></div>';
+  return html.replace('<div class="notice" style="margin-top:14px">'+COMPRESS_NOTICE+'</div>',ui+targetUI+'<div class="notice" style="margin-top:14px">⚠️ الضغط بالصور قد يفقد النص القابل للتحديد، والعلامات والتوقيعات الرقمية قد لا تبقى صالحة بعد أي تعديل للملف. احتفظ دائمًا بالأصل.</div>');
 }
 export function patchOcrPage(html) {
   if(!html.includes('id="ocrLang"')||!html.includes('id="runTool"'))throw new Error('V18.4: OCR page source changed');
