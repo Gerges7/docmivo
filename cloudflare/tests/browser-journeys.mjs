@@ -46,10 +46,10 @@ async function makePdf(widths){
  return Buffer.from(await doc.save());
 }
 async function toolDownload(route,files,field,value){
- const p=await pageAt(route);
+ const p=route==='/tools/merge-pdf'?await localWorkspaceAt(route):await pageAt(route);
  const errors=[];p.on('pageerror',e=>errors.push(e.message));
  try{
-  await p.waitForFunction(()=>!!window.PDFLib && !!window.pdfjsLib && !!window.JSZip,{timeout:30000});
+  await p.waitForFunction(merge=>!!window.PDFLib&&(merge||!!window.pdfjsLib&&!!window.JSZip),route==='/tools/merge-pdf',{timeout:30000});
   await p.locator('#fileInput').setInputFiles(files);
   if(field){const e=p.locator(field);if(await e.evaluate(n=>n.tagName)==='SELECT')await e.selectOption(value);else await e.fill(value);}
   const [download]=await Promise.all([p.waitForEvent('download',{timeout:30000}),p.locator('#runTool').click()]);
@@ -86,7 +86,7 @@ await check('Adsterra admin quick setup prepares approved units without automati
    const units=getActivePlacements(saved,url);assert.equal(units.length,1);
    assert.equal(units[0].desktopZone.width,728);assert.equal(units[0].mobileZone.width,320);
   }
-  assert.deepEqual(getActivePlacements(saved,'/tools/merge-pdf'),[]);
+  assert.equal(getActivePlacements(saved,'/tools/merge-pdf').length,1);assert.deepEqual(getActivePlacements(saved,'/tools/compress-pdf'),[]);
  }finally{await p.close();}
 });
 await check('Worker health and publicly advertised service',async()=>{
@@ -237,9 +237,9 @@ await check('Merge PDF preserves page order, count and dimensions',async()=>{
  assert.equal(Math.round(doc.getPage(1).getWidth()),510);
 });
 await check('Smart workflow merges, selects pages in requested order, rotates and clears metadata',async()=>{
- const p=await pageAt('/tools/merge-pdf');
+ const p=await localWorkspaceAt('/tools/merge-pdf');
  try{
-  await p.waitForFunction(()=>!!window.PDFLib&&!!window.pdfjsLib,{timeout:30000});
+  await p.waitForFunction(()=>!!window.PDFLib,{timeout:30000});
   await p.locator('#fileInput').setInputFiles([
    {name:'first.pdf',mimeType:'application/pdf',buffer:await makePdf([330,510])},
    {name:'second.pdf',mimeType:'application/pdf',buffer:await makePdf([650])}]);
@@ -522,8 +522,9 @@ await check('Isolated QR workspace protects Wi-Fi input and downloads PNG and SV
 await check('Isolated PDF merge rejects parent inspection and produces ordered rotated real PDF',async()=>{
  const p=await context.newPage();
  try{
-  await p.route(BASE+'/qa-merge-isolation',route=>route.fulfill({contentType:'text/html',body:'<html><body><iframe style="width:100%;height:1100px" sandbox="allow-scripts allow-forms allow-downloads" src="/isolated-tools/merge-pdf"></iframe></body></html>'}));
-  await p.goto(BASE+'/qa-merge-isolation',{waitUntil:'domcontentloaded'});
+  await p.goto(BASE+'/ad-tool-shells/merge-pdf',{waitUntil:'domcontentloaded'});
+  assert.equal(await p.locator('#fileInput').count(),0);
+  assert.equal(await p.locator('[data-ad-placement="isolatedTool"]').count(),1);
   const frame=p.frameLocator('iframe');
   await frame.locator('#fileInput').waitFor({state:'attached'});
   assert.equal(await p.evaluate(()=>{try{void document.querySelector('iframe').contentWindow.document;return false;}catch(e){return e.name==='SecurityError';}}),true);
