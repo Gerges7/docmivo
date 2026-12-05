@@ -16,7 +16,7 @@ for(const [slug,[title,field]] of Object.entries(PAGE_TOOLS)){
  });
 }
 
-for(const slug of Object.keys(PAGE_TOOLS).filter(s=>s!=='split-pdf'))test(slug+' ad shell separates controls from banner and preserves editorial content',()=>{
+for(const slug of Object.keys(PAGE_TOOLS))test(slug+' ad shell separates controls from banner and preserves editorial content',()=>{
  const html=fs.readFileSync(new URL('../../tools/'+slug+'/index.html',import.meta.url),'utf8');
  const shell=makePageAdShell(html,slug);
  assert.match(shell,/sandbox="allow-scripts allow-forms allow-downloads"/);
@@ -25,9 +25,11 @@ for(const slug of Object.keys(PAGE_TOOLS).filter(s=>s!=='split-pdf'))test(slug+'
  assert.doesNotMatch(shell,/id="fileInput"|id="runTool"|tool-engine\.v14\.js|cdn\.jsdelivr\.net\/npm\/(?:pdf-lib|pdfjs-dist|jszip)/);
 });
 
-test('isolated Split PDF bundles ZIP code but does not enable an advertising shell',()=>{
+test('isolated Split PDF bundles ZIP code only inside the workspace',()=>{
  const html=fs.readFileSync(new URL('../../tools/split-pdf/index.html',import.meta.url),'utf8');
  const child=makePageWorkspace(html,'split-pdf');
  assert.match(child,/\/assets\/js\/vendor\/jszip\.min\.js/);
- assert.throws(()=>makePageAdShell(html,'split-pdf'),/advertising is not enabled/);
+ const shell=makePageAdShell(html,'split-pdf');
+ assert.doesNotMatch(shell,/jszip\.min\.js/);
+ assert.match(shell,/src="\/isolated-tools\/split-pdf"/);
 });
