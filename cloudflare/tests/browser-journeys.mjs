@@ -410,6 +410,40 @@ await check('Image Compress produces correctly labelled actual JPEG',async()=>{
  }finally{await p.close();}
 });
 
+await check('Image tools reject stale processing results and recover after invalid input',async()=>{
+ const p=await pageAt('/tools/image-compress');
+ try{
+  const source=await p.evaluate(()=>{
+   const c=document.createElement('canvas');c.width=160;c.height=80;c.getContext('2d').fillRect(0,0,160,80);
+   return c.toDataURL('image/png').split(',')[1];
+  });
+  const good={name:'valid.png',mimeType:'image/png',buffer:Buffer.from(source,'base64')};
+  await p.locator('#imageInput').setInputFiles([good]);
+  await p.waitForFunction(()=>!document.getElementById('imageRun').disabled);
+  await p.evaluate(()=>{
+   const native=HTMLCanvasElement.prototype.toBlob;
+   HTMLCanvasElement.prototype.toBlob=function(cb,...args){return native.call(this,b=>{window.qaPendingBlob=()=>cb(b);},...args);};
+   window.qaRestoreBlob=()=>{HTMLCanvasElement.prototype.toBlob=native;};
+  });
+  let downloads=0;p.on('download',()=>downloads++);
+  await p.locator('#imageRun').click();
+  await p.waitForFunction(()=>typeof window.qaPendingBlob==='function');
+  await p.locator('#imageInput').setInputFiles([{name:'broken.png',mimeType:'image/png',buffer:Buffer.from('not an image')}]);
+  await p.locator('#imageStatus.v17-error').waitFor({state:'visible'});
+  await p.evaluate(()=>{window.qaPendingBlob();window.qaRestoreBlob();});
+  await p.waitForFunction(()=>document.getElementById('imageRun').disabled&&document.getElementById('imagePreview').hidden);
+  assert.equal(downloads,0);
+  assert.match(await p.locator('#originalStats').innerText(),/لم يتم اختيار صورة/);
+  await p.locator('#imageInput').setInputFiles([good]);
+  await p.waitForFunction(()=>!document.getElementById('imageRun').disabled);
+  await p.locator('#imgFormat').selectOption('image/webp');
+  const [dl]=await Promise.all([p.waitForEvent('download',{timeout:25000}),p.locator('#imageRun').click()]);
+  const data=fs.readFileSync(await dl.path());
+  assert.equal(data.subarray(0,4).toString(),'RIFF');assert.equal(data.subarray(8,12).toString(),'WEBP');
+  const dims=await p.evaluate(async b64=>{const image=new Image();image.src='data:image/webp;base64,'+b64;await image.decode();return [image.naturalWidth,image.naturalHeight];},data.toString('base64'));
+  assert.deepEqual(dims,[160,80]);
+ }finally{await p.close();}
+});
 await check('Paused converter page is explicitly unavailable and noindex',async()=>{
  const p=await pageAt('/tools/word-to-pdf');
  try{
