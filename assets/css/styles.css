@@ -68,3 +68,14 @@ html[data-theme="dark"] .dm-consent-actions button.primary{background:var(--viol
  .dm-consent-banner{inset:auto 10px 10px;width:calc(100vw - 20px);padding:14px}
  .dm-consent-options{grid-template-columns:1fr 1fr}
 }
+
+/* Compact, balanced first-layer privacy choices. */
+.dm-consent-banner[dir="ltr"]{direction:ltr}
+.dm-consent-banner [hidden]{display:none!important}
+.dm-consent-banner .dm-consent-actions[data-consent-main]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dm-consent-banner .dm-consent-actions button{min-height:44px;padding:8px 6px;line-height:1.35;white-space:normal;cursor:pointer}
+.dm-consent-banner .dm-consent-actions button[data-consent-all],.dm-consent-banner .dm-consent-actions button[data-consent-reject]{background:var(--white,#fff);color:var(--ink,#20263b);border:1px solid var(--line,#dfe3ed);font-weight:800}
+html[data-theme="dark"] .dm-consent-banner .dm-consent-actions button[data-consent-all],html[data-theme="dark"] .dm-consent-banner .dm-consent-actions button[data-consent-reject]{background:#20263a;color:#f5f6ff;border-color:#424a60}
+.dm-consent-banner a{display:inline-block;margin-top:9px}
+.dm-consent-banner button:focus-visible,.dm-consent-banner a:focus-visible{outline:2px solid #7770ee;outline-offset:2px}
+@media(max-width:340px){.dm-consent-banner .dm-consent-actions[data-consent-main]{grid-template-columns:repeat(2,minmax(0,1fr))}.dm-consent-banner [data-consent-customize]{grid-column:1/-1}}

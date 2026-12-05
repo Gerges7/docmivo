@@ -2,12 +2,14 @@
   'use strict';
   var KEY='docmivo:consent:v1';
   var pageViewSent=false;
+  var sessionPrefs=null;
   function read(){
+    if(sessionPrefs)return sessionPrefs;
     try{
       var value=JSON.parse(localStorage.getItem(KEY)||'null');
       if(value&&typeof value==='object')return {analytics:value.analytics===true,ads:value.ads===true,updatedAt:value.updatedAt||null};
     }catch(e){}
-    return null;
+    return sessionPrefs;
   }
   function privacySignal(){
     try{return navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1';}
@@ -36,32 +38,42 @@
     box.setAttribute('role','dialog');
     box.setAttribute('aria-modal','false');
     box.setAttribute('aria-labelledby','dm-consent-title');
-    var english=document.documentElement.lang==='en';
-    box.innerHTML=english?
-      '<h2 id="dm-consent-title">Privacy choices</h2>'+
-      '<p>We use optional visit analytics and may display ads from an approved network when enabled. Advertising scripts will not load before you choose. You can change your choice later in cookie settings.</p>'+
-      '<div class="dm-consent-options">'+
-        '<label class="dm-consent-option"><input type="checkbox" id="dm-consent-analytics"> Visit analytics</label>'+
-        '<label class="dm-consent-option"><input type="checkbox" id="dm-consent-ads"> Advertising storage</label>'+
+    var language=(document.documentElement.lang||'ar').split('-')[0];
+    var copy={
+      ar:['إعدادات الخصوصية','نستخدم ملفات ارتباط اختيارية لقياس الزيارات وعرض الإعلانات التي تدعم استمرار DocMivo مجانًا. يمكنك الرفض أو تخصيص اختياراتك في أي وقت.','قبول الكل','رفض الاختياري','تخصيص','قياس الزيارات','الإعلانات وملفاتها','حفظ اختياراتي','رجوع','تفاصيل الخصوصية'],
+      en:['Privacy choices','We use optional cookies for visit analytics and advertising that helps keep DocMivo free. You can reject them or customize your choices at any time.','Accept all','Reject optional','Customize','Visit analytics','Advertising storage','Save choices','Back','Privacy details'],
+      fr:['Choix de confidentialité','Nous utilisons des cookies facultatifs pour mesurer les visites et afficher des publicités qui aident à maintenir DocMivo gratuit. Vous pouvez les refuser ou personnaliser vos choix.','Tout accepter','Refuser','Personnaliser','Mesure des visites','Publicité','Enregistrer','Retour','Confidentialité'],
+      es:['Preferencias de privacidad','Usamos cookies opcionales para medir visitas y mostrar anuncios que ayudan a mantener DocMivo gratis. Puedes rechazarlas o personalizar tus preferencias.','Aceptar todo','Rechazar','Personalizar','Medición de visitas','Publicidad','Guardar','Volver','Privacidad']
+    }[language]||null;
+    if(!copy)copy=['Privacy choices','We use optional cookies for analytics and advertising to help keep DocMivo free. You can reject or customize them.','Accept all','Reject optional','Customize','Visit analytics','Advertising storage','Save choices','Back','Privacy details'];
+    box.dir=language==='ar'?'rtl':'ltr';
+    box.innerHTML='<h2 id="dm-consent-title">'+copy[0]+'</h2><p>'+copy[1]+'</p>'+
+      '<div class="dm-consent-actions" data-consent-main>'+
+        '<button type="button" data-consent-all>'+copy[2]+'</button>'+
+        '<button type="button" data-consent-reject>'+copy[3]+'</button>'+
+        '<button type="button" data-consent-customize aria-expanded="false" aria-controls="dm-consent-details">'+copy[4]+'</button>'+
       '</div>'+
-      '<div class="dm-consent-actions">'+
-        '<button type="button" class="primary" data-consent-save>Save choices</button>'+
-        '<button type="button" data-consent-all>Allow optional</button>'+
-        '<button type="button" data-consent-reject>Essential only</button>'+
-      '</div>'+
-      '<a href="/cookies">Cookie details</a>':
-      '<h2 id="dm-consent-title">إعدادات الخصوصية</h2>'+
-      '<p>نستخدم قياسًا اختياريًا للزيارات، وقد نعرض إعلانات من شبكة معتمدة عند تفعيلها. لن نحمّل أكواد الإعلانات قبل اختيارك. يمكنك تغيير اختيارك لاحقًا من إعدادات ملفات الارتباط.</p>'+
-      '<div class="dm-consent-options">'+
-        '<label class="dm-consent-option"><input type="checkbox" id="dm-consent-analytics"> قياس الزيارات</label>'+
-        '<label class="dm-consent-option"><input type="checkbox" id="dm-consent-ads"> الإعلانات وملفاتها</label>'+
-      '</div>'+
-      '<div class="dm-consent-actions">'+
-        '<button type="button" class="primary" data-consent-save>حفظ اختياراتي</button>'+
-        '<button type="button" data-consent-all>السماح بالاختياري</button>'+
-        '<button type="button" data-consent-reject>الأساسية فقط</button>'+
-      '</div>'+
-      '<a href="/cookies">تفاصيل ملفات الارتباط</a>';
+      '<div id="dm-consent-details" hidden>'+
+        '<div class="dm-consent-options">'+
+          '<label class="dm-consent-option"><input type="checkbox" id="dm-consent-analytics"> '+copy[5]+'</label>'+
+          '<label class="dm-consent-option"><input type="checkbox" id="dm-consent-ads"> '+copy[6]+'</label>'+
+        '</div>'+
+        '<div class="dm-consent-actions">'+
+          '<button type="button" data-consent-save>'+copy[7]+'</button>'+
+          '<button type="button" data-consent-back>'+copy[8]+'</button>'+
+        '</div>'+
+      '</div><a href="/cookies">'+copy[9]+'</a>';
+    function customize(open){
+      box.querySelector('#dm-consent-details').hidden=!open;
+      box.querySelector('[data-consent-main]').hidden=open;
+      box.querySelector('[data-consent-customize]').setAttribute('aria-expanded',String(open));
+    }
+    box.querySelector('[data-consent-customize]').addEventListener('click',function(){
+      customize(true);box.querySelector('#dm-consent-analytics').focus({preventScroll:true});
+    });
+    box.querySelector('[data-consent-back]').addEventListener('click',function(){
+      customize(false);box.querySelector('[data-consent-customize]').focus({preventScroll:true});
+    });
     box.querySelector('[data-consent-save]').addEventListener('click',function(){
       save({analytics:box.querySelector('#dm-consent-analytics').checked,ads:box.querySelector('#dm-consent-ads').checked});
     });
@@ -74,11 +86,14 @@
     var box=banner(),prefs=read()||{analytics:false,ads:false};
     box.querySelector('#dm-consent-analytics').checked=prefs.analytics;
     box.querySelector('#dm-consent-ads').checked=prefs.ads;
+    box.querySelector('#dm-consent-details').hidden=true;
+    box.querySelector('[data-consent-main]').hidden=false;
+    box.querySelector('[data-consent-customize]').setAttribute('aria-expanded','false');
     box.hidden=false;
-    box.querySelector('[data-consent-save]').focus({preventScroll:true});
   }
   function save(value){
     var prefs={analytics:value.analytics===true,ads:value.ads===true,updatedAt:new Date().toISOString()};
+    sessionPrefs=prefs;
     try{localStorage.setItem(KEY,JSON.stringify(prefs));}catch(e){}
     var box=document.querySelector('.dm-consent-banner');
     if(box)box.hidden=true;

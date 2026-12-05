@@ -79,6 +79,15 @@ await check('Consent defaults to denied and can be reopened without blocking PDF
   await banner.waitFor({state:'visible'});
   const defaults=await p.evaluate(()=>window.dataLayer.map(x=>Array.from(x)));
   assert.ok(defaults.some(x=>x[0]==='consent'&&x[1]==='default'&&x[2]?.analytics_storage==='denied'&&x[2]?.ad_storage==='denied'));
+  assert.equal(await p.locator('#dm-consent-ads').isVisible(),false,'Optional checkboxes are not shown on first layer');
+  assert.ok(await p.locator('[data-consent-all]').isVisible());
+  assert.ok(await p.locator('[data-consent-reject]').isVisible());
+  await p.locator('[data-consent-customize]').click();
+  assert.ok(await p.locator('#dm-consent-ads').isVisible());
+  assert.equal(await p.locator('#dm-consent-ads').isChecked(),false);
+  assert.equal(await p.locator('#dm-consent-analytics').isChecked(),false);
+  await p.locator('[data-consent-back]').click();
+  assert.equal(await p.locator('#dm-consent-ads').isVisible(),false);
   await p.locator('[data-consent-reject]').click();
   await p.waitForFunction(()=>JSON.parse(localStorage.getItem('docmivo:consent:v1')||'null')?.ads===false);
   await p.goto(BASE+'/tools/merge-pdf',{waitUntil:'domcontentloaded'});
