@@ -532,6 +532,21 @@ await check('Visual compression genuinely reduces image-only PDF while preservin
  const output=await PDFDocument.load(data);
  assert.equal(output.getPageCount(),1);
  assert.ok(Math.abs(output.getPage(0).getWidth()-400)<2);
+ const targetPage=await pageAt('/tools/compress-pdf');
+ try{
+  assert.ok(input.length>200*1024,'Fixture must exceed the requested target');
+  await targetPage.waitForFunction(()=>!!window.PDFLib&&!!window.pdfjsLib,{timeout:30000});
+  await targetPage.locator('#fileInput').setInputFiles([{name:'target-scan.pdf',mimeType:'application/pdf',buffer:input}]);
+  await targetPage.locator('#compressTargetKB').fill('200');
+  await targetPage.locator('#scale').selectOption('1');
+  const [download]=await Promise.all([targetPage.waitForEvent('download',{timeout:60000}),targetPage.locator('#runTool').click()]);
+  const bytes=fs.readFileSync(await download.path());
+  assert.ok(bytes.length<=200*1024,'Downloaded result must meet the chosen target');
+  const targetDoc=await PDFDocument.load(bytes);
+  assert.equal(targetDoc.getPageCount(),1);
+  assert.equal(Math.round(targetDoc.getPage(0).getWidth()),400);
+  assert.equal(Math.round(targetDoc.getPage(0).getHeight()),500);
+ }finally{await targetPage.close();}
 });
 await check('Grayscale PDF returns valid pages instead of an empty or renamed image',async()=>{
  const input=await makePdf([330,510]);
