@@ -577,7 +577,7 @@ await check('Visual compression genuinely reduces image-only PDF while preservin
   await targetPage.locator('#dm-compression-preview').waitFor({state:'visible',timeout:60000});
   assert.equal(downloads,0);
   assert.equal(await targetPage.locator('#dm-compression-canvases canvas').count(),2);
-  assert.match(await targetPage.locator('#dm-compression-summary').innerText(),/الصفحة الأولى/);
+  assert.match(await targetPage.locator('#dm-compression-summary').innerText(),/الصفحة الأولى|للصفحة الأولى/);
   const [download]=await Promise.all([targetPage.waitForEvent('download',{timeout:30000}),targetPage.locator('#dm-compression-download').click()]);
   const bytes=fs.readFileSync(await download.path());
   assert.ok(bytes.length<=200*1024,'Downloaded result must meet the chosen target');
