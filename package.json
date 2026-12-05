@@ -1,0 +1,16 @@
+{
+  "name": "docmivo-build-entry",
+  "private": true,
+  "version": "19.1.0",
+  "scripts": {
+    "install:cloudflare": "npm --prefix cloudflare install --no-audit --no-fund",
+    "pretest": "npm run install:cloudflare",
+    "test": "npm --prefix cloudflare test",
+    "prebuild": "npm run install:cloudflare",
+    "build": "npm --prefix cloudflare run build",
+    "deploy": "npm run test && npm run build && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
