@@ -47,6 +47,36 @@ async function toolDownload(route,files,field,value){
   return {data,name:download.suggestedFilename()};
  }finally{await p.close();}
 }
+await check('Adsterra admin quick setup prepares approved units without automatically saving or enabling global ads',async()=>{
+ const {defaultConfig,getActivePlacements}=await import('../src/monetization.mjs');
+ const p=await context.newPage();const cfg=defaultConfig();let saved=null;
+ try{
+  await p.route('**/api/monetization/admin/config',async route=>{
+   if(route.request().method()==='POST')saved=route.request().postDataJSON();
+   await route.fulfill({json:{ok:true,storageConfigured:true,config:saved||cfg}});
+  });
+  await p.route('**/api/monetization/admin/status',route=>route.fulfill({json:{ok:true,storageConfigured:true,adsterraApiConfigured:false}}));
+  await p.route('**/api/monetization/config?*',route=>route.fulfill({json:{ok:true,enabled:getActivePlacements(saved||cfg,new URL(route.request().url()).searchParams.get('path')).length>0}}));
+  await p.goto(BASE+'/admin/monetization',{waitUntil:'domcontentloaded'});
+  await p.locator('#admin-token').fill('synthetic-test-token');
+  await p.locator('#connect').click();
+  await p.locator('#home-desktop-code').waitFor({state:'visible'});
+  await p.locator('#adsterra-preset').click();
+  assert.equal(saved,null);assert.equal(await p.locator('#global-enabled').isChecked(),false);
+  for(const key of ['home','guidesHub','guideArticle']){
+   assert.equal(await p.locator('#'+key+'-enabled').isChecked(),true);
+   assert.equal(await p.locator('#'+key+'-mobile-placement-id').inputValue(),'32677168');
+  }
+  await p.locator('#provider-enabled').check();await p.locator('#provider-approved').check();await p.locator('#global-enabled').check();
+  await p.locator('#save').click();
+  await p.waitForFunction(()=>document.getElementById('save-message').textContent.includes('3/3'));
+  for(const url of ['/','/guides','/guides/merge-pdf-guide']){
+   const units=getActivePlacements(saved,url);assert.equal(units.length,1);
+   assert.equal(units[0].desktopZone.width,728);assert.equal(units[0].mobileZone.width,320);
+  }
+  assert.deepEqual(getActivePlacements(saved,'/tools/merge-pdf'),[]);
+ }finally{await p.close();}
+});
 await check('Worker health and publicly advertised service',async()=>{
  const response=await context.request.get(BASE+'/api/health');
  assert.equal(response.status(),200);
