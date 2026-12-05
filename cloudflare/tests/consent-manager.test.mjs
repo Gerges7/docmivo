@@ -43,3 +43,17 @@ test('private monetization dashboard JavaScript parses and does not store the ad
   assert.ok(script,'Admin script is missing');
   assert.doesNotThrow(()=>new vm.Script(script[1]));
 });
+
+test('saved ad consent cannot bypass a browser privacy signal',async()=>{
+ const ads=read('assets/js/monetization.js');
+ for(const navigator of [{globalPrivacyControl:true},{doNotTrack:'1'}]){
+  let rendered=0;
+  const ctx={navigator,window:{DocMivoConsent:{get:()=>({ads:true})}},
+   location:{pathname:'/'},document:{body:{getAttribute:()=> 'true'},addEventListener:()=>{},
+    documentElement:{classList:{add:()=>{rendered++;}}}},
+   fetch:async()=>({ok:true,json:async()=>({enabled:true,placements:[]})})};
+  vm.runInNewContext(ads,ctx);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(rendered,0);
+ }
+});
