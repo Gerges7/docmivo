@@ -1,8 +1,26 @@
-# DocMivo roadmap
+# DocMivo roadmap — 2026-12-07
 
-## Current priorities
-- Improve Office → PDF fidelity through the processing service.
-- Validate AI tools with real documents before indexing them.
-- Add stronger PDF redaction and document extraction features.
-- Improve English-language support and hreflang when content is ready.
-- Use real GA4 usage data to refine tool ordering.
+## Release rules
+No unverified tool should be indexed, advertised, or reactivated. Keep private inputs out of analytics and logs. No paid service, subscription or billing upgrade without owner approval. Validate the actual production route and output, not simply HTTP 200. Maintain existing AdSense safeguards.
+
+## P0: writing suite and cost-safe foundations
+- [x] Initial beta implementation (code, pending CI and browser QA): word counter, descriptive readability metrics, two-text similarity, draft citation generator.
+- [x] PDF-to-Markdown beta: selectable text with page headings; not layout/structure reconstruction.
+- [ ] Arabic/English full UI translations, existing theme switch, accessibility, PDF/DOCX text import, responsive journey tests, exact-output fixtures, noindex removal and navigation after QA.
+- [ ] Humanizer, grammar, paraphrase, summarize, expand, shorten, translate: Workers AI with explicit consent, allowlisted prompts/models, bounded input/output, request rate limits and a global daily usage budget; provider activation only after cost/privacy checks. Preserve facts, citations, language and names; no detector-evasion promises.
+- [ ] Plagiarism checker: real search provider and verified source comparison, sentence-level matches, links, coverage and report. No invented scores, sources or claims about proprietary academic databases. Two-text similarity is not an internet plagiarism checker.
+- [ ] AI detector: independently validated model, calibrated language/length-specific held-out benchmark, abstention and false-positive reporting. Do not infer AI authorship with a generic chatbot or stylistic heuristics.
+- [ ] Test no-account experience, privacy, and ad-free processing pages. Publish only working tools.
+
+## P1: iLovePDF parity (official tool inventory reviewed 2026-12-07)
+Source: https://www.ilovepdf.com/ and https://www.ilovepdf.com/pricing
+- Missing routes: PDF to Word and PDF to Excel (faithful, editable output; OCR variants); Scan to PDF (camera or file import, perspective correction, crop/rotate, multi-page; change camera permission only on this route); Redact PDF (actual permanent removal, sanitized output and extraction verification); PDF to Markdown (beta above, improve headings, lists and tables).
+- Existing partial capability: Edit PDF integrated visual editor, including existing-text editing only when reliable; PDF Forms create and modify fields, checkboxes, radio/select; sign PDF certificate-backed signatures and optional request flow; Compare PDF visual and textual diffs; PDF workflows reusable multi-step processing.
+- Reactivate only after backend QA: Word/Excel/PowerPoint to PDF, Protect/Unlock, Repair, PDF/A, Searchable OCR, extracted images, AI Summarize/Translate. Verify PDF-to-PowerPoint quality and actual PDF translation layout fidelity separately.
+- Verify all already-present competitor routes: merge, split, compression, image conversion, HTML-to-PDF, rotate, page numbers, watermark, remove/extract/reorder pages, crop, OCR, compare, sign.
+- Keep current differentiated features: Bates numbers, booklet, n-up, margins, metadata, blank-page removal, QR and image utilities.
+
+## P2: production rollout
+- CI, browser journeys (desktop/mobile), Arabic/English, malformed/large/encrypted inputs, file round-trip validity, privacy and security, performance and accessibility.
+- Update internal navigation, guides, sitemap and canonical metadata after successful QA; maintain truthful availability and avoid thin/duplicate pages.
+- Preserve existing ad policy and evaluate ad placements separately after tool QA.
