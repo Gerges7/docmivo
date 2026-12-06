@@ -7,7 +7,8 @@ No unverified tool should be indexed, advertised, or reactivated. Keep private i
 - [x] Initial beta implementation (code, pending CI and browser QA): word counter, descriptive readability metrics, two-text similarity, draft citation generator.
 - [x] PDF-to-Markdown beta: selectable text with page headings; not layout/structure reconstruction.
 - [ ] Arabic/English full UI translations, existing theme switch, accessibility, PDF/DOCX text import, responsive journey tests, exact-output fixtures, noindex removal and navigation after QA.
-- [ ] Humanizer, grammar, paraphrase, summarize, expand, shorten, translate: Workers AI with explicit consent, allowlisted prompts/models, bounded input/output, request rate limits and a global daily usage budget; provider activation only after cost/privacy checks. Preserve facts, citations, language and names; no detector-evasion promises.
+- [x] Guarded beta UI and API code for humanizer, grammar, paraphrase, summarize, expand, shorten, translate; pending CI. Provider remains disabled.
+- [ ] Activate and validate Workers AI with explicit consent, allowlisted prompts/models, bounded input/output, request rate limits and a global daily usage budget; provider activation only after cost/privacy checks. Preserve facts, citations, language and names; no detector-evasion promises.
 - [ ] Plagiarism checker: real search provider and verified source comparison, sentence-level matches, links, coverage and report. No invented scores, sources or claims about proprietary academic databases. Two-text similarity is not an internet plagiarism checker.
 - [ ] AI detector: independently validated model, calibrated language/length-specific held-out benchmark, abstention and false-positive reporting. Do not infer AI authorship with a generic chatbot or stylistic heuristics.
 - [ ] Test no-account experience, privacy, and ad-free processing pages. Publish only working tools.

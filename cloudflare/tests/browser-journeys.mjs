@@ -60,6 +60,16 @@ async function toolDownload(route,files,field,value){
   return {data,name:download.suggestedFilename()};
  }finally{await p.close();}
 }
+await check('Writing suite beta local text and PDF outputs',async()=>{
+ const p=await pageAt('/tools/word-counter',390);
+ try{await p.locator('#source').fill('Hello world. مرحبا بالعالم!');await p.locator('#run').click();await p.waitForFunction(()=>document.getElementById('result').textContent.includes('Words: 4'));}finally{await p.close()}
+ const q=await pageAt('/tools/text-similarity');try{await q.locator('#source').fill('one two three four five six');await q.locator('#reference').fill('one two three four five other');await q.locator('#run').click();await q.waitForFunction(()=>document.getElementById('result').textContent.includes('Source phrase overlap: 50%'));}finally{await q.close()}
+ const m=await pageAt('/tools/pdf-to-markdown');try{await m.locator('#file').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:await makePdf([300,400])});await m.locator('#run').click();await m.waitForFunction(()=>document.getElementById('result').textContent.includes('DOCMIVO PAGE 2'),{},{timeout:30000});}finally{await m.close()}
+});
+await check('Writing AI beta stays disabled without provider bindings',async()=>{
+ const p=await pageAt('/tools/ai-humanizer');
+ try{await p.waitForFunction(()=>document.getElementById('status').textContent.includes('not enabled'));assert.equal(await p.locator('#run').isDisabled(),true);}finally{await p.close()}
+});
 await check('Adsterra admin quick setup prepares approved units without automatically saving or enabling global ads',async()=>{
  const {defaultConfig,getActivePlacements}=await import('../src/monetization.mjs');
  const p=await context.newPage();const cfg=defaultConfig();let saved=null;

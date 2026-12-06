@@ -1,3 +1,5 @@
+import {writingAI,WritingBudget} from './writing-ai.mjs';
+export {WritingBudget};
 import {handleMonetizationRequest,readMonetizationConfig,hasActivePlacementForPath,isEligibleMonetizationPath,requiresTcfForCountry,isolatedImageTool} from './monetization.mjs';
 /** DocMivo Cloudflare Worker. Static HTML stays in ./dist; APIs run at the edge. */
 const CONVERTER_MODES = new Set([
@@ -224,6 +226,7 @@ export default {
     if(u.pathname==='/api/converter_token')response=await converterToken(request,env);
     else if(u.pathname==='/api/convert')response=await convertProxy(request,env);
     else if(u.pathname==='/api/ai')response=await ai(request,env);
+    else if(u.pathname==='/api/writing-ai')response=await writingAI(request,env);
     else if(u.pathname.startsWith('/api/monetization/'))response=await handleMonetizationRequest(request,env);
     else if(u.pathname==='/api/health')response=json({ok:true,service:'docmivo-cloudflare',ai:aiReady(env),converter:converterReady(env)});
     else if(request.method!=='GET'&&request.method!=='HEAD') response=err('Method not allowed.',405);
