@@ -7,15 +7,16 @@ let theme=read('docmivo.theme','system');if(!['system','light','dark'].includes(
 const languageControl=document.getElementById('writing-language'),themeControl=document.getElementById('writing-theme');
 const ai=Boolean(document.body.dataset.aiTask);
 const dict={
- 'Import text from PDF or TXT (optional)':'استيراد نص من PDF أو TXT (اختياري)',
+ 'Import text from PDF, DOCX or TXT (optional)':'استيراد نص من PDF أو DOCX أو TXT (اختياري)',
  'Import text':'استيراد النص','Privacy policy':'سياسة الخصوصية',
- 'Files are read locally; scanned PDFs need OCR. Import does not send text to AI.':'تُقرأ الملفات محليًا؛ تحتاج ملفات PDF الممسوحة إلى OCR. لا يرسل الاستيراد النص إلى الذكاء الاصطناعي.',
+ 'Files are read locally; scanned PDFs need OCR. DOCX import extracts main body text only. Import does not send text to AI.':'تُقرأ الملفات محليًا؛ تحتاج ملفات PDF الممسوحة إلى OCR. يُستخرج متن مستند DOCX فقط. لا يرسل الاستيراد النص إلى الذكاء الاصطناعي.',
  'Replace the current text with imported text?':'هل تريد استبدال النص الحالي بالنص المستورد؟',
  'Reading the file locally…':'جارٍ قراءة الملف محليًا…','Text imported locally. Review it before submitting.':'تم استيراد النص محليًا. راجعه قبل الإرسال.',
- 'Choose a PDF or TXT file up to 10 MB.':'اختر ملف PDF أو TXT حتى ١٠ ميجابايت.',
+ 'Choose a PDF, DOCX or TXT file up to 10 MB.':'اختر ملف PDF أو DOCX أو TXT حتى ١٠ ميجابايت.',
  'PDF import supports up to 50 pages.':'يدعم الاستيراد حتى ٥٠ صفحة.',
  'Imported text is too long. Choose a shorter document.':'النص المستورد طويل جدًا. اختر مستندًا أقصر.',
- 'Choose a PDF or UTF-8 TXT file.':'اختر ملف PDF أو TXT بترميز UTF-8.',
+ 'Choose a PDF, DOCX or UTF-8 TXT file.':'اختر ملف PDF أو DOCX أو TXT بترميز UTF-8.',
+ 'Invalid or unsupported DOCX file.':'ملف DOCX غير صالح أو غير مدعوم.',
  'No selectable text found. Run OCR first.':'لم يتم العثور على نص قابل للتحديد. استخدم OCR أولًا.',
  'Import failed.':'تعذر الاستيراد.',
  'Writing & PDF beta':'أدوات الكتابة وPDF التجريبية','Writing & PDF Suite':'مجموعة أدوات الكتابة وPDF',

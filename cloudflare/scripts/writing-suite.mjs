@@ -11,7 +11,7 @@ export const tools=[
  ['pdf-to-word','PDF to Word (text only)','Export selectable PDF text to an editable DOCX. This beta does not preserve tables, images or the original layout. Scanned files require OCR.'],
  ['pdf-to-markdown','PDF to Markdown','Convert selectable PDF text to page-separated Markdown locally. Does not reconstruct tables, images or original headings; scanned documents require OCR.']
 ];
-const importControl="<div class=\"writing-import\"><label for=\"writing-file\">Import text from PDF or TXT (optional)</label><input id=\"writing-file\" type=\"file\" accept=\".pdf,.txt,application/pdf,text/plain\"><button type=\"button\" id=\"writing-import\" class=\"btn btn-ghost\">Import text</button><p id=\"import-status\" role=\"status\" aria-live=\"polite\"></p><p>Files are read locally; scanned PDFs need OCR. Import does not send text to AI.</p></div>";
+const importControl="<div class=\"writing-import\"><label for=\"writing-file\">Import text from PDF, DOCX or TXT (optional)</label><input id=\"writing-file\" type=\"file\" accept=\".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain\"><button type=\"button\" id=\"writing-import\" class=\"btn btn-ghost\">Import text</button><p id=\"import-status\" role=\"status\" aria-live=\"polite\"></p><p>Files are read locally; scanned PDFs need OCR. DOCX import extracts main body text only. Import does not send text to AI.</p></div>";
 const importScript='<script type="module" src="/assets/js/writing-import-ui.mjs"></script>';
 const field=(id,label,content)=>'<label for="'+id+'">'+label+'</label>'+content;
 const textarea=id=>'<textarea id="'+id+'" maxlength="100000" dir="auto"></textarea>';
