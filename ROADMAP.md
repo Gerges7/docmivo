@@ -16,10 +16,10 @@ No unverified tool should be indexed, advertised, or reactivated. Keep private i
 - [x] Activated configuration merged to main after CI; added production readiness checks, release markers and bounded real inference smoke (production verification blocked: homepage HTTP 403 in runs 47897771430 and 47907112947; smoke 47897771448 stopped before inference. No blanket security bypass).
 - [x] Owner-assisted production smoke on 2026-12-07: GET /api/writing-ai returned configured=true, 4,000 daily neurons, seven tasks. Humanizer output preserved meaning and removed redundant opening phrase. This is one user-reported English fixture, not an independent automated benchmark; six remaining tasks and Arabic live quality still need testing. Automated production access remains blocked by HTTP 403.
 - [ ] Activate and validate Workers AI with explicit consent, allowlisted prompts/models, bounded input/output, request rate limits and a global daily usage budget; provider activation only after cost/privacy checks. Preserve facts, citations, language and names; no detector-evasion promises.
-- [x] Limited Wikipedia-only phrase verification beta, pending CI and live source QA; consent, sampled excerpts, retrieved-text verification and source links. No overall score.
+- [x] Limited Wikipedia-only phrase verification beta, merged after CI; live source QA pending; consent, sampled excerpts, retrieved-text verification and source links. No overall score.
 - [ ] Full plagiarism checker: real search provider and verified source comparison, sentence-level matches, links, coverage and report. No invented scores, sources or claims about proprietary academic databases. Two-text similarity is not an internet plagiarism checker.
 - [x] English TMR RoBERTa ONNX research preview code, pinned weights, noindex, not linked from public suite; no real inference or accuracy claim until QA. Arabic remains unsupported.
-- [x] Added real browser evaluation harness for the pinned TMR model: 12 eligible human Wikipedia, 12 human PMC, 12 modern AI samples from pinned TextSight 2026 CC BY-SA dataset; aggregate descriptive 0.5 counts, no calibration or authorship verdict, no paid inference. Pending CI and actual run. Dataset source: https://huggingface.co/datasets/textsightai/ai-text-detection-benchmark-2026/tree/423b1768f0827675295fd6dc3cd255ad2f411183 .
+- [x] Added real browser evaluation harness for the pinned TMR model: 12 eligible human Wikipedia, 12 human PMC, 12 modern AI samples from pinned TextSight 2026 CC BY-SA dataset; aggregate descriptive 0.5 counts, no calibration or authorship verdict, no paid inference. Merged after CI; actual run pending. Dataset source: https://huggingface.co/datasets/textsightai/ai-text-detection-benchmark-2026/tree/423b1768f0827675295fd6dc3cd255ad2f411183 .
 - [ ] AI detector: independently validated model, calibrated language/length-specific held-out benchmark, abstention and false-positive reporting. Do not infer AI authorship with a generic chatbot or stylistic heuristics.
 - [ ] Test no-account experience, privacy, and ad-free processing pages. Publish only working tools.
 
@@ -36,6 +36,7 @@ Source: https://www.ilovepdf.com/ and https://www.ilovepdf.com/pricing
 - Keep current differentiated features: Bates numbers, booklet, n-up, margins, metadata, blank-page removal, QR and image utilities.
 
 ## P2: production rollout
+- [x] Unified homepage tool catalog: seven functional groups, three-card previews, per-group expansion, global Arabic/English alias search, compact responsive grid and explicit beta badges (pending CI). No paused tools or AI detector in public navigation; no changes to tool URLs, indexing or monetization.
 - CI, browser journeys (desktop/mobile), Arabic/English, malformed/large/encrypted inputs, file round-trip validity, privacy and security, performance and accessibility.
 - Update internal navigation, guides, sitemap and canonical metadata after successful QA; maintain truthful availability and avoid thin/duplicate pages.
 - Preserve existing ad policy and evaluate ad placements separately after tool QA.
