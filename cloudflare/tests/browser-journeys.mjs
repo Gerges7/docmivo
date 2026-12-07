@@ -79,6 +79,52 @@ await check('PDF to Word downloads editable DOCX with source text',async()=>{
   assert.match(xml,/DOCMIVO PAGE 1/);assert.match(xml,/DOCMIVO PAGE 2/);
  }finally{await p.close()}
 });
+await check('PDF to Excel produces valid XLSX with actual text',async()=>{
+ const p=await pageAt('/tools/pdf-to-excel');
+ try{await p.locator('#file').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:await makePdf([300,400])});await p.locator('#run').click();await p.waitForFunction(()=>!document.getElementById('download').disabled);
+ const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#download').click()]);assert.equal(d.suggestedFilename(),'pdf-to-excel.xlsx');const zip=await JSZip.loadAsync(fs.readFileSync(await d.path()));assert.match(await zip.file('xl/worksheets/sheet2.xml').async('string'),/DOCMIVO PAGE 2/);}finally{await p.close()}
+});
+await check('Workflow applies ordered PDF transformations',async()=>{
+ const p=await pageAt('/tools/pdf-workflow-builder');
+ try{await p.locator('#file').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:await makePdf([300,400])});await p.locator('#step1').selectOption('reverse');await p.locator('#step2').selectOption('rotate90');
+ const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#run').click()]);const doc=await PDFDocument.load(fs.readFileSync(await d.path()));assert.equal(doc.getPage(0).getWidth(),400);assert.equal(doc.getPage(0).getRotation().angle,90);}finally{await p.close()}
+});
+await check('Scan photo to A4 PDF locally',async()=>{
+ const p=await pageAt('/tools/scan-to-pdf');
+ try{const image=await p.evaluate(()=>{const c=document.createElement('canvas');c.width=80;c.height=100;c.getContext('2d').fillRect(0,0,80,100);return c.toDataURL('image/png').split(',')[1]});await p.locator('#images').setInputFiles({name:'photo.png',mimeType:'image/png',buffer:Buffer.from(image,'base64')});const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#run').click()]);const doc=await PDFDocument.load(fs.readFileSync(await d.path()));assert.equal(doc.getPageCount(),1);assert.ok(Math.abs(doc.getPage(0).getWidth()-595.28)<.01)}finally{await p.close()}
+});
+await check('Redaction rebuilds PDF with raster-only pages',async()=>{
+ const p=await pageAt('/tools/redact-pdf');
+ try{await p.locator('#file').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:await makePdf([300])});await p.locator('#load').click();await p.waitForFunction(()=>!document.getElementById('run').disabled);
+ await p.locator('#regions').fill('1,0,0,100,100');await p.locator('#preview-marks').click();await p.waitForFunction(()=>document.getElementById('status').textContent.includes('Marks updated.'));await p.locator('#confirm').check();const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#run').click()]);const bytes=fs.readFileSync(await d.path());const doc=await PDFDocument.load(bytes);assert.equal(doc.getPageCount(),1);assert.ok(!bytes.includes(Buffer.from('DOCMIVO PAGE 1')));
+ const extracted=await p.evaluate(async b=>{const pdfjs=await import('/assets/js/vendor/pdfjs.mjs');pdfjs.GlobalWorkerOptions.workerSrc='/assets/js/vendor/pdfjs-worker.mjs';const task=pdfjs.getDocument({data:new Uint8Array(b)});try{const d=await task.promise,p=await d.getPage(1),v=p.getViewport({scale:1}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;await p.render({canvas:c,canvasContext:c.getContext('2d'),viewport:v}).promise;return {text:(await p.getTextContent()).items.length,pixel:[...c.getContext('2d').getImageData(30,30,1,1).data]};}finally{await task.destroy()}},[...bytes]);assert.equal(extracted.text,0);assert.deepEqual(extracted.pixel,[0,0,0,255]);
+ }finally{await p.close()}
+});
+await check('Plagiarism checker requires consent and verifies article text',async()=>{
+ const p=await pageAt('/tools/plagiarism-checker');let calls=0;
+ try{await p.route('https://en.wikipedia.org/w/api.php?*',async r=>{calls++;const u=new URL(r.request().url());const body=u.searchParams.get('list')?{query:{search:[{pageid:42}]}}:{query:{pages:[{pageid:42,title:'Verified article',extract:'One two three four five six seven eight.'}]}};
+ await r.fulfill({json:body,headers:{'access-control-allow-origin':'*'}})});
+ await p.locator('#source').fill('One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen');
+ await p.locator('#run').click();assert.equal(calls,0);
+ await p.locator('#consent').check();await p.locator('#run').click();await p.locator('#result a').waitFor();assert.equal(await p.locator('#result a').count(),1);assert.equal(await p.locator('#result a').getAttribute('href'),'https://en.wikipedia.org/?curid=42');assert.ok(calls>0);
+ }finally{await p.close()}
+});
+await check('PDF Forms Builder creates actual AcroForm fields',async()=>{
+ const p=await pageAt('/tools/pdf-forms-builder');
+ try{await p.locator('#file').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:await makePdf([300])});await p.locator('#fields').fill('text,full_name,1,30,80,200,25\ncheckbox,agree,1,30,130,20,20');
+ const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#run').click()]);const doc=await PDFDocument.load(fs.readFileSync(await d.path()));const form=doc.getForm();assert.deepEqual(form.getFields().map(f=>f.getName()).sort(),['agree','full_name']);form.getTextField('full_name').setText('Test name');form.getCheckBox('agree').check();const reopened=await PDFDocument.load(await doc.save());assert.equal(reopened.getForm().getTextField('full_name').getText(),'Test name');assert.equal(reopened.getForm().getCheckBox('agree').isChecked(),true);
+ }finally{await p.close()}
+});
+await check('PDF editor adds actual extractable text to the PDF',async()=>{
+ const p=await pageAt('/tools/pdf-editor');try{await p.locator('#file').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:await makePdf([300])});await p.locator('#edits').fill('text,1,30,80,200,14,REVIEW NOTE\nbox,1,30,120,200,40');
+ const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#run').click()]);const bytes=fs.readFileSync(await d.path());
+ const extracted=await p.evaluate(async b=>{const pdfjs=await import('/assets/js/vendor/pdfjs.mjs');pdfjs.GlobalWorkerOptions.workerSrc='/assets/js/vendor/pdfjs-worker.mjs';const t=pdfjs.getDocument({data:new Uint8Array(b)});try{const d=await t.promise,p=await d.getPage(1);return (await p.getTextContent()).items.map(i=>i.str).join(' ')}finally{await t.destroy()}},[...bytes]);assert.match(extracted,/REVIEW NOTE/);assert.match(extracted,/DOCMIVO PAGE 1/);
+ }finally{await p.close()}
+});
+await check('Visual comparison finds real rendered pixel differences',async()=>{
+ const p=await pageAt('/tools/pdf-visual-compare');try{const a=await makePdf([300]);const doc=await PDFDocument.load(a);doc.getPage(0).drawRectangle({x:10,y:20,width:100,height:100});const b=Buffer.from(await doc.save());await p.locator('#first').setInputFiles({name:'a.pdf',mimeType:'application/pdf',buffer:a});await p.locator('#second').setInputFiles({name:'b.pdf',mimeType:'application/pdf',buffer:b});await p.locator('#run').click();await p.waitForFunction(()=>!document.getElementById('download').disabled);assert.ok(JSON.parse(await p.locator('#result').textContent()).changedPixels>0);const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#download').click()]);assert.equal(d.suggestedFilename(),'pdf-visual-difference.png');
+ }finally{await p.close()}
+});
 await check('Writing AI beta stays disabled without provider bindings',async()=>{
  const p=await pageAt('/tools/ai-humanizer');
  try{await p.waitForFunction(()=>document.getElementById('status').textContent.includes('not enabled'));assert.equal(await p.locator('#run').isDisabled(),true);}finally{await p.close()}
