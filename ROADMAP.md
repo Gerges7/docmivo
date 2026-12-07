@@ -11,6 +11,7 @@ No unverified tool should be indexed, advertised, or reactivated. Keep private i
 - [ ] Activate and validate Workers AI with explicit consent, allowlisted prompts/models, bounded input/output, request rate limits and a global daily usage budget; provider activation only after cost/privacy checks. Preserve facts, citations, language and names; no detector-evasion promises.
 - [x] Limited Wikipedia-only phrase verification beta, pending CI and live source QA; consent, sampled excerpts, retrieved-text verification and source links. No overall score.
 - [ ] Full plagiarism checker: real search provider and verified source comparison, sentence-level matches, links, coverage and report. No invented scores, sources or claims about proprietary academic databases. Two-text similarity is not an internet plagiarism checker.
+- [x] English TMR RoBERTa ONNX research preview code, pinned weights, noindex, not linked from public suite; no real inference or accuracy claim until QA. Arabic remains unsupported.
 - [ ] AI detector: independently validated model, calibrated language/length-specific held-out benchmark, abstention and false-positive reporting. Do not infer AI authorship with a generic chatbot or stylistic heuristics.
 - [ ] Test no-account experience, privacy, and ad-free processing pages. Publish only working tools.
 
