@@ -9,7 +9,7 @@ No unverified tool should be indexed, advertised, or reactivated. Keep private i
 - [x] Added homepage beta preview, shared theme preferences for new pages, Arabic/English controls and statuses for seven AI writing tools (merged, local CI passed). Remaining local tools' Arabic translations and full UI localization still pending.
 - [x] Added bounded local PDF/TXT import for AI writing and source checks, updated privacy disclosures and readiness diagnostics (merged, CI passed).
 - [x] DOCX main-body text import beta implemented with bounded ZIP decompression and browser regression tests (merged; CI passed).
-- [x] Arabic/English controls and dynamic results for seven local writing/conversion utilities; corrected combining-mark word segmentation and diacritic-insensitive similarity (pending CI). Other PDF beta tools and source checker localization still pending.
+- [x] Arabic/English controls and dynamic results for seven local writing/conversion utilities; corrected combining-mark word segmentation and diacritic-insensitive similarity (merged; CI passed). Other PDF beta tools and source checker localization still pending.
 - [ ] Arabic/English full UI translations, existing theme switch, accessibility, PDF/DOCX text import, responsive journey tests, exact-output fixtures, noindex removal and navigation after QA.
 - [x] Guarded beta UI and API code for humanizer, grammar, paraphrase, summarize, expand, shorten, translate; merged after CI; provider configuration enabled.
 - [x] Workers Paid confirmed; owner published USD 0.05/day gateway policy; prepared controlled beta activation with 4,000 estimated daily neuron reservation (CI passed and configuration merged; owner confirmed production configuration and one real Humanizer response; broader inference verification pending).
@@ -19,6 +19,7 @@ No unverified tool should be indexed, advertised, or reactivated. Keep private i
 - [x] Limited Wikipedia-only phrase verification beta, pending CI and live source QA; consent, sampled excerpts, retrieved-text verification and source links. No overall score.
 - [ ] Full plagiarism checker: real search provider and verified source comparison, sentence-level matches, links, coverage and report. No invented scores, sources or claims about proprietary academic databases. Two-text similarity is not an internet plagiarism checker.
 - [x] English TMR RoBERTa ONNX research preview code, pinned weights, noindex, not linked from public suite; no real inference or accuracy claim until QA. Arabic remains unsupported.
+- [x] Added real browser evaluation harness for the pinned TMR model: 12 eligible human Wikipedia, 12 human PMC, 12 modern AI samples from pinned TextSight 2026 CC BY-SA dataset; aggregate descriptive 0.5 counts, no calibration or authorship verdict, no paid inference. Pending CI and actual run. Dataset source: https://huggingface.co/datasets/textsightai/ai-text-detection-benchmark-2026/tree/423b1768f0827675295fd6dc3cd255ad2f411183 .
 - [ ] AI detector: independently validated model, calibrated language/length-specific held-out benchmark, abstention and false-positive reporting. Do not infer AI authorship with a generic chatbot or stylistic heuristics.
 - [ ] Test no-account experience, privacy, and ad-free processing pages. Publish only working tools.
 

@@ -1,0 +1,49 @@
+name: DocMivo Detector Real Browser Evaluation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'cloudflare/tests/detector-real-browser.mjs'
+      - '.github/workflows/docmivo-detector-real-browser.yml'
+permissions:
+  contents: read
+concurrency:
+  group: docmivo-detector-real-browser
+  cancel-in-progress: false
+jobs:
+  real-detector:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: cloudflare
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build project
+        run: npm install --no-audit --no-fund && npm run build
+      - name: Install pinned browser test dependency
+        run: npm install --no-save --no-audit --no-fund playwright@1.57.0
+      - name: Start local Worker with paid inference disabled
+        run: |
+          (npx wrangler dev --local --var WRITING_AI_ENABLED:false --ip 127.0.0.1 --port 8787 > worker-detector.log 2>&1) &
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:8787/api/health >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat worker-detector.log
+          exit 1
+      - name: Run actual pinned model in Chrome on 36 public passages
+        run: node tests/detector-real-browser.mjs
+      - name: Preserve evaluation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docmivo-detector-real-browser-report
+          path: |
+            cloudflare/detector-real-browser-report.json
+            cloudflare/worker-detector.log
+          retention-days: 14
