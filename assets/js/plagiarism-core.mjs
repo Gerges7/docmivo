@@ -19,6 +19,7 @@ async function jsonFetch(url,fetcher){
 export async function lookup(text,language,fetcher=fetch){
  if(!['en','ar'].includes(language))throw Error('Unsupported language.');
  const phrases=samples(text),matches=[],results=[],seen=new Map();
+ const attempted=new Set();
  const host='https://'+language+'.wikipedia.org';
  const api=params=>host+'/w/api.php?'+new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',...params});
  for(const phrase of phrases){
@@ -27,17 +28,18 @@ export async function lookup(text,language,fetcher=fetch){
    const data=await jsonFetch(api({list:'search',srsearch:'"'+phrase+'"',srlimit:'3',srnamespace:'0'}),fetcher);
    if(!Array.isArray(data.query?.search))throw Error('Unexpected search result.');
    candidates=data.query.search.slice(0,3);
+   const candidateIds=new Set();candidates=candidates.filter(c=>{if(candidateIds.has(c.pageid))return false;candidateIds.add(c.pageid);return true});
   }catch{results.push({phrase,status:'search failed',checked:0,failed:1});continue}
   for(const candidate of candidates){
    const id=candidate.pageid;if(!Number.isSafeInteger(id)||id<=0){failed++;continue}
    try{
     let page=seen.get(id);
-    if(!page){const data=await jsonFetch(api({prop:'extracts',pageids:String(id),explaintext:'1'}),fetcher);page=data.query?.pages?.[0];if(page?.pageid!==id||typeof page.extract!=='string'||!page.extract.trim())throw Error('No article extract.');seen.set(id,page)}
+    if(!page){attempted.add(id);const data=await jsonFetch(api({prop:'extracts',pageids:String(id),explaintext:'1'}),fetcher);page=data.query?.pages?.[0];if(page?.pageid!==id||typeof page.extract!=='string'||!page.extract.trim())throw Error('No article extract.');seen.set(id,page)}
     successful++;
-    if(exactMatch(page.extract,phrase))matches.push({phrase,title:String(page.title),url:host+'/?curid='+id});
+    if(exactMatch(page.extract,phrase))matches.push({phrase,title:String(page.title||'Wikipedia article'),url:host+'/?curid='+id,pageId:id});
    }catch{failed++}
   }
   results.push({phrase,status:failed?'partial':candidates.length?'checked':'no search results',checked:successful,failed});
  }
- return {phrases,results,matches,verifiedPages:seen.size,scope:language+' Wikipedia'};
+ return {phrases,results,matches,verifiedPages:seen.size,scope:language+' Wikipedia',coverage:{sampledPhrases:phrases.length,matchedPhrases:new Set(matches.map(m=>m.phrase)).size,fullyCheckedPhrases:results.filter(r=>r.status==='checked').length,withoutCandidates:results.filter(r=>r.status==='no search results').length,incompletePhrases:results.filter(r=>r.failed>0).length,attemptedPages:attempted.size},sources:[...new Map(matches.map(m=>[m.pageId,{title:m.title,url:m.url,pageId:m.pageId}])).values()]};
 }
