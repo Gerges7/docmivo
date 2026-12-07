@@ -1,6 +1,6 @@
 // Local-only writing utilities. No network or hidden scores.
 export function words(text){
-  return String(text).normalize('NFKC').match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu)||[];
+  return String(text).normalize('NFKC').match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*(?:['’][\p{L}\p{N}][\p{L}\p{N}\p{M}]*)*/gu)||[];
 }
 export function stats(text){
   const s=String(text).trim(), w=words(s);
@@ -8,7 +8,7 @@ export function stats(text){
   const paragraphs=s?s.split(/\n\s*\n/u).filter(x=>x.trim()).length:0;
   return {words:w.length,characters:[...s].length,sentences,paragraphs,averageWordsPerSentence:sentences?Math.round(10*w.length/sentences)/10:0,readingMinutes:Math.ceil(w.length/200)};
 }
-function normalized(text){return words(text.toLowerCase()).map(w=>w.replace(/[\u064B-\u065F\u0670]/gu,''))}
+function normalized(text){return words(text.toLowerCase()).map(w=>w.replace(/\p{M}/gu,'').replace(/\u0640/gu,''))}
 function shingles(w,n){const result=new Set();for(let i=0;i+n<=w.length;i++)result.add(w.slice(i,i+n).join(' '));return result}
 export function similarity(source,reference){
   const a=normalized(source),b=normalized(reference);

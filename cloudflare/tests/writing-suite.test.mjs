@@ -39,3 +39,8 @@ test('preview homepage links and AI controls preserve beta scope',()=>{
  const page=fs.readFileSync(path.join(dir,'tools/ai-translator/index.html'),'utf8');assert.match(page,/id="writing-language"/);assert.match(page,/<option value="Arabic">/);assert.match(page,/writing-preferences\.mjs/);
  }finally{fs.rmSync(dir,{recursive:true,force:true})}
 });
+test('Arabic combining marks are part of words and do not split phrase matches',()=>{
+ assert.equal(stats('السَّلَامُ عَلَيْكُمْ').words,2);
+ assert.equal(stats('café cafe\u0301').words,2);
+ assert.equal(similarity('هَذَا نَصٌّ عَرَبِيٌّ قَصِيرٌ جِدًّا','هذا نص عربي قصير جدا').coverage,100);
+});
