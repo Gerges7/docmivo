@@ -109,6 +109,12 @@ await check('Plagiarism checker requires consent and verifies article text',asyn
  await p.locator('#consent').check();await p.locator('#run').click();await p.locator('#result a').waitFor();assert.equal(await p.locator('#result a').count(),1);assert.equal(await p.locator('#result a').getAttribute('href'),'https://en.wikipedia.org/?curid=42');assert.ok(calls>0);
  }finally{await p.close()}
 });
+await check('PDF Forms Builder creates actual AcroForm fields',async()=>{
+ const p=await pageAt('/tools/pdf-forms-builder');
+ try{await p.locator('#file').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:await makePdf([300])});await p.locator('#fields').fill('text,full_name,1,30,80,200,25\ncheckbox,agree,1,30,130,20,20');
+ const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#run').click()]);const doc=await PDFDocument.load(fs.readFileSync(await d.path()));const form=doc.getForm();assert.deepEqual(form.getFields().map(f=>f.getName()).sort(),['agree','full_name']);form.getTextField('full_name').setText('Test name');form.getCheckBox('agree').check();const reopened=await PDFDocument.load(await doc.save());assert.equal(reopened.getForm().getTextField('full_name').getText(),'Test name');assert.equal(reopened.getForm().getCheckBox('agree').isChecked(),true);
+ }finally{await p.close()}
+});
 await check('Writing AI beta stays disabled without provider bindings',async()=>{
  const p=await pageAt('/tools/ai-humanizer');
  try{await p.waitForFunction(()=>document.getElementById('status').textContent.includes('not enabled'));assert.equal(await p.locator('#run').isDisabled(),true);}finally{await p.close()}

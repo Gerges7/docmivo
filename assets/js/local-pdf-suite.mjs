@@ -24,6 +24,25 @@ async function scan(){
  }
  return doc.save();
 }
+async function formBuilder(){
+ const doc=await PDFLib.PDFDocument.load(await inputPdf()),form=doc.getForm();
+ if(doc.getPageCount()>100)throw Error('Maximum 100 pages.');
+ if(form.hasXFA())throw Error('XFA forms are unsupported.');
+ const input=$('fields').value.trim().split(/\n+/).filter(Boolean);
+ if(!input.length||input.length>30)throw Error('Add 1–30 field definitions.');
+ const existing=new Set(form.getFields().map(f=>f.getName()));
+ for(const line of input){
+  const [type,name,pageNo,xx,yy,ww,hh,...extra]=line.split(',').map(v=>v.trim());
+  if(extra.length||!['text','checkbox'].includes(type)||!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(name||'')||existing.has(name))throw Error('Invalid or duplicate field: '+(name||''));
+  const n=Number(pageNo),x=Number(xx),top=Number(yy),width=Number(ww),height=Number(hh);
+  if(!Number.isInteger(n)||n<1||n>doc.getPageCount()||[x,top,width,height].some(v=>!Number.isFinite(v))||x<0||top<0||width<4||height<4)throw Error('Invalid field coordinates.');
+  const p=doc.getPage(n-1),size=p.getSize();
+  if(p.getRotation().angle%360!==0||x+width>size.width||top+height>size.height)throw Error('Fields must fit an unrotated page.');
+  const field=type==='text'?form.createTextField(name):form.createCheckBox(name);
+  field.addToPage(p,{x,y:size.height-top-height,width,height,borderWidth:1});existing.add(name);
+ }
+ form.updateFieldAppearances();return doc.save();
+}
 async function workflow(){
  const bytes=await inputPdf(),doc=await PDFLib.PDFDocument.load(bytes);
  if(doc.getPageCount()>100)throw Error('Maximum 100 pages.');
@@ -38,9 +57,9 @@ async function workflow(){
  return doc.save();
 }
 async function loadRedact(){
- const bytes=await inputPdf();if(current)await current.destroy();current=null;
+ if(current)await current.destroy();current=null;const bytes=await inputPdf();
  const lib=await import('./vendor/pdfjs.mjs');lib.GlobalWorkerOptions.workerSrc='/assets/js/vendor/pdfjs-worker.mjs';
- const loading=lib.getDocument({data:bytes,isEvalSupported:false});try{const doc=await loading.promise;if(doc.numPages>30){await loading.destroy();throw Error('Maximum 30 pages for raster redaction.')}current=loading;$('page').max=doc.numPages;$('page').value='1';$('regions').value='';await preview();}catch(e){current=null;await loading.destroy();throw e}
+ const loading=lib.getDocument({data:bytes,isEvalSupported:false});try{const doc=await loading.promise;if(doc.numPages>30)throw Error('Maximum 30 pages for raster redaction.');current=loading;$('page').max=doc.numPages;$('page').value='1';$('regions').value='';$('confirm').checked=false;await preview();}catch(e){current=null;await loading.destroy();throw e}
 }
 function regions(){
  const lines=$('regions').value.trim().split(/\n+/).filter(Boolean);if(!lines.length||lines.length>100)throw Error('Add 1–100 redaction regions.');
@@ -52,17 +71,18 @@ async function render(doc,n,c,scale){
 }
 async function preview(){if(!current)throw Error('Load a PDF first.');const doc=await current.promise,n=Number($('page').value),c=$('preview');if(!Number.isInteger(n)||n<1||n>doc.numPages)throw Error('Invalid page.');const {ctx,p}=await render(doc,n,c,1);try{if($('regions').value.trim())for(const r of regions())if(r.page===n)paint(ctx,c,r)}finally{p.cleanup()}}
 let start=null, busy=false;
-async function exclusive(action){if(busy)return;busy=true;try{await action()}catch(e){status.textContent=e.message||'Preview failed.'}finally{busy=false;run.disabled=mode==='redact-pdf'&&!current}}
+async function exclusive(action){if(busy)return;busy=true;run.disabled=true;const inputs=[...document.querySelectorAll('input,select,textarea,#load')];inputs.forEach(c=>c.disabled=true);try{await action()}catch(e){status.textContent=e.message||'Preview failed.'}finally{inputs.forEach(c=>c.disabled=false);busy=false;run.disabled=mode==='redact-pdf'&&!current}}
 
 if(mode==='redact-pdf'){
  const c=$('preview');
  $('load').addEventListener('click',()=>exclusive(async()=>{run.disabled=true;await loadRedact();status.textContent='Drag across text to mark it. Review every affected page.';}));
  $('page').addEventListener('change',()=>exclusive(preview));
+ $('regions').addEventListener('input',()=>{$('confirm').checked=false});
  $('regions').addEventListener('change',()=>exclusive(preview));
  const point=e=>{const r=c.getBoundingClientRect();return {x:Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)),y:Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100))}};
  c.addEventListener('pointerdown',e=>{if(!current||run.disabled||busy)return;start=point(e);c.setPointerCapture(e.pointerId)});
- c.addEventListener('pointerup',async e=>{if(!start||busy)return;const end=point(e),x=Math.min(start.x,end.x),y=Math.min(start.y,end.y),w=Math.abs(end.x-start.x),h=Math.abs(end.y-start.y);start=null;if(w<.2||h<.2)return;$('regions').value+='\n'+[Number($('page').value),x,y,w,h].map(v=>v.toFixed(4)).join(',');await exclusive(preview)});
- $('file').addEventListener('change',async()=>{run.disabled=true;if(current)await current.destroy();current=null;c.width=c.height=1;});
+ c.addEventListener('pointerup',async e=>{if(!start||busy)return;const end=point(e),x=Math.min(start.x,end.x),y=Math.min(start.y,end.y),w=Math.abs(end.x-start.x),h=Math.abs(end.y-start.y);start=null;if(w<.2||h<.2)return;$('confirm').checked=false;$('regions').value+='\n'+[Number($('page').value),x,y,w,h].map(v=>v.toFixed(4)).join(',');await exclusive(preview)});
+ $('file').addEventListener('change',()=>exclusive(async()=>{if(current)await current.destroy();current=null;c.width=c.height=1;$('regions').value='';$('confirm').checked=false;}));
 }
 async function redact(){
  if(!current)throw Error('Load PDF first.');if(!$('confirm').checked)throw Error('Confirm you reviewed all marked regions.');
@@ -78,6 +98,6 @@ async function redact(){
  return out.save();
 }
 run.addEventListener('click',async()=>{if(busy)return;busy=true;const controls=[...document.querySelectorAll('input,select,textarea,#load')];controls.forEach(c=>c.disabled=true);run.disabled=true;status.textContent='Processing locally…';try{
- const bytes=await (mode==='scan-to-pdf'?scan():mode==='pdf-workflow-builder'?workflow():redact());
+ const bytes=await (mode==='scan-to-pdf'?scan():mode==='pdf-workflow-builder'?workflow():mode==='pdf-forms-builder'?formBuilder():redact());
  const verified=await PDFLib.PDFDocument.load(bytes);if(!verified.getPageCount())throw Error('Empty output.');download(bytes,mode+'.pdf');status.textContent='Downloaded. Review the new PDF.';
 }catch(e){status.textContent=e.message||'Processing failed.'}finally{controls.forEach(c=>c.disabled=false);busy=false;run.disabled=mode==='redact-pdf'&&!current}});
