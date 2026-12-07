@@ -100,6 +100,15 @@ await check('Redaction rebuilds PDF with raster-only pages',async()=>{
  const extracted=await p.evaluate(async b=>{const pdfjs=await import('/assets/js/vendor/pdfjs.mjs');pdfjs.GlobalWorkerOptions.workerSrc='/assets/js/vendor/pdfjs-worker.mjs';const task=pdfjs.getDocument({data:new Uint8Array(b)});try{const d=await task.promise,p=await d.getPage(1),v=p.getViewport({scale:1}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;await p.render({canvas:c,canvasContext:c.getContext('2d'),viewport:v}).promise;return {text:(await p.getTextContent()).items.length,pixel:[...c.getContext('2d').getImageData(30,30,1,1).data]};}finally{await task.destroy()}},[...bytes]);assert.equal(extracted.text,0);assert.deepEqual(extracted.pixel,[0,0,0,255]);
  }finally{await p.close()}
 });
+await check('Plagiarism checker requires consent and verifies article text',async()=>{
+ const p=await pageAt('/tools/plagiarism-checker');let calls=0;
+ try{await p.route('https://en.wikipedia.org/w/api.php?*',async r=>{calls++;const u=new URL(r.request().url());const body=u.searchParams.get('list')?{query:{search:[{pageid:42}]}}:{query:{pages:[{pageid:42,title:'Verified article',extract:'One two three four five six seven eight.'}]}};
+ await r.fulfill({json:body,headers:{'access-control-allow-origin':'*'}})});
+ await p.locator('#source').fill('One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen');
+ await p.locator('#run').click();assert.equal(calls,0);
+ await p.locator('#consent').check();await p.locator('#run').click();await p.locator('#result a').waitFor();assert.equal(await p.locator('#result a').count(),1);assert.equal(await p.locator('#result a').getAttribute('href'),'https://en.wikipedia.org/?curid=42');assert.ok(calls>0);
+ }finally{await p.close()}
+});
 await check('Writing AI beta stays disabled without provider bindings',async()=>{
  const p=await pageAt('/tools/ai-humanizer');
  try{await p.waitForFunction(()=>document.getElementById('status').textContent.includes('not enabled'));assert.equal(await p.locator('#run').isDisabled(),true);}finally{await p.close()}
