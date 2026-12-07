@@ -224,7 +224,17 @@ await check('Homepage, search, and mobile navigation without horizontal overflow
  try{
   await p.locator('#toolSearch').fill('QR');
   await p.locator('#dmResults').waitFor({state:'visible'});
-  assert.ok((await p.locator('.tool-card:visible').count())>=0);
+  await p.waitForFunction(()=>[...document.querySelectorAll('#dmToolGrid [data-tool]:not([hidden])')].some(c=>c.dataset.tool==='qr-code'));
+  assert.equal(await p.locator('#dmToolGrid [data-tool="qr-code"]:visible').count(),1);
+  assert.equal(await p.locator('#dmToolGrid [data-tool="merge-pdf"]:visible').count(),0);
+  await p.locator('#toolSearch').fill('humanizer');await p.waitForFunction(()=>!document.querySelector('[data-tool="ai-humanizer"]').hidden);
+  assert.equal(await p.locator('#dmToolGrid [data-tool]:visible').count(),1);
+  await p.locator('#toolSearch').fill('');await p.locator('.chip[data-cat="ai"]').click();assert.equal(await p.locator('[data-catalog-group="ai"] [data-tool]:visible').count(),7);
+  await p.locator('.chip[data-cat="all"]').click();assert.equal(await p.locator('[data-catalog-group="ai"] [data-tool]:visible').count(),3);
+  await p.locator('[data-catalog-group="ai"] .dm-group-more').click();assert.equal(await p.locator('[data-catalog-group="ai"] [data-tool]:visible').count(),7);
+  assert.equal(await p.locator('[data-tool="ai-detector"]').count(),0);assert.equal(await p.locator('[data-tool="word-to-pdf"]').count(),0);
+  const catalogIds=await p.locator('#dmToolGrid [data-tool]').evaluateAll(els=>els.map(x=>x.dataset.tool));assert.equal(new Set(catalogIds).size,catalogIds.length);
+  assert.equal(await p.locator('[data-catalog-group]').count(),7);
   await p.locator('#toolSearch').fill('no-result-zzzzz');
   await p.locator('#dmNoResults').waitFor({state:'visible'});
   await p.locator('.menu-btn').click();
