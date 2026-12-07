@@ -136,7 +136,7 @@ await check('Writing preview homepage link, mobile theme and Arabic AI controls'
   await p.locator('#writing-language').selectOption('en');await p.locator('#writing-theme').selectOption('system');
  }finally{await p.evaluate(()=>{localStorage.removeItem('docmivo.language');localStorage.removeItem('docmivo.theme')});await p.close()}
 });
-await check('AI text file import reads PDF and TXT locally and resets consent',async()=>{
+await check('AI text file import reads PDF, TXT and DOCX locally and resets consent',async()=>{
  const p=await context.newPage();let posts=0;
  try{
   await p.route('**/api/writing-ai',async r=>{if(r.request().method()==='POST')posts++;await r.fulfill({json:{ok:true,configured:true}})});
@@ -146,6 +146,9 @@ await check('AI text file import reads PDF and TXT locally and resets consent',a
   assert.equal(await p.locator('#consent').isChecked(),false);assert.equal(posts,0);
   await p.locator('#source').fill('');await p.locator('#writing-file').setInputFiles({name:'sample.txt',mimeType:'text/plain',buffer:Buffer.from('مرحبا بالعالم')});
   await p.locator('#writing-import').click();await p.waitForFunction(()=>document.getElementById('source').value==='مرحبا بالعالم');assert.equal(posts,0);
+  const zip=new JSZip();zip.file('word/document.xml','<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>English &amp; Arabic</w:t></w:r></w:p><w:p><w:r><w:t>مرحبا بالعالم</w:t></w:r></w:p><w:p><w:del><w:r><w:t>DELETED</w:t></w:r></w:del></w:p></w:body></w:document>');
+  await p.locator('#source').fill('');await p.locator('#writing-file').setInputFiles({name:'sample.docx',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',buffer:await zip.generateAsync({type:'nodebuffer',compression:'DEFLATE'})});
+  await p.locator('#writing-import').click();await p.waitForFunction(()=>document.getElementById('source').value==='English & Arabic\nمرحبا بالعالم');assert.equal(posts,0);assert.equal(await p.locator('#consent').isChecked(),false);
  }finally{await p.close()}
 });
 await check('Writing AI availability matches deployment environment without live inference',async()=>{
