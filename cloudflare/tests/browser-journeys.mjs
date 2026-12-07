@@ -136,6 +136,18 @@ await check('Writing preview homepage link, mobile theme and Arabic AI controls'
   await p.locator('#writing-language').selectOption('en');await p.locator('#writing-theme').selectOption('system');
  }finally{await p.evaluate(()=>{localStorage.removeItem('docmivo.language');localStorage.removeItem('docmivo.theme')});await p.close()}
 });
+await check('AI text file import reads PDF and TXT locally and resets consent',async()=>{
+ const p=await context.newPage();let posts=0;
+ try{
+  await p.route('**/api/writing-ai',async r=>{if(r.request().method()==='POST')posts++;await r.fulfill({json:{ok:true,configured:true}})});
+  await p.goto(BASE+'/tools/ai-humanizer',{waitUntil:'domcontentloaded'});
+  await p.locator('#consent').check();await p.locator('#writing-file').setInputFiles({name:'sample.pdf',mimeType:'application/pdf',buffer:await makePdf([300])});
+  await p.locator('#writing-import').click();await p.waitForFunction(()=>document.getElementById('source').value.includes('DOCMIVO PAGE 1'));
+  assert.equal(await p.locator('#consent').isChecked(),false);assert.equal(posts,0);
+  await p.locator('#source').fill('');await p.locator('#writing-file').setInputFiles({name:'sample.txt',mimeType:'text/plain',buffer:Buffer.from('مرحبا بالعالم')});
+  await p.locator('#writing-import').click();await p.waitForFunction(()=>document.getElementById('source').value==='مرحبا بالعالم');assert.equal(posts,0);
+ }finally{await p.close()}
+});
 await check('Writing AI availability matches deployment environment without live inference',async()=>{
  const p=await pageAt('/tools/ai-humanizer'),expected=new URL(BASE).hostname==='getdocmivo.com';
  try{
