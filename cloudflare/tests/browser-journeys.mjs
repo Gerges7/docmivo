@@ -66,6 +66,19 @@ await check('Writing suite beta local text and PDF outputs',async()=>{
  const q=await pageAt('/tools/text-similarity');try{await q.locator('#source').fill('one two three four five six');await q.locator('#reference').fill('one two three four five other');await q.locator('#run').click();await q.waitForFunction(()=>document.getElementById('result').textContent.includes('Source phrase overlap: 50%'));}finally{await q.close()}
  const m=await pageAt('/tools/pdf-to-markdown');try{await m.locator('#file').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:await makePdf([300,400])});await m.locator('#run').click();await m.waitForFunction(()=>document.getElementById('result').textContent.includes('DOCMIVO PAGE 2'),{},{timeout:30000});}finally{await m.close()}
 });
+await check('PDF to Word downloads editable DOCX with source text',async()=>{
+ const p=await pageAt('/tools/pdf-to-word',390);
+ try{
+  await p.locator('#file').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:await makePdf([300,400])});
+  await p.locator('#run').click();
+  await p.waitForFunction(()=>!document.getElementById('download').disabled);
+  const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#download').click()]);
+  assert.equal(d.suggestedFilename(),'pdf-to-word.docx');
+  const zip=await JSZip.loadAsync(fs.readFileSync(await d.path()));
+  const xml=await zip.file('word/document.xml').async('string');
+  assert.match(xml,/DOCMIVO PAGE 1/);assert.match(xml,/DOCMIVO PAGE 2/);
+ }finally{await p.close()}
+});
 await check('Writing AI beta stays disabled without provider bindings',async()=>{
  const p=await pageAt('/tools/ai-humanizer');
  try{await p.waitForFunction(()=>document.getElementById('status').textContent.includes('not enabled'));assert.equal(await p.locator('#run').isDisabled(),true);}finally{await p.close()}

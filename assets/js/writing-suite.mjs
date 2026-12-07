@@ -1,10 +1,12 @@
+import {makeDocx} from './pdf-office-core.mjs';
 import {stats,similarity,citation,markdownPage} from './writing-core.mjs';
 const $=id=>document.getElementById(id);
 const mode=document.body.dataset.writingMode;
 const result=$('result'),status=$('status'),run=$('run');
 const value=id=>$(id)?.value||'';
 function setOutput(s){result.textContent=s;$('copy').disabled=!s;$('download').disabled=!s}
-async function pdfMarkdown(){
+let officeBytes=null;
+async function extractPdfPages(){
  const file=$('file').files[0];
  if(!file||file.size>15*1024*1024)throw Error('Choose a PDF up to 15 MB.');
  const pdfjs=await import('./vendor/pdfjs.mjs');
@@ -19,14 +21,14 @@ async function pdfMarkdown(){
    const page=await doc.getPage(n), content=await page.getTextContent();
    const text=content.items.map(i=>typeof i.str==='string'?i.str+(i.hasEOL?'\n':' '):'').join('');
    if(text.trim())hasText=true;
-   pages.push(markdownPage(text,n));page.cleanup();
+   pages.push(text);page.cleanup();
   }
   if(!hasText)throw Error('No selectable text found. Run OCR first.');
-  return pages.join('\n');
+  return pages;
  }finally{await loading.destroy()}
 }
 run?.addEventListener('click',async()=>{
- run.disabled=true;status.textContent='';setOutput('');
+ run.disabled=true;status.textContent='';officeBytes=null;setOutput('');
  try{
   const source=value('source'), reference=value('reference');
   if(source.length>100000||reference.length>100000)throw Error('Maximum 100,000 characters per input.');
@@ -40,10 +42,16 @@ run?.addEventListener('click',async()=>{
    output=['Source phrase overlap: '+s.coverage+'%','Jaccard overlap: '+s.jaccard+'%','Shared unique five-word phrases: '+s.matched+' of '+s.sourcePhrases+' source phrases','Examples (up to 30):',...s.examples,'','Only the two supplied texts were compared. No web/database search. Overlap is not proof of plagiarism.'].join('\n');
   }else if(mode==='citation-generator'){
    output=citation({author:value('author'),title:value('title'),year:value('year'),publisher:value('publisher'),url:value('url'),style:value('style')})+'\n\nDraft citation only; verify against the source and the required style guide.';
-  }else if(mode==='pdf-to-markdown'){status.textContent='Extracting text locally…';output=await pdfMarkdown();}
+  }else if(mode==='pdf-to-markdown'){status.textContent='Extracting text locally…';output=(await extractPdfPages()).map((p,i)=>markdownPage(p,i+1)).join('\n');}
+  else if(mode==='pdf-to-word'){
+   status.textContent='Extracting editable text locally…';
+   const pages=await extractPdfPages();
+   if(!globalThis.JSZip)throw Error('Word export engine unavailable. Reload the page.');
+   officeBytes=await makeDocx(pages,globalThis.JSZip);output=pages.join('\n\n');
+  }
   else throw Error('Unknown tool.');
   setOutput(output);status.textContent='Done. Review the output before use.';
  }catch(e){status.textContent=e.message||'Processing failed.'}finally{run.disabled=false}
 });
 $('copy')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(result.textContent);status.textContent='Copied.'}catch{status.textContent='Copy unavailable. Select the result manually.'}});
-$('download')?.addEventListener('click',()=>{const markdown=mode==='pdf-to-markdown',url=URL.createObjectURL(new Blob([result.textContent],{type:markdown?'text/markdown;charset=utf-8':'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=mode+(markdown?'.md':'.txt');a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+$('download')?.addEventListener('click',()=>{const markdown=mode==='pdf-to-markdown',word=mode==='pdf-to-word';if(word&&!officeBytes)return;const url=URL.createObjectURL(new Blob([word?officeBytes:result.textContent],{type:word?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':markdown?'text/markdown;charset=utf-8':'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=mode+(word?'.docx':markdown?'.md':'.txt');a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});

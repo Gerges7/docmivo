@@ -5,7 +5,7 @@ const base='https://getdocmivo.com/api/writing-ai';
 const payload={task:'humanize',text:'A sample sentence.',consent:true,style:'academic'};
 const request=(body=payload,origin='https://getdocmivo.com')=>new Request(base,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1'},body:JSON.stringify(body)});
 function mock(reservation=200){
- let calls=0;return {env:{WRITING_AI_ENABLED:'true',AI:{run:async(model,params)=>{calls++;assert.equal(params.messages[1].content,payload.text);return {response:'Edited sentence.'}}},WRITING_BUDGET:{idFromName:()=>1,get:()=>({fetch:async()=>new Response(null,{status:reservation})})}},calls:()=>calls};
+ let calls=0;return {env:{WRITING_AI_ENABLED:'true',AI:{run:async(model,params)=>{calls++;assert.equal(params.messages[1].content,payload.text);assert.equal(model,'@cf/google/gemma-4-26b-a4b-it');assert.equal(params.max_completion_tokens,1024);assert.equal(params.store,false);return {choices:[{finish_reason:'stop',message:{content:'Edited sentence.'}}]}}},WRITING_BUDGET:{idFromName:()=>1,get:()=>({fetch:async()=>new Response(null,{status:reservation})})}},calls:()=>calls};
 }
 test('unconfigured endpoint fails closed',async()=>{assert.equal((await writingAI(new Request(base),{})).status,200);assert.equal((await writingAI(request(),{})).status,503)});
 test('consent, mode and length validation',()=>{assert.throws(()=>validate({...payload,consent:false}));assert.throws(()=>validate({...payload,task:'toString'}));assert.throws(()=>validate({...payload,text:'x'.repeat(3001)}));assert.equal(messagesFor(validate(payload))[1].role,'user')});
