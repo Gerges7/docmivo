@@ -125,6 +125,17 @@ await check('Visual comparison finds real rendered pixel differences',async()=>{
  const p=await pageAt('/tools/pdf-visual-compare');try{const a=await makePdf([300]);const doc=await PDFDocument.load(a);doc.getPage(0).drawRectangle({x:10,y:20,width:100,height:100});const b=Buffer.from(await doc.save());await p.locator('#first').setInputFiles({name:'a.pdf',mimeType:'application/pdf',buffer:a});await p.locator('#second').setInputFiles({name:'b.pdf',mimeType:'application/pdf',buffer:b});await p.locator('#run').click();await p.waitForFunction(()=>!document.getElementById('download').disabled);assert.ok(JSON.parse(await p.locator('#result').textContent()).changedPixels>0);const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#download').click()]);assert.equal(d.suggestedFilename(),'pdf-visual-difference.png');
  }finally{await p.close()}
 });
+await check('Writing preview homepage link, mobile theme and Arabic AI controls',async()=>{
+ const home=await pageAt('/');try{assert.equal(await home.locator('#writing-preview a[href="/tools/writing-suite"]').count(),1)}finally{await home.close()}
+ const p=await pageAt('/tools/ai-translator',390);
+ try{
+  await p.locator('#writing-language').selectOption('ar');assert.equal(await p.locator('html').getAttribute('dir'),'rtl');assert.equal(await p.locator('h1').textContent(),'الترجمة بالذكاء الاصطناعي');
+  await p.locator('#language').selectOption('Arabic');assert.equal(await p.locator('#language').inputValue(),'Arabic');await p.locator('#style').selectOption('academic');assert.equal(await p.locator('#style').inputValue(),'academic');
+  await p.locator('#writing-theme').selectOption('dark');assert.equal(await p.locator('html').getAttribute('data-theme'),'dark');assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.documentElement.dir==='rtl'&&document.documentElement.dataset.theme==='dark');
+  await p.locator('#writing-language').selectOption('en');await p.locator('#writing-theme').selectOption('system');
+ }finally{await p.evaluate(()=>{localStorage.removeItem('docmivo.language');localStorage.removeItem('docmivo.theme')});await p.close()}
+});
 await check('Writing AI availability matches deployment environment without live inference',async()=>{
  const p=await pageAt('/tools/ai-humanizer'),expected=new URL(BASE).hostname==='getdocmivo.com';
  try{

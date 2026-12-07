@@ -6,6 +6,7 @@ No unverified tool should be indexed, advertised, or reactivated. Keep private i
 ## P0: writing suite and cost-safe foundations
 - [x] Initial beta implementation (code, pending CI and browser QA): word counter, descriptive readability metrics, two-text similarity, draft citation generator.
 - [x] PDF-to-Markdown beta: selectable text with page headings; not layout/structure reconstruction.
+- [x] Added homepage beta preview, shared theme preferences for new pages, Arabic/English controls and statuses for seven AI writing tools (pending CI). Remaining local tools' Arabic translations and full UI localization still pending.
 - [ ] Arabic/English full UI translations, existing theme switch, accessibility, PDF/DOCX text import, responsive journey tests, exact-output fixtures, noindex removal and navigation after QA.
 - [x] Guarded beta UI and API code for humanizer, grammar, paraphrase, summarize, expand, shorten, translate; pending CI. Provider remains disabled.
 - [x] Workers Paid confirmed; owner published USD 0.05/day gateway policy; prepared controlled beta activation with 4,000 estimated daily neuron reservation (pending CI, deployment and real inference verification).
