@@ -2,10 +2,11 @@ import {lookup,samples} from './plagiarism-core.mjs';
 const $=id=>document.getElementById(id),run=$('run'),status=$('status'),output=$('result');
 let report='';
 function clear(){report='';output.replaceChildren();$('download').disabled=true}
-$('source').addEventListener('input',()=>{clear();try{$('samples').textContent=samples($('source').value).join('\n')}catch{$('samples').textContent='Enter at least 16 words.'}});
+$('source').addEventListener('input',()=>{$('consent').checked=false;clear();try{$('samples').textContent=samples($('source').value).join('\n')}catch{$('samples').textContent='Enter at least 16 words.'}});
 run.addEventListener('click',async()=>{
+ if($('source').dataset.importing==='true')return;
  clear();if(!$('consent').checked){status.textContent='Consent required before sending excerpts.';return}
- run.disabled=true;const controls=[$('source'),$('language'),$('consent')];controls.forEach(c=>c.disabled=true);status.textContent='Searching public Wikipedia articles…';
+ run.disabled=true;const controls=[$('source'),$('language'),$('consent'),$('writing-file'),$('writing-import')].filter(Boolean);controls.forEach(c=>c.disabled=true);status.textContent='Searching public Wikipedia articles…';
  try{
   const data=await lookup($('source').value,$('language').value);
   const intro='Scope: '+data.scope+' only. '+data.verifiedPages+' article extracts checked. '+data.matches.length+' verified phrase/source matches. No overall plagiarism or originality score.';

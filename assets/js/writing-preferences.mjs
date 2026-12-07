@@ -7,6 +7,17 @@ let theme=read('docmivo.theme','system');if(!['system','light','dark'].includes(
 const languageControl=document.getElementById('writing-language'),themeControl=document.getElementById('writing-theme');
 const ai=Boolean(document.body.dataset.aiTask);
 const dict={
+ 'Import text from PDF or TXT (optional)':'استيراد نص من PDF أو TXT (اختياري)',
+ 'Import text':'استيراد النص','Privacy policy':'سياسة الخصوصية',
+ 'Files are read locally; scanned PDFs need OCR. Import does not send text to AI.':'تُقرأ الملفات محليًا؛ تحتاج ملفات PDF الممسوحة إلى OCR. لا يرسل الاستيراد النص إلى الذكاء الاصطناعي.',
+ 'Replace the current text with imported text?':'هل تريد استبدال النص الحالي بالنص المستورد؟',
+ 'Reading the file locally…':'جارٍ قراءة الملف محليًا…','Text imported locally. Review it before submitting.':'تم استيراد النص محليًا. راجعه قبل الإرسال.',
+ 'Choose a PDF or TXT file up to 10 MB.':'اختر ملف PDF أو TXT حتى ١٠ ميجابايت.',
+ 'PDF import supports up to 50 pages.':'يدعم الاستيراد حتى ٥٠ صفحة.',
+ 'Imported text is too long. Choose a shorter document.':'النص المستورد طويل جدًا. اختر مستندًا أقصر.',
+ 'Choose a PDF or UTF-8 TXT file.':'اختر ملف PDF أو TXT بترميز UTF-8.',
+ 'No selectable text found. Run OCR first.':'لم يتم العثور على نص قابل للتحديد. استخدم OCR أولًا.',
+ 'Import failed.':'تعذر الاستيراد.',
  'Writing & PDF beta':'أدوات الكتابة وPDF التجريبية','Writing & PDF Suite':'مجموعة أدوات الكتابة وPDF',
  'AI Humanizer':'تحسين الأسلوب الطبيعي','Grammar Checker':'التدقيق اللغوي','Paraphrasing Tool':'إعادة الصياغة','Text Summarizer':'تلخيص النص','Text Expander':'توسيع النص','Text Shortener':'اختصار النص','AI Translator':'الترجمة بالذكاء الاصطناعي',
  'Improve natural wording and clarity without changing facts.':'حسّن الصياغة والوضوح دون تغيير الحقائق.',
@@ -53,6 +64,6 @@ media.addEventListener('change',()=>{if(theme==='system')applyTheme()});applyThe
 if(ai&&languageControl){
  // Snapshot only static known text; never traverse entered text, results or dynamic statuses.
  const walker=document.createTreeWalker(document.querySelector('.writing-wrap'),NodeFilter.SHOW_TEXT);
- let node;while((node=walker.nextNode())){if(!node.parentElement.closest('textarea,pre,#status,#result')&&Object.hasOwn(dict,node.nodeValue.trim()))original.set(node,node.nodeValue);}
+ let node;while((node=walker.nextNode())){if(!node.parentElement.closest('textarea,pre,#status,#result,#import-status')&&Object.hasOwn(dict,node.nodeValue.trim()))original.set(node,node.nodeValue);}
  languageControl.addEventListener('change',()=>setLanguage(languageControl.value,true));setLanguage(lang,false);
 }

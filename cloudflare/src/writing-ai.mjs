@@ -14,7 +14,14 @@ const styles=new Set(['natural','academic','professional','casual','formal']);
 const languages=new Set(['Arabic','English','French','German','Spanish']);
 const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}});
 const error=(message,status)=>response({ok:false,error:message},status);
-export function ready(env){return env.WRITING_AI_ENABLED==='true'&&/^[a-z0-9][a-z0-9_-]{0,63}$/.test(env.WRITING_AI_GATEWAY||'')&&env.WRITING_AI_GATEWAY==='docmivo-writing'&&typeof env.AI?.run==='function'&&typeof env.WRITING_BUDGET?.idFromName==='function'}
+export function configuration(env){
+ if(env.WRITING_AI_ENABLED!=='true')return 'disabled';
+ if(env.WRITING_AI_GATEWAY!=='docmivo-writing')return 'gateway-not-configured';
+ if(typeof env.AI?.run!=='function')return 'ai-binding-missing';
+ if(typeof env.WRITING_BUDGET?.idFromName!=='function'||typeof env.WRITING_BUDGET?.get!=='function')return 'budget-binding-missing';
+ return 'configured';
+}
+export function ready(env){return configuration(env)==='configured'}
 export async function boundedJson(req,limit=16384){
  if(!req.body)throw Error('Request body required.');
  const reader=req.body.getReader();let size=0;const chunks=[];
@@ -40,7 +47,7 @@ export function reserveNeurons(messages){
  return Math.ceil(inputBytes*9091/1000000+OUTPUT_TOKEN_LIMIT*27273/1000000)+10;
 }
 export async function writingAI(req,env){
- if(req.method==='GET')return response({ok:true,configured:ready(env),maxCharacters:3000,dailyNeuronBudget:DAILY_NEURON_BUDGET,tasks:Object.keys(tasks)});
+ if(req.method==='GET')return response({ok:true,configured:ready(env),configuration:configuration(env),maxCharacters:3000,dailyNeuronBudget:DAILY_NEURON_BUDGET,tasks:Object.keys(tasks)});
  if(req.method!=='POST')return error('Method not allowed.',405);
  if(req.headers.get('Origin')!==new URL(req.url).origin||req.headers.get('Sec-Fetch-Site')==='cross-site')return error('Same-origin requests only.',403);
  if(!ready(env))return error('Writing AI is not enabled.',503);
