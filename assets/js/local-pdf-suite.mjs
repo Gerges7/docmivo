@@ -86,23 +86,23 @@ function paint(ctx,c,r){ctx.fillStyle='#000000';const left=Math.floor(r.x*c.widt
 async function render(doc,n,c,scale){
  const p=await doc.getPage(n),v=p.getViewport({scale});if(v.width*v.height>12000000)throw Error('Page too large to render.');c.width=Math.ceil(v.width);c.height=Math.ceil(v.height);const ctx=c.getContext('2d',{alpha:false});await p.render({canvasContext:ctx,canvas:c,viewport:v,background:'white'}).promise;return {p,v,ctx}
 }
-async function preview(){if(!current)throw Error('Load a PDF first.');const doc=await current.promise,n=Number($('page').value),c=$('preview');if(!Number.isInteger(n)||n<1||n>doc.numPages)throw Error('Invalid page.');const {ctx,p}=await render(doc,n,c,1);try{if($('regions').value.trim())for(const r of regions())if(r.page===n)paint(ctx,c,r)}finally{p.cleanup()}}
-let start=null, busy=false;
-async function exclusive(action){if(busy)return;busy=true;run.disabled=true;const inputs=[...document.querySelectorAll('input,select,textarea,#load')];inputs.forEach(c=>c.disabled=true);try{await action()}catch(e){status.textContent=e.message||'Preview failed.'}finally{inputs.forEach(c=>c.disabled=false);busy=false;run.disabled=mode==='redact-pdf'&&!current}}
+async function preview(){if(!current)throw Error('Load a PDF first.');const doc=await current.promise,n=Number($('page').value),c=$('preview');if(!Number.isInteger(n)||n<1||n>doc.numPages)throw Error('Invalid page.');const {ctx,p}=await render(doc,n,c,1);try{if($('regions').value.trim())for(const r of regions())if(r.page===n)paint(ctx,c,r);previewedRegions=$('regions').value;}finally{p.cleanup()}}
+let start=null, busy=false, previewedRegions=null;
+async function exclusive(action){if(busy)return;busy=true;run.disabled=true;const inputs=[...document.querySelectorAll('input,select,textarea,#load,#preview-marks')];inputs.forEach(c=>c.disabled=true);try{await action()}catch(e){status.textContent=e.message||'Preview failed.'}finally{inputs.forEach(c=>c.disabled=false);busy=false;run.disabled=mode==='redact-pdf'&&!current}}
 
 if(mode==='redact-pdf'){
  const c=$('preview');
  $('load').addEventListener('click',()=>exclusive(async()=>{run.disabled=true;await loadRedact();status.textContent='Drag across text to mark it. Review every affected page.';}));
  $('page').addEventListener('change',()=>exclusive(preview));
- $('regions').addEventListener('input',()=>{$('confirm').checked=false});
- $('regions').addEventListener('change',()=>exclusive(preview));
+ $('regions').addEventListener('input',()=>{$('confirm').checked=false;status.textContent='Regions changed. Preview marks before confirming.'});
+ $('preview-marks').addEventListener('click',()=>exclusive(async()=>{await preview();status.textContent='Marks updated. Review every affected page.'}));
  const point=e=>{const r=c.getBoundingClientRect();return {x:Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)),y:Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100))}};
  c.addEventListener('pointerdown',e=>{if(!current||run.disabled||busy)return;start=point(e);c.setPointerCapture(e.pointerId)});
  c.addEventListener('pointerup',async e=>{if(!start||busy)return;const end=point(e),x=Math.min(start.x,end.x),y=Math.min(start.y,end.y),w=Math.abs(end.x-start.x),h=Math.abs(end.y-start.y);start=null;if(w<.2||h<.2)return;$('confirm').checked=false;$('regions').value+='\n'+[Number($('page').value),x,y,w,h].map(v=>v.toFixed(4)).join(',');await exclusive(preview)});
- $('file').addEventListener('change',()=>exclusive(async()=>{if(current)await current.destroy();current=null;c.width=c.height=1;$('regions').value='';$('confirm').checked=false;}));
+ $('file').addEventListener('change',()=>exclusive(async()=>{if(current)await current.destroy();current=null;previewedRegions=null;c.width=c.height=1;$('regions').value='';$('confirm').checked=false;}));
 }
 async function redact(){
- if(!current)throw Error('Load PDF first.');if(!$('confirm').checked)throw Error('Confirm you reviewed all marked regions.');
+ if(!current)throw Error('Load PDF first.');if(previewedRegions!==$('regions').value)throw Error('Preview the changed marks before exporting.');if(!$('confirm').checked)throw Error('Confirm you reviewed all marked regions.');
  const marks=regions(),doc=await current.promise,out=await PDFLib.PDFDocument.create();
  for(let n=1;n<=doc.numPages;n++){
   const c=document.createElement('canvas'),{p,v,ctx}=await render(doc,n,c,2);
@@ -114,7 +114,7 @@ async function redact(){
  }
  return out.save();
 }
-run.addEventListener('click',async()=>{if(busy)return;busy=true;const controls=[...document.querySelectorAll('input,select,textarea,#load')];controls.forEach(c=>c.disabled=true);run.disabled=true;status.textContent='Processing locally…';try{
+run.addEventListener('click',async()=>{if(busy)return;busy=true;const controls=[...document.querySelectorAll('input,select,textarea,#load,#preview-marks')];controls.forEach(c=>c.disabled=true);run.disabled=true;status.textContent='Processing locally…';try{
  const bytes=await (mode==='scan-to-pdf'?scan():mode==='pdf-workflow-builder'?workflow():mode==='pdf-forms-builder'?formBuilder():mode==='pdf-editor'?editPdf():redact());
  const verified=await PDFLib.PDFDocument.load(bytes);if(!verified.getPageCount())throw Error('Empty output.');download(bytes,mode+'.pdf');status.textContent='Downloaded. Review the new PDF.';
 }catch(e){status.textContent=e.message||'Processing failed.'}finally{controls.forEach(c=>c.disabled=false);busy=false;run.disabled=mode==='redact-pdf'&&!current}});
