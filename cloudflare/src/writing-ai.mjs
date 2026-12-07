@@ -1,4 +1,4 @@
-export const DAILY_NEURON_BUDGET=5000;
+export const DAILY_NEURON_BUDGET=4000;
 export const OUTPUT_TOKEN_LIMIT=1024;
 const MODEL='@cf/google/gemma-4-26b-a4b-it';
 export const tasks=Object.freeze({
@@ -14,7 +14,7 @@ const styles=new Set(['natural','academic','professional','casual','formal']);
 const languages=new Set(['Arabic','English','French','German','Spanish']);
 const response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'}});
 const error=(message,status)=>response({ok:false,error:message},status);
-export function ready(env){return env.WRITING_AI_ENABLED==='true'&&/^[a-z0-9][a-z0-9_-]{0,63}$/.test(env.WRITING_AI_GATEWAY||'')&&env.WRITING_AI_GATEWAY!=='default'&&typeof env.AI?.run==='function'&&typeof env.WRITING_BUDGET?.idFromName==='function'}
+export function ready(env){return env.WRITING_AI_ENABLED==='true'&&/^[a-z0-9][a-z0-9_-]{0,63}$/.test(env.WRITING_AI_GATEWAY||'')&&env.WRITING_AI_GATEWAY==='docmivo-writing'&&typeof env.AI?.run==='function'&&typeof env.WRITING_BUDGET?.idFromName==='function'}
 export async function boundedJson(req,limit=16384){
  if(!req.body)throw Error('Request body required.');
  const reader=req.body.getReader();let size=0;const chunks=[];
@@ -68,7 +68,7 @@ export async function writingAI(req,env){
   return response({ok:true,result:output,model:MODEL});
  }catch{return error('AI provider temporarily unavailable.',502)}
 }
-// Inference stays disabled until a named, configured gateway and account usage are verified.
+// Owner configured a published USD 0.05/day shared gateway policy; local reservations provide additional protection.
 // Only counters and day-scoped hashed client identifiers are stored, never input text.
 export class WritingBudget {
  constructor(ctx){this.storage=ctx.storage;}

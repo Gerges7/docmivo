@@ -18,7 +18,8 @@
   "vars": {
     "GEMINI_MODEL": "gemini-3.5-flash-lite",
     "CONVERTER_MAX_UPLOAD_BYTES": "26214400",
-    "WRITING_AI_ENABLED": "false"
+    "WRITING_AI_ENABLED": "true",
+    "WRITING_AI_GATEWAY": "docmivo-writing"
   },
   "kv_namespaces": [
     {
