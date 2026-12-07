@@ -52,7 +52,7 @@ jobs:
         run: google-chrome --version
       - name: Start local Cloudflare Worker
         run: |
-          (npx wrangler dev --local --ip 127.0.0.1 --port 8787 > worker-qa.log 2>&1) &
+          (npx wrangler dev --local --var WRITING_AI_ENABLED:false --ip 127.0.0.1 --port 8787 > worker-qa.log 2>&1) &
           for i in $(seq 1 60); do
             if curl -sf http://127.0.0.1:8787/api/health >/dev/null; then exit 0; fi
             sleep 2

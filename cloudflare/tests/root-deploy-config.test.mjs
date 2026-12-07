@@ -19,3 +19,12 @@ test('Root Wrangler config differs from canonical config only by file paths',()=
  root.main=inner.main;root.assets.directory=inner.assets.directory;
  assert.deepEqual(root,inner);
 });
+
+test('Writing AI deployment uses owner-configured gateway with explicit activation',()=>{
+ const cfg=read('../wrangler.jsonc');
+ assert.deepEqual(cfg.ai,{binding:'AI'});
+ assert.ok(cfg.durable_objects.bindings.some(b=>b.name==='WRITING_BUDGET'&&b.class_name==='WritingBudget'));
+ assert.ok(cfg.migrations.some(m=>m.new_sqlite_classes?.includes('WritingBudget')));
+ assert.equal(cfg.vars.WRITING_AI_ENABLED,'true');
+ assert.equal(cfg.vars.WRITING_AI_GATEWAY,'docmivo-writing');
+});

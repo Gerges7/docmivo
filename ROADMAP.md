@@ -8,6 +8,7 @@ No unverified tool should be indexed, advertised, or reactivated. Keep private i
 - [x] PDF-to-Markdown beta: selectable text with page headings; not layout/structure reconstruction.
 - [ ] Arabic/English full UI translations, existing theme switch, accessibility, PDF/DOCX text import, responsive journey tests, exact-output fixtures, noindex removal and navigation after QA.
 - [x] Guarded beta UI and API code for humanizer, grammar, paraphrase, summarize, expand, shorten, translate; pending CI. Provider remains disabled.
+- [x] Workers Paid confirmed; owner published USD 0.05/day gateway policy; prepared controlled beta activation with 4,000 estimated daily neuron reservation (pending CI, deployment and real inference verification).
 - [ ] Activate and validate Workers AI with explicit consent, allowlisted prompts/models, bounded input/output, request rate limits and a global daily usage budget; provider activation only after cost/privacy checks. Preserve facts, citations, language and names; no detector-evasion promises.
 - [x] Limited Wikipedia-only phrase verification beta, pending CI and live source QA; consent, sampled excerpts, retrieved-text verification and source links. No overall score.
 - [ ] Full plagiarism checker: real search provider and verified source comparison, sentence-level matches, links, coverage and report. No invented scores, sources or claims about proprietary academic databases. Two-text similarity is not an internet plagiarism checker.
