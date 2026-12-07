@@ -15,7 +15,8 @@ No unverified tool should be indexed, advertised, or reactivated. Keep private i
 
 ## P1: iLovePDF parity (official tool inventory reviewed 2026-12-07)
 Source: https://www.ilovepdf.com/ and https://www.ilovepdf.com/pricing
-- PDF to Word text-only DOCX beta implemented (pending CI); layout fidelity still pending.
+- PDF to Word text-only DOCX beta merged after CI; layout fidelity still pending.
+- Local beta code: PDF to Excel approximate rows, Scan to PDF image import, raster Redact PDF, ordered PDF Workflow Builder. CI and production verification pending; full fidelity and camera/perspective correction remain pending.
 - Missing full-fidelity routes: PDF to Word and PDF to Excel (faithful, editable output; OCR variants); Scan to PDF (camera or file import, perspective correction, crop/rotate, multi-page; change camera permission only on this route); Redact PDF (actual permanent removal, sanitized output and extraction verification); PDF to Markdown (beta above, improve headings, lists and tables).
 - Existing partial capability: Edit PDF integrated visual editor, including existing-text editing only when reliable; PDF Forms create and modify fields, checkboxes, radio/select; sign PDF certificate-backed signatures and optional request flow; Compare PDF visual and textual diffs; PDF workflows reusable multi-step processing.
 - Reactivate only after backend QA: Word/Excel/PowerPoint to PDF, Protect/Unlock, Repair, PDF/A, Searchable OCR, extracted images, AI Summarize/Translate. Verify PDF-to-PowerPoint quality and actual PDF translation layout fidelity separately.

@@ -79,6 +79,27 @@ await check('PDF to Word downloads editable DOCX with source text',async()=>{
   assert.match(xml,/DOCMIVO PAGE 1/);assert.match(xml,/DOCMIVO PAGE 2/);
  }finally{await p.close()}
 });
+await check('PDF to Excel produces valid XLSX with actual text',async()=>{
+ const p=await pageAt('/tools/pdf-to-excel');
+ try{await p.locator('#file').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:await makePdf([300,400])});await p.locator('#run').click();await p.waitForFunction(()=>!document.getElementById('download').disabled);
+ const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#download').click()]);assert.equal(d.suggestedFilename(),'pdf-to-excel.xlsx');const zip=await JSZip.loadAsync(fs.readFileSync(await d.path()));assert.match(await zip.file('xl/worksheets/sheet2.xml').async('string'),/DOCMIVO PAGE 2/);}finally{await p.close()}
+});
+await check('Workflow applies ordered PDF transformations',async()=>{
+ const p=await pageAt('/tools/pdf-workflow-builder');
+ try{await p.locator('#file').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:await makePdf([300,400])});await p.locator('#step1').selectOption('reverse');await p.locator('#step2').selectOption('rotate90');
+ const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#run').click()]);const doc=await PDFDocument.load(fs.readFileSync(await d.path()));assert.equal(doc.getPage(0).getWidth(),400);assert.equal(doc.getPage(0).getRotation().angle,90);}finally{await p.close()}
+});
+await check('Scan photo to A4 PDF locally',async()=>{
+ const p=await pageAt('/tools/scan-to-pdf');
+ try{const image=await p.evaluate(()=>{const c=document.createElement('canvas');c.width=80;c.height=100;c.getContext('2d').fillRect(0,0,80,100);return c.toDataURL('image/png').split(',')[1]});await p.locator('#images').setInputFiles({name:'photo.png',mimeType:'image/png',buffer:Buffer.from(image,'base64')});const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#run').click()]);const doc=await PDFDocument.load(fs.readFileSync(await d.path()));assert.equal(doc.getPageCount(),1);assert.ok(Math.abs(doc.getPage(0).getWidth()-595.28)<.01)}finally{await p.close()}
+});
+await check('Redaction rebuilds PDF with raster-only pages',async()=>{
+ const p=await pageAt('/tools/redact-pdf');
+ try{await p.locator('#file').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:await makePdf([300])});await p.locator('#load').click();await p.waitForFunction(()=>!document.getElementById('run').disabled);
+ await p.locator('#regions').fill('1,0,0,100,100');await p.locator('#confirm').check();const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#run').click()]);const bytes=fs.readFileSync(await d.path());const doc=await PDFDocument.load(bytes);assert.equal(doc.getPageCount(),1);assert.ok(!bytes.includes(Buffer.from('DOCMIVO PAGE 1')));
+ const extracted=await p.evaluate(async b=>{const pdfjs=await import('/assets/js/vendor/pdfjs.mjs');pdfjs.GlobalWorkerOptions.workerSrc='/assets/js/vendor/pdfjs-worker.mjs';const task=pdfjs.getDocument({data:new Uint8Array(b)});try{const d=await task.promise,p=await d.getPage(1),v=p.getViewport({scale:1}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;await p.render({canvas:c,canvasContext:c.getContext('2d'),viewport:v}).promise;return {text:(await p.getTextContent()).items.length,pixel:[...c.getContext('2d').getImageData(30,30,1,1).data]};}finally{await task.destroy()}},[...bytes]);assert.equal(extracted.text,0);assert.deepEqual(extracted.pixel,[0,0,0,255]);
+ }finally{await p.close()}
+});
 await check('Writing AI beta stays disabled without provider bindings',async()=>{
  const p=await pageAt('/tools/ai-humanizer');
  try{await p.waitForFunction(()=>document.getElementById('status').textContent.includes('not enabled'));assert.equal(await p.locator('#run').isDisabled(),true);}finally{await p.close()}
