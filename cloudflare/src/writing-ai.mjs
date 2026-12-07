@@ -1,4 +1,4 @@
-const MODEL='@cf/meta/llama-3.1-8b-instruct-fp8';
+const MODEL='@cf/google/gemma-4-26b-a4b-it';
 export const tasks=Object.freeze({
  humanize:'Rewrite the supplied text to sound clear, natural and idiomatic. Preserve meaning, facts, citations, numbers and names. Do not attempt to evade authorship detectors.',
  grammar:'Correct grammar, spelling and punctuation while preserving meaning and voice.',
@@ -50,8 +50,11 @@ export async function writingAI(req,env){
  if(reserved.status===429)return error('Daily usage limit reached.',429);
  if(reserved.status!==200)return error('Usage budget unavailable.',503);
  try{
-  const result=await env.AI.run(MODEL,{messages:messagesFor(input),max_tokens:1024,temperature:0.2});
-  const output=typeof result?.response==='string'?result.response.trim():'';
+  const result=await env.AI.run(MODEL,{messages:messagesFor(input),max_completion_tokens:1024,temperature:0.2,store:false});
+  const choice=result?.choices?.[0];
+  if(choice?.finish_reason && choice.finish_reason!=='stop')return error('Incomplete AI result. Try a shorter input.',502);
+  const content=choice?.message?.content;
+  const output=typeof content==='string'?content.trim():'';
   if(!output||output.length>20000)return error('No valid result returned.',502);
   return response({ok:true,result:output,model:MODEL});
  }catch{return error('AI provider temporarily unavailable.',502)}
