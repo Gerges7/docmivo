@@ -17,12 +17,32 @@
   },
   "vars": {
     "GEMINI_MODEL": "gemini-3.5-flash-lite",
-    "CONVERTER_MAX_UPLOAD_BYTES": "26214400"
+    "CONVERTER_MAX_UPLOAD_BYTES": "26214400",
+    "WRITING_AI_ENABLED": "false"
   },
   "kv_namespaces": [
     {
       "binding": "ADS_CONFIG_KV",
       "id": "f280581fb8e64da8b31dbd8b7d72d31f"
+    }
+  ],
+  "ai": {
+    "binding": "AI"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "WRITING_BUDGET",
+        "class_name": "WritingBudget"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "writing-budget-v1",
+      "new_sqlite_classes": [
+        "WritingBudget"
+      ]
     }
   ]
 }
