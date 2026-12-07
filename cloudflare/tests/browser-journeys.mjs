@@ -60,6 +60,12 @@ async function toolDownload(route,files,field,value){
   return {data,name:download.suggestedFilename()};
  }finally{await p.close();}
 }
+await check('Local word counter Arabic localization preserves results when switching language',async()=>{
+ const p=await pageAt('/tools/word-counter',390);
+ try{await p.locator('#writing-language').selectOption('ar');await p.locator('#source').fill('السَّلَامُ عَلَيْكُمْ');await p.locator('#run').click();await p.waitForFunction(()=>document.getElementById('result').textContent.includes('الكلمات: 2'));
+ assert.equal(await p.locator('html').getAttribute('dir'),'rtl');await p.locator('#writing-language').selectOption('en');assert.match(await p.locator('#result').textContent(),/Words: 2/);
+ }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
+});
 await check('Writing suite beta local text and PDF outputs',async()=>{
  const p=await pageAt('/tools/word-counter',390);
  try{await p.locator('#source').fill('Hello world. مرحبا بالعالم!');await p.locator('#run').click();await p.waitForFunction(()=>document.getElementById('result').textContent.includes('Words: 4'));}finally{await p.close()}
