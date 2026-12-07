@@ -10,7 +10,7 @@ async function inputPdf(){
 }
 function canvasBlob(canvas,type='image/png',quality=.9){return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Image encoding failed.')),type,quality))}
 async function scan(){
- const files=[...$('images').files];if(!files.length||files.length>20||files.some(f=>f.size>12*MB)||files.reduce((s,f)=>s+f.size,0)>60*MB)throw Error('Choose up to 20 images (12 MB each, 60 MB total).');
+ const files=[...$('images').files,...$('camera').files];if(!files.length||files.length>20||files.some(f=>f.size>12*MB)||files.reduce((s,f)=>s+f.size,0)>60*MB)throw Error('Choose up to 20 images (12 MB each, 60 MB total).');
  const doc=await PDFLib.PDFDocument.create();
  for(const file of files){
   if(!/^image\/(jpeg|png|webp)$/.test(file.type))throw Error('Use JPEG, PNG or WebP images.');
@@ -40,7 +40,7 @@ async function workflow(){
 async function loadRedact(){
  const bytes=await inputPdf();if(current)await current.destroy();current=null;
  const lib=await import('./vendor/pdfjs.mjs');lib.GlobalWorkerOptions.workerSrc='/assets/js/vendor/pdfjs-worker.mjs';
- const loading=lib.getDocument({data:bytes,isEvalSupported:false});try{const doc=await loading.promise;if(doc.numPages>30){await loading.destroy();throw Error('Maximum 30 pages for raster redaction.')}current=loading;$('page').max=doc.numPages;$('page').value='1';$('regions').value='';await preview();}catch(e){await loading.destroy();throw e}
+ const loading=lib.getDocument({data:bytes,isEvalSupported:false});try{const doc=await loading.promise;if(doc.numPages>30){await loading.destroy();throw Error('Maximum 30 pages for raster redaction.')}current=loading;$('page').max=doc.numPages;$('page').value='1';$('regions').value='';await preview();}catch(e){current=null;await loading.destroy();throw e}
 }
 function regions(){
  const lines=$('regions').value.trim().split(/\n+/).filter(Boolean);if(!lines.length||lines.length>100)throw Error('Add 1–100 redaction regions.');
@@ -51,15 +51,17 @@ async function render(doc,n,c,scale){
  const p=await doc.getPage(n),v=p.getViewport({scale});if(v.width*v.height>12000000)throw Error('Page too large to render.');c.width=Math.ceil(v.width);c.height=Math.ceil(v.height);const ctx=c.getContext('2d',{alpha:false});await p.render({canvasContext:ctx,canvas:c,viewport:v,background:'white'}).promise;return {p,v,ctx}
 }
 async function preview(){if(!current)throw Error('Load a PDF first.');const doc=await current.promise,n=Number($('page').value),c=$('preview');if(!Number.isInteger(n)||n<1||n>doc.numPages)throw Error('Invalid page.');const {ctx,p}=await render(doc,n,c,1);try{if($('regions').value.trim())for(const r of regions())if(r.page===n)paint(ctx,c,r)}finally{p.cleanup()}}
-let start=null;
+let start=null, busy=false;
+async function exclusive(action){if(busy)return;busy=true;try{await action()}catch(e){status.textContent=e.message||'Preview failed.'}finally{busy=false;run.disabled=mode==='redact-pdf'&&!current}}
+
 if(mode==='redact-pdf'){
  const c=$('preview');
- $('load').addEventListener('click',async()=>{try{run.disabled=true;await loadRedact();status.textContent='Drag across text to mark it. Review every affected page.';}catch(e){status.textContent=e.message}finally{run.disabled=!current}});
- $('page').addEventListener('change',async()=>{try{await preview()}catch(e){status.textContent=e.message}});
- $('regions').addEventListener('change',async()=>{try{await preview()}catch(e){status.textContent=e.message}});
+ $('load').addEventListener('click',()=>exclusive(async()=>{run.disabled=true;await loadRedact();status.textContent='Drag across text to mark it. Review every affected page.';}));
+ $('page').addEventListener('change',()=>exclusive(preview));
+ $('regions').addEventListener('change',()=>exclusive(preview));
  const point=e=>{const r=c.getBoundingClientRect();return {x:Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)),y:Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100))}};
- c.addEventListener('pointerdown',e=>{if(!current||run.disabled)return;start=point(e);c.setPointerCapture(e.pointerId)});
- c.addEventListener('pointerup',async e=>{if(!start)return;const end=point(e),x=Math.min(start.x,end.x),y=Math.min(start.y,end.y),w=Math.abs(end.x-start.x),h=Math.abs(end.y-start.y);start=null;if(w<.2||h<.2)return;$('regions').value+='\n'+[Number($('page').value),x,y,w,h].map(v=>v.toFixed(4)).join(',');try{await preview()}catch(e){status.textContent=e.message}});
+ c.addEventListener('pointerdown',e=>{if(!current||run.disabled||busy)return;start=point(e);c.setPointerCapture(e.pointerId)});
+ c.addEventListener('pointerup',async e=>{if(!start||busy)return;const end=point(e),x=Math.min(start.x,end.x),y=Math.min(start.y,end.y),w=Math.abs(end.x-start.x),h=Math.abs(end.y-start.y);start=null;if(w<.2||h<.2)return;$('regions').value+='\n'+[Number($('page').value),x,y,w,h].map(v=>v.toFixed(4)).join(',');await exclusive(preview)});
  $('file').addEventListener('change',async()=>{run.disabled=true;if(current)await current.destroy();current=null;c.width=c.height=1;});
 }
 async function redact(){
@@ -75,7 +77,7 @@ async function redact(){
  }
  return out.save();
 }
-run.addEventListener('click',async()=>{run.disabled=true;status.textContent='Processing locally…';try{
+run.addEventListener('click',async()=>{if(busy)return;busy=true;const controls=[...document.querySelectorAll('input,select,textarea,#load')];controls.forEach(c=>c.disabled=true);run.disabled=true;status.textContent='Processing locally…';try{
  const bytes=await (mode==='scan-to-pdf'?scan():mode==='pdf-workflow-builder'?workflow():redact());
  const verified=await PDFLib.PDFDocument.load(bytes);if(!verified.getPageCount())throw Error('Empty output.');download(bytes,mode+'.pdf');status.textContent='Downloaded. Review the new PDF.';
-}catch(e){status.textContent=e.message||'Processing failed.'}finally{run.disabled=mode==='redact-pdf'&&!current}});
+}catch(e){status.textContent=e.message||'Processing failed.'}finally{controls.forEach(c=>c.disabled=false);busy=false;run.disabled=mode==='redact-pdf'&&!current}});
