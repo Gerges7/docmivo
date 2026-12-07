@@ -1,6 +1,7 @@
 import {MODEL,REVISION,validateText,detectorSignal} from './detector-core.mjs';
-let classifier;
+let classifier,busy=false;
 self.onmessage=async ({data})=>{
+ if(busy)return;busy=true;
  try{
   const text=validateText(data.text);
   if(!classifier){
@@ -14,5 +15,5 @@ self.onmessage=async ({data})=>{
   self.postMessage({type:'progress',message:'Running experimental model on your device…'});
   const output=await classifier(text,{top_k:2,truncation:false});
   self.postMessage({type:'result',data:detectorSignal(output)});
- }catch(e){self.postMessage({type:'error',message:e.message||'Model unavailable.'})}
+ }catch(e){const message=['Text exceeds the model token limit; shorten it.','Unexpected classifier output.','Unexpected classifier labels or scores.'].includes(e.message)?e.message:'Model unavailable. No score generated.';self.postMessage({type:'error',message})}finally{busy=false}
 };
