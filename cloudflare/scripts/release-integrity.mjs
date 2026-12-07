@@ -3,7 +3,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 const sha=value=>createHash('sha256').update(value).digest('hex');
-export const trackedAssets=['assets/js/isolated-pdf-merge.js','assets/js/isolated-pdf-pages.js','assets/js/vendor/pdf-lib.min.js','assets/js/vendor/jszip.min.js','assets/js/monetization.js','assets/js/consent-manager.js','assets/js/v17-image.js','assets/js/v17-qr.js','assets/js/isolated-extract-text.mjs','assets/js/vendor/pdfjs.mjs','assets/js/vendor/pdfjs-worker.mjs','assets/js/isolated-images-to-pdf.js'];
+export const trackedAssets=['assets/css/writing-suite.css','assets/js/writing-suite.mjs','assets/js/writing-core.mjs','assets/js/writing-ai.mjs','assets/js/pdf-office-core.mjs','assets/js/local-pdf-suite.mjs','assets/js/plagiarism-core.mjs','assets/js/plagiarism-ui.mjs','assets/js/pdf-visual-core.mjs','assets/js/pdf-visual-compare.mjs','assets/js/detector-core.mjs','assets/js/detector-ui.mjs','assets/js/detector-worker.mjs','assets/js/isolated-pdf-merge.js','assets/js/isolated-pdf-pages.js','assets/js/vendor/pdf-lib.min.js','assets/js/vendor/jszip.min.js','assets/js/monetization.js','assets/js/consent-manager.js','assets/js/v17-image.js','assets/js/v17-qr.js','assets/js/isolated-extract-text.mjs','assets/js/vendor/pdfjs.mjs','assets/js/vendor/pdfjs-worker.mjs','assets/js/isolated-images-to-pdf.js'];
 export function releaseMarker(html){
  const tags=html.match(/<meta\b[^>]*>/gi)||[];
  const found=tags.filter(t=>/\bname\s*=\s*["']docmivo-release["']/i.test(t));
@@ -25,11 +25,15 @@ export function stampRelease(dist){
    fs.writeFileSync(file,stamped.html);
   }
  }
+ for(const slug of ['writing-suite','word-counter','readability-checker','text-similarity','citation-generator','pdf-to-markdown','pdf-to-word','pdf-to-excel','scan-to-pdf','redact-pdf','pdf-workflow-builder','pdf-editor','pdf-forms-builder','pdf-visual-compare','plagiarism-checker','ai-detector','ai-humanizer','grammar-checker','paraphrasing-tool','text-summarizer','text-expander','text-shortener','ai-translator']){
+  const file=path.join(dist,'tools',slug,'index.html'),stamped=stampHtml(fs.readFileSync(file,'utf8'));
+  pages['/tools/'+slug]=stamped.hash;fs.writeFileSync(file,stamped.html);
+ }
  for(const file of trackedAssets)assets['/'+file]=sha(fs.readFileSync(path.join(dist,file)));
  const manifest={schema:1,pages,assets};
  manifest.release=sha(JSON.stringify(manifest));
  fs.writeFileSync(path.join(dist,'assets/docmivo-release.json'),JSON.stringify(manifest)+'\n');
- console.log('DocMivo generated release '+manifest.release+' ('+Object.keys(pages).length+' isolated HTML pages)');
+ console.log('DocMivo generated release '+manifest.release+' ('+Object.keys(pages).length+' tracked HTML pages)');
  return manifest;
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url))stampRelease(path.resolve('dist'));

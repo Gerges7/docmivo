@@ -46,6 +46,14 @@ await check('Production health reports Cloudflare Worker',async()=>{
  assert.match(headers.get('content-type')||'',/application\/json/i);
  console.log('INFO: converter='+h.converter+'; AI='+h.ai);
 });
+await check('Writing AI beta endpoint and pages are configured, noindex and ad-free',async()=>{
+ const {body,headers}=await fetchText('/api/writing-ai');const h=JSON.parse(body);
+ assert.equal(h.ok,true);assert.equal(h.configured,true);assert.equal(h.dailyNeuronBudget,4000);assert.equal(h.tasks.length,7);
+ assert.match(headers.get('cache-control')||'',/no-store/i);
+ for(const slug of ['writing-suite','ai-humanizer','grammar-checker','paraphrasing-tool','text-summarizer','text-expander','text-shortener','ai-translator','plagiarism-checker','ai-detector','pdf-to-word','pdf-to-excel','pdf-to-markdown','scan-to-pdf','redact-pdf','pdf-editor','pdf-forms-builder','pdf-visual-compare','pdf-workflow-builder']){
+  const {body:page}=await fetchText('/tools/'+slug);assert.match(page,/noindex,follow/i);assert.doesNotMatch(page,/monetization\.js|adsbygoogle\.js|highperformanceformat\.com/i);
+ }
+});
 await check('Ad networks stay disabled until approval and explicit consent',async()=>{
  const ads=(await fetchText('/ads.txt')).body;
  assert.match(ads,/^google\.com,\s*pub-\d{10,24},\s*DIRECT,\s*f08c47fec0942fa0\s*$/im,'Existing Google seller record must remain valid');
