@@ -125,9 +125,30 @@ await check('Visual comparison finds real rendered pixel differences',async()=>{
  const p=await pageAt('/tools/pdf-visual-compare');try{const a=await makePdf([300]);const doc=await PDFDocument.load(a);doc.getPage(0).drawRectangle({x:10,y:20,width:100,height:100});const b=Buffer.from(await doc.save());await p.locator('#first').setInputFiles({name:'a.pdf',mimeType:'application/pdf',buffer:a});await p.locator('#second').setInputFiles({name:'b.pdf',mimeType:'application/pdf',buffer:b});await p.locator('#run').click();await p.waitForFunction(()=>!document.getElementById('download').disabled);assert.ok(JSON.parse(await p.locator('#result').textContent()).changedPixels>0);const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#download').click()]);assert.equal(d.suggestedFilename(),'pdf-visual-difference.png');
  }finally{await p.close()}
 });
-await check('Writing AI beta stays disabled without provider bindings',async()=>{
- const p=await pageAt('/tools/ai-humanizer');
- try{await p.waitForFunction(()=>document.getElementById('status').textContent.includes('not enabled'));assert.equal(await p.locator('#run').isDisabled(),true);}finally{await p.close()}
+await check('Writing AI availability matches deployment environment without live inference',async()=>{
+ const p=await pageAt('/tools/ai-humanizer'),expected=new URL(BASE).hostname==='getdocmivo.com';
+ try{
+  const response=await p.request.get(BASE+'/api/writing-ai');assert.equal(response.status(),200);const health=await response.json();assert.equal(health.configured,expected);
+  await p.waitForFunction(expected=>document.getElementById('status').textContent.includes(expected?'AI service available.':'not enabled'),expected);
+  assert.equal(await p.locator('#run').isDisabled(),!expected);
+ }finally{await p.close()}
+});
+await check('All seven writing AI workflows enforce consent and display provider results (mocked)',async()=>{
+ const cases=[['ai-humanizer','humanize'],['grammar-checker','grammar'],['paraphrasing-tool','paraphrase'],['text-summarizer','summarize'],['text-expander','expand'],['text-shortener','shorten'],['ai-translator','translate']];
+ for(const [slug,task] of cases){
+  const p=await context.newPage();let posts=0,body=null;
+  try{
+   await p.route('**/api/writing-ai',async r=>{if(r.request().method()==='POST'){posts++;body=r.request().postDataJSON();await r.fulfill({json:{ok:true,result:'Synthetic edited output.'}})}else await r.fulfill({json:{ok:true,configured:true}})});
+   await p.goto(BASE+'/tools/'+slug,{waitUntil:'domcontentloaded'});
+   await p.locator('#source').fill('Synthetic input for a browser test.');
+   await p.waitForFunction(()=>!document.getElementById('run').disabled);
+   await p.locator('#run').click();assert.equal(posts,0);assert.match(await p.locator('#status').textContent(),/Confirm consent/);
+   await p.locator('#consent').check();if(task==='translate')await p.locator('#language').selectOption('Arabic');
+   await p.locator('#run').click();await p.waitForFunction(()=>document.getElementById('result').textContent==='Synthetic edited output.');
+   assert.equal(posts,1);assert.equal(body.task,task);assert.equal(body.consent,true);if(task==='translate')assert.equal(body.language,'Arabic');
+   assert.equal(await p.locator('#copy').isDisabled(),false);
+  }finally{await p.close()}
+ }
 });
 await check('Adsterra admin quick setup prepares approved units without automatically saving or enabling global ads',async()=>{
  const {defaultConfig,getActivePlacements}=await import('../src/monetization.mjs');
