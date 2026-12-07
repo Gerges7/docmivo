@@ -1,4 +1,4 @@
-import {makeDocx} from './pdf-office-core.mjs';
+import {makeDocx,makeXlsx,tableRows} from './pdf-office-core.mjs';
 import {stats,similarity,citation,markdownPage} from './writing-core.mjs';
 const $=id=>document.getElementById(id);
 const mode=document.body.dataset.writingMode;
@@ -6,7 +6,7 @@ const result=$('result'),status=$('status'),run=$('run');
 const value=id=>$(id)?.value||'';
 function setOutput(s){result.textContent=s;$('copy').disabled=!s;$('download').disabled=!s}
 let officeBytes=null;
-async function extractPdfPages(){
+async function extractPdfPages(asTable=false){
  const file=$('file').files[0];
  if(!file||file.size>15*1024*1024)throw Error('Choose a PDF up to 15 MB.');
  const pdfjs=await import('./vendor/pdfjs.mjs');
@@ -21,7 +21,7 @@ async function extractPdfPages(){
    const page=await doc.getPage(n), content=await page.getTextContent();
    const text=content.items.map(i=>typeof i.str==='string'?i.str+(i.hasEOL?'\n':' '):'').join('');
    if(text.trim())hasText=true;
-   pages.push(text);page.cleanup();
+   pages.push(asTable?tableRows(content.items):text);page.cleanup();
   }
   if(!hasText)throw Error('No selectable text found. Run OCR first.');
   return pages;
@@ -49,9 +49,15 @@ run?.addEventListener('click',async()=>{
    if(!globalThis.JSZip)throw Error('Word export engine unavailable. Reload the page.');
    officeBytes=await makeDocx(pages,globalThis.JSZip);output=pages.join('\n\n');
   }
+  else if(mode==='pdf-to-excel'){
+   status.textContent='Extracting approximate rows and columns locally…';
+   const pages=await extractPdfPages(true);
+   if(!globalThis.JSZip)throw Error('Excel export engine unavailable.');
+   officeBytes=await makeXlsx(pages,globalThis.JSZip);output=pages.map((rows,i)=>'Page '+(i+1)+'\n'+rows.map(row=>row.join(' | ')).join('\n')).join('\n\n');
+  }
   else throw Error('Unknown tool.');
   setOutput(output);status.textContent='Done. Review the output before use.';
  }catch(e){status.textContent=e.message||'Processing failed.'}finally{run.disabled=false}
 });
 $('copy')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(result.textContent);status.textContent='Copied.'}catch{status.textContent='Copy unavailable. Select the result manually.'}});
-$('download')?.addEventListener('click',()=>{const markdown=mode==='pdf-to-markdown',word=mode==='pdf-to-word';if(word&&!officeBytes)return;const url=URL.createObjectURL(new Blob([word?officeBytes:result.textContent],{type:word?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':markdown?'text/markdown;charset=utf-8':'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=mode+(word?'.docx':markdown?'.md':'.txt');a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+$('download')?.addEventListener('click',()=>{const markdown=mode==='pdf-to-markdown',word=mode==='pdf-to-word',excel=mode==='pdf-to-excel';if((word||excel)&&!officeBytes)return;const url=URL.createObjectURL(new Blob([(word||excel)?officeBytes:result.textContent],{type:word?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':excel?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':markdown?'text/markdown;charset=utf-8':'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=mode+(word?'.docx':excel?'.xlsx':markdown?'.md':'.txt');a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});

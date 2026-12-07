@@ -9,14 +9,19 @@ No unverified tool should be indexed, advertised, or reactivated. Keep private i
 - [ ] Arabic/English full UI translations, existing theme switch, accessibility, PDF/DOCX text import, responsive journey tests, exact-output fixtures, noindex removal and navigation after QA.
 - [x] Guarded beta UI and API code for humanizer, grammar, paraphrase, summarize, expand, shorten, translate; pending CI. Provider remains disabled.
 - [ ] Activate and validate Workers AI with explicit consent, allowlisted prompts/models, bounded input/output, request rate limits and a global daily usage budget; provider activation only after cost/privacy checks. Preserve facts, citations, language and names; no detector-evasion promises.
-- [ ] Plagiarism checker: real search provider and verified source comparison, sentence-level matches, links, coverage and report. No invented scores, sources or claims about proprietary academic databases. Two-text similarity is not an internet plagiarism checker.
+- [x] Limited Wikipedia-only phrase verification beta, pending CI and live source QA; consent, sampled excerpts, retrieved-text verification and source links. No overall score.
+- [ ] Full plagiarism checker: real search provider and verified source comparison, sentence-level matches, links, coverage and report. No invented scores, sources or claims about proprietary academic databases. Two-text similarity is not an internet plagiarism checker.
+- [x] English TMR RoBERTa ONNX research preview code, pinned weights, noindex, not linked from public suite; no real inference or accuracy claim until QA. Arabic remains unsupported.
 - [ ] AI detector: independently validated model, calibrated language/length-specific held-out benchmark, abstention and false-positive reporting. Do not infer AI authorship with a generic chatbot or stylistic heuristics.
 - [ ] Test no-account experience, privacy, and ad-free processing pages. Publish only working tools.
 
 ## P1: iLovePDF parity (official tool inventory reviewed 2026-12-07)
 Source: https://www.ilovepdf.com/ and https://www.ilovepdf.com/pricing
-- PDF to Word text-only DOCX beta implemented (pending CI); layout fidelity still pending.
+- PDF to Word text-only DOCX beta merged after CI; layout fidelity still pending.
+- Local beta code: PDF to Excel approximate rows, Scan to PDF image import, raster Redact PDF, ordered PDF Workflow Builder. CI and production verification pending; full fidelity and camera/perspective correction remain pending.
 - Missing full-fidelity routes: PDF to Word and PDF to Excel (faithful, editable output; OCR variants); Scan to PDF (camera or file import, perspective correction, crop/rotate, multi-page; change camera permission only on this route); Redact PDF (actual permanent removal, sanitized output and extraction verification); PDF to Markdown (beta above, improve headings, lists and tables).
+- Local PDF Forms Builder beta adds editable AcroForm text fields and checkboxes; visual placement and additional field types remain pending.
+- Local visual comparison beta (one corresponding page, equal dimensions, downloadable pixel difference) and unified annotation editor (text, outline rectangles, image overlay) coded; pending CI and advanced editing fidelity.
 - Existing partial capability: Edit PDF integrated visual editor, including existing-text editing only when reliable; PDF Forms create and modify fields, checkboxes, radio/select; sign PDF certificate-backed signatures and optional request flow; Compare PDF visual and textual diffs; PDF workflows reusable multi-step processing.
 - Reactivate only after backend QA: Word/Excel/PowerPoint to PDF, Protect/Unlock, Repair, PDF/A, Searchable OCR, extracted images, AI Summarize/Translate. Verify PDF-to-PowerPoint quality and actual PDF translation layout fidelity separately.
 - Verify all already-present competitor routes: merge, split, compression, image conversion, HTML-to-PDF, rotate, page numbers, watermark, remove/extract/reorder pages, crop, OCR, compare, sign.
