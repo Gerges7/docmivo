@@ -8,7 +8,8 @@ No unverified tool should be indexed, advertised, or reactivated. Keep private i
 - [x] PDF-to-Markdown beta: selectable text with page headings; not layout/structure reconstruction.
 - [x] Added homepage beta preview, shared theme preferences for new pages, Arabic/English controls and statuses for seven AI writing tools (merged, local CI passed). Remaining local tools' Arabic translations and full UI localization still pending.
 - [x] Added bounded local PDF/TXT import for AI writing and source checks, updated privacy disclosures and readiness diagnostics (merged, CI passed).
-- [x] DOCX main-body text import beta implemented with bounded ZIP decompression and browser regression tests (pending CI).
+- [x] DOCX main-body text import beta implemented with bounded ZIP decompression and browser regression tests (merged; CI passed).
+- [x] Arabic/English controls and dynamic results for seven local writing/conversion utilities; corrected combining-mark word segmentation and diacritic-insensitive similarity (pending CI). Other PDF beta tools and source checker localization still pending.
 - [ ] Arabic/English full UI translations, existing theme switch, accessibility, PDF/DOCX text import, responsive journey tests, exact-output fixtures, noindex removal and navigation after QA.
 - [x] Guarded beta UI and API code for humanizer, grammar, paraphrase, summarize, expand, shorten, translate; merged after CI; provider configuration enabled.
 - [x] Workers Paid confirmed; owner published USD 0.05/day gateway policy; prepared controlled beta activation with 4,000 estimated daily neuron reservation (CI passed and configuration merged; owner confirmed production configuration and one real Humanizer response; broader inference verification pending).
