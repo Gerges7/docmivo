@@ -24,6 +24,23 @@ async function scan(){
  }
  return doc.save();
 }
+async function editPdf(){
+ const doc=await PDFLib.PDFDocument.load(await inputPdf());if(doc.getPageCount()>100)throw Error('Maximum 100 pages.');
+ const rows=$('edits').value.trim().split(/\n+/).filter(Boolean);if(!rows.length||rows.length>40)throw Error('Add 1–40 edit instructions.');
+ const font=await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+ for(const row of rows){
+  const [type,nn,xx,yy,ww,hh,...rest]=row.split(',').map(v=>v.trim());const n=Number(nn),x=Number(xx),top=Number(yy),w=Number(ww),h=Number(hh);
+  if(!['text','box','image'].includes(type)||!Number.isInteger(n)||n<1||n>doc.getPageCount()||[x,top,w,h].some(v=>!Number.isFinite(v))||x<0||top<0||w<1||h<1)throw Error('Invalid edit instruction.');
+  const p=doc.getPage(n-1),size=p.getSize();if(p.getRotation().angle%360!==0||x+w>size.width||top+h>size.height)throw Error('Edit must fit an unrotated page.');
+  if(type==='text'){const text=rest.join(',');if(!text||text.length>250)throw Error('Enter 1–250 characters.');const fsize=Math.min(h,36);if(font.widthOfTextAtSize(text,fsize)>w)throw Error('Text does not fit. Increase width or reduce height.');p.drawText(text,{x,y:size.height-top-fsize,size:fsize,font,color:PDFLib.rgb(0,0,0)});}
+  else if(type==='box'){p.drawRectangle({x,y:size.height-top-h,width:w,height:h,borderColor:PDFLib.rgb(.1,.2,.8),borderWidth:1.5});}
+  else{
+   const image=$('overlayImage').files[0];if(!image||image.size>8*MB||!['image/png','image/jpeg'].includes(image.type))throw Error('Select a PNG or JPEG overlay up to 8 MB.');
+   const bytes=await image.arrayBuffer(),embedded=await (image.type==='image/png'?doc.embedPng(bytes):doc.embedJpg(bytes));const scale=Math.min(w/embedded.width,h/embedded.height);p.drawImage(embedded,{x,y:size.height-top-embedded.height*scale,width:embedded.width*scale,height:embedded.height*scale});
+  }
+ }
+ return doc.save();
+}
 async function formBuilder(){
  const doc=await PDFLib.PDFDocument.load(await inputPdf()),form=doc.getForm();
  if(doc.getPageCount()>100)throw Error('Maximum 100 pages.');
@@ -98,6 +115,6 @@ async function redact(){
  return out.save();
 }
 run.addEventListener('click',async()=>{if(busy)return;busy=true;const controls=[...document.querySelectorAll('input,select,textarea,#load')];controls.forEach(c=>c.disabled=true);run.disabled=true;status.textContent='Processing locally…';try{
- const bytes=await (mode==='scan-to-pdf'?scan():mode==='pdf-workflow-builder'?workflow():mode==='pdf-forms-builder'?formBuilder():redact());
+ const bytes=await (mode==='scan-to-pdf'?scan():mode==='pdf-workflow-builder'?workflow():mode==='pdf-forms-builder'?formBuilder():mode==='pdf-editor'?editPdf():redact());
  const verified=await PDFLib.PDFDocument.load(bytes);if(!verified.getPageCount())throw Error('Empty output.');download(bytes,mode+'.pdf');status.textContent='Downloaded. Review the new PDF.';
 }catch(e){status.textContent=e.message||'Processing failed.'}finally{controls.forEach(c=>c.disabled=false);busy=false;run.disabled=mode==='redact-pdf'&&!current}});

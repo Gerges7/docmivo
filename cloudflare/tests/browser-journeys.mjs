@@ -115,6 +115,16 @@ await check('PDF Forms Builder creates actual AcroForm fields',async()=>{
  const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#run').click()]);const doc=await PDFDocument.load(fs.readFileSync(await d.path()));const form=doc.getForm();assert.deepEqual(form.getFields().map(f=>f.getName()).sort(),['agree','full_name']);form.getTextField('full_name').setText('Test name');form.getCheckBox('agree').check();const reopened=await PDFDocument.load(await doc.save());assert.equal(reopened.getForm().getTextField('full_name').getText(),'Test name');assert.equal(reopened.getForm().getCheckBox('agree').isChecked(),true);
  }finally{await p.close()}
 });
+await check('PDF editor adds actual extractable text to the PDF',async()=>{
+ const p=await pageAt('/tools/pdf-editor');try{await p.locator('#file').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:await makePdf([300])});await p.locator('#edits').fill('text,1,30,80,200,14,REVIEW NOTE\nbox,1,30,120,200,40');
+ const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#run').click()]);const bytes=fs.readFileSync(await d.path());
+ const extracted=await p.evaluate(async b=>{const pdfjs=await import('/assets/js/vendor/pdfjs.mjs');pdfjs.GlobalWorkerOptions.workerSrc='/assets/js/vendor/pdfjs-worker.mjs';const t=pdfjs.getDocument({data:new Uint8Array(b)});try{const d=await t.promise,p=await d.getPage(1);return (await p.getTextContent()).items.map(i=>i.str).join(' ')}finally{await t.destroy()}},[...bytes]);assert.match(extracted,/REVIEW NOTE/);assert.match(extracted,/DOCMIVO PAGE 1/);
+ }finally{await p.close()}
+});
+await check('Visual comparison finds real rendered pixel differences',async()=>{
+ const p=await pageAt('/tools/pdf-visual-compare');try{const a=await makePdf([300]);const doc=await PDFDocument.load(a);doc.getPage(0).drawRectangle({x:10,y:20,width:100,height:100});const b=Buffer.from(await doc.save());await p.locator('#first').setInputFiles({name:'a.pdf',mimeType:'application/pdf',buffer:a});await p.locator('#second').setInputFiles({name:'b.pdf',mimeType:'application/pdf',buffer:b});await p.locator('#run').click();await p.waitForFunction(()=>!document.getElementById('download').disabled);assert.ok(JSON.parse(await p.locator('#result').textContent()).changedPixels>0);const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#download').click()]);assert.equal(d.suggestedFilename(),'pdf-visual-difference.png');
+ }finally{await p.close()}
+});
 await check('Writing AI beta stays disabled without provider bindings',async()=>{
  const p=await pageAt('/tools/ai-humanizer');
  try{await p.waitForFunction(()=>document.getElementById('status').textContent.includes('not enabled'));assert.equal(await p.locator('#run').isDisabled(),true);}finally{await p.close()}
