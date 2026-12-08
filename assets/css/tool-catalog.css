@@ -7,3 +7,6 @@ html[data-theme=dark] .dm-catalog :is(.dm-catalog-heading p,#dmNoResults){color:
 html[data-theme=dark] .dm-catalog .dm-catalog-suite{color:var(--dm-dark-link)!important}
 html[data-theme=dark] .dm-catalog .dm-group-more{background:var(--surface2)!important;color:var(--text)!important;border-color:var(--dm-dark-border)!important}
 html[data-theme=dark] .dm-catalog .dm-group-more:hover{background:#30415f!important;color:#f4f7ff!important}
+
+/* Localized catalog cards follow the selected direction, including legacy PDF cards. */
+.dm-catalog[dir=ltr] .dm-catalog-card:not([data-search]){direction:ltr;text-align:start}
