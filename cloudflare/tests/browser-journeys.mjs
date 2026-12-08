@@ -937,6 +937,34 @@ await check('Invalid file in a metadata batch prevents partial download',async()
   assert.equal(downloads,0);
  }finally{await p.close();}
 });
+await check('Featured homepage tools and dark theme contrast across core surfaces',async()=>{
+ const p=await pageAt('/');
+ try{
+  await p.evaluate(()=>{localStorage.setItem('docmivo.theme','dark');localStorage.setItem('docmivo.language','ar')});
+  await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.documentElement.dataset.theme==='dark'&&document.querySelector('#dmResults')?.textContent.includes('عرض'));
+  const expected={organize:['compress-pdf','extract-pages','merge-pdf'],convert:['extract-text','ocr-pdf','images-to-pdf'],edit:['add-text-pdf','add-image-pdf','sign-pdf'],security:['remove-metadata','compare-pdf','pdf-info'],images:['image-resize','image-compress','qr-code'],writing:['word-counter','text-similarity','citation-generator'],ai:['ai-humanizer','grammar-checker','paraphrasing-tool']};
+  for(const [group,slugs] of Object.entries(expected))assert.deepEqual(await p.locator('[data-catalog-group="'+group+'"] [data-tool]:visible').evaluateAll(els=>els.map(el=>el.dataset.tool)),slugs,group);
+  const contrast=async selectors=>p.evaluate(selectors=>{
+   const rgb=s=>{const m=s.match(/^rgba?\(([^)]+)\)$/);return m?m[1].split(',').map(Number):null};
+   const luminance=([r,g,b])=>[r,g,b].map(v=>v/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
+   return selectors.map(selector=>{
+    const el=document.querySelector(selector);if(!el)return {selector,error:'missing'};
+    const fg=rgb(getComputedStyle(el).color);let bg;
+    for(let a=el;a;a=a.parentElement){const c=rgb(getComputedStyle(a).backgroundColor);if(c&&(c.length===3||c[3]===1)){bg=c;break}}
+    if(!fg||!bg)return {selector,error:'unknown color'};
+    const a=luminance(fg),b=luminance(bg);return {selector,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),fg,bg};
+   });
+  },selectors);
+  const assertContrast=async selectors=>{for(const x of await contrast(selectors))assert.ok(!x.error&&x.ratio>=4.5,JSON.stringify(x))};
+  await assertContrast(['.hero h1 span','.hero .btn-primary','.mini-file span','.dm-quick-title strong','.feature p','#toolSearch','.chip.active','.chip:not(.active)','.dm-catalog-card h3','.dm-catalog-card p','.dm-catalog-card .badge','.dm-catalog-heading p','.dm-group-count','.dm-group-more','.dm-catalog-suite','#dmResults']);
+  const colors=await p.evaluate(()=>['.chip.active','.chip:not(.active)'].map(s=>{const c=getComputedStyle(document.querySelector(s));return [c.backgroundColor,c.borderColor]}));assert.notDeepEqual(colors[0],colors[1]);
+  await p.screenshot({path:path.join(OUT,'home-dark-contrast.png'),fullPage:true});
+  await p.goto(BASE+'/privacy',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
+  await assertContrast(['.prose h1','.prose p','.prose a:not(.btn)']);
+  await p.goto(BASE+'/tools/ai-humanizer',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
+  await assertContrast(['.writing-wrap h1','#source','#writing-theme','.writing-wrap label']);
+ }finally{await p.evaluate(()=>{localStorage.removeItem('docmivo.theme');localStorage.removeItem('docmivo.language')});await p.close()}
+});
 await check('Theme preferences persist and EN FR ES navigation stays usable',async()=>{
  const p=await pageAt('/');
  try{

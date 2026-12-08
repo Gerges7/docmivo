@@ -36,9 +36,10 @@ Source: https://www.ilovepdf.com/ and https://www.ilovepdf.com/pricing
 - Keep current differentiated features: Bates numbers, booklet, n-up, margins, metadata, blank-page removal, QR and image utilities.
 
 ## P2: production rollout
+- [x] Prioritized the three initial tools per group using consented GA4 page views (2026-11-10 to 2026-12-07), Search Console demand (2026-11-08 to 2026-12-05), and editorial fallback for sparse/untracked tools; no new tracking. Added dark contrast fixes and browser contrast checks targeting 4.5:1 for selected text surfaces (pending CI; not a full accessibility certification).
 - [x] Unified seven-group homepage catalog merged in PR #64 after Quality Gate 47928711653 and Browser Journeys 47928711389; production verification pending.
 - [ ] Disjoint 72-row detector evaluation excluding all original pilot IDs; same dataset, not external validation. Added harness and unit tests; execution pending.
-- [x] Unified homepage tool catalog: seven functional groups, three-card previews, per-group expansion, global Arabic/English alias search, compact responsive grid and explicit beta badges (pending CI). No paused tools or AI detector in public navigation; no changes to tool URLs, indexing or monetization.
+- [x] Unified homepage tool catalog: seven functional groups, three-card previews, per-group expansion, global Arabic/English alias search, compact responsive grid and explicit beta badges (merged; CI passed). No paused tools or AI detector in public navigation; no changes to tool URLs, indexing or monetization.
 - CI, browser journeys (desktop/mobile), Arabic/English, malformed/large/encrypted inputs, file round-trip validity, privacy and security, performance and accessibility.
 - Update internal navigation, guides, sitemap and canonical metadata after successful QA; maintain truthful availability and avoid thin/duplicate pages.
 - Preserve existing ad policy and evaluate ad placements separately after tool QA.
