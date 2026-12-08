@@ -67,7 +67,7 @@ export function catalogHome(html){
  if(entries.size<30)throw Error('Unexpected legacy catalog size');
  for(const [cat,slug,ar,en,desc,enDesc,icon,beta] of extra){
   if(entries.has(slug)||banned.has(slug)||!available.has(cat))throw Error('Invalid extra tool '+slug);
-  entries.set(slug,{cat,card:'<a class="tool-card dm-catalog-card" data-cat="'+cat+'" data-tool="'+slug+'" data-search="'+esc(en+' '+enDesc)+'" href="/tools/'+slug+'"><div class="tool-icon" aria-hidden="true">'+esc(icon)+'</div><h3 data-catalog-en="'+esc(en)+'">'+esc(ar)+'</h3><p data-catalog-en="'+esc(enDesc)+'">'+esc(desc)+'</p>'+(beta?'<div class="tool-meta"><span class="badge dm-catalog-beta" data-catalog-en="Beta">تجريبي</span></div>':'')+'</a>'});
+  entries.set(slug,{cat,slug,card:'<a class="tool-card dm-catalog-card" data-cat="'+cat+'" data-tool="'+slug+'" data-search="'+esc(en+' '+enDesc)+'" href="/tools/'+slug+'"><div class="tool-icon" aria-hidden="true">'+esc(icon)+'</div><h3 data-catalog-en="'+esc(en)+'">'+esc(ar)+'</h3><p data-catalog-en="'+esc(enDesc)+'">'+esc(desc)+'</p>'+(beta?'<div class="tool-meta"><span class="badge dm-catalog-beta" data-catalog-en="Beta">تجريبي</span></div>':'')+'</a>'});
  }
  const buttons='<button type="button" class="chip active" data-cat="all" aria-pressed="true" data-catalog-en="All tools">كل الأدوات</button>'+groups.map(([id,ar,en])=>'<button type="button" class="chip" data-cat="'+id+'" aria-pressed="false" data-catalog-en="'+esc(en)+'">'+esc(ar)+'</button>').join('');
  const blocks=groups.map(([id,ar,en,desc,enDesc,anchor])=>{
