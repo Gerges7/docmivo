@@ -5,7 +5,7 @@
   const root=document.documentElement;
   const allowed=['ar','en','fr','es'];
   const home=Boolean(document.querySelector('[data-catalog="1"]'));
-  const sourceLanguage=root.lang||'ar';
+  const sourceLanguage=root.dataset.sourceLanguage||root.lang||'ar';
   const labels={
     ar:{language:'لغة الواجهة',theme:'المظهر',auto:'تلقائي',light:'فاتح',dark:'داكن',note:'ترجمة القوائم والأزرار الأساسية فقط؛ شرح الأدوات التفصيلي متاح بالعربية حاليًا.'},
     en:{language:'Interface language',theme:'Theme',auto:'System',light:'Light',dark:'Dark',note:'Navigation and basic controls are translated. Detailed tool guides are currently in Arabic.'},
@@ -95,6 +95,7 @@
     if(notice){notice.hidden=home||language==='ar'||window.DocMivoStaticLocale?.missing===0;notice.textContent=labels[language].note;}
     setTheme(theme,false);
     document.dispatchEvent(new CustomEvent('docmivo:languagechange',{detail:{language:language}}));
+    if(!home)window.DocMivoLocaleReady?.();
   }
   function createControls(){
     const nav=document.querySelector('.nav-actions')||document.querySelector('.nav-inner');

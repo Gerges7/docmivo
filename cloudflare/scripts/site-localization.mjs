@@ -28,6 +28,10 @@ export function inventory(html,dict){
  return {strings:fragments.length,missing};
 }
 function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):e.name.endsWith('.html')?[path.join(dir,e.name)]:[])}
+export function addLocaleBoot(html,supported){
+ if(html.includes('/assets/js/locale-boot.js'))throw Error('Locale boot already installed');
+ return html.replace(/<html\b/i,'<html data-locale-supported="'+supported+'"').replace(/<head>/i,'<head><link rel="stylesheet" href="/assets/css/locale-boot.css"><script src="/assets/js/locale-boot.js"></script>');
+}
 export function installSiteLocalization(dist,root=sourceRoot){
  const dict=makeDictionary(fs.readFileSync(path.join(root,'index.html'),'utf8'));
  const data='window.DOCMIVO_STATIC_LOCALES='+JSON.stringify(Object.fromEntries(dict)).replace(/</g,'\\u003c')+';\n';
@@ -35,16 +39,18 @@ export function installSiteLocalization(dist,root=sourceRoot){
  const pages=[];
  for(const file of walk(dist)){
   const rel=path.relative(dist,file).replace(/\\/g,'/'),html=fs.readFileSync(file,'utf8');
-  if(rel==='index.html'||rel.startsWith('v17-preview/'))continue;
+  if(rel.startsWith('v17-preview/'))continue;
+  const isHome=rel==='index.html';
   const hasExperience=html.includes('/assets/js/experience.js'),isolated=rel.startsWith('isolated-tools/');
   const sourceArabic=/<html\b[^>]*\blang=["']ar["']/i.test(html);
-  if(!sourceArabic)continue;
+  if(isHome){fs.writeFileSync(file,addLocaleBoot(html,'ar,en,fr,es'));continue;}
+  if(!sourceArabic){if(html.includes('/assets/js/writing-preferences.mjs')&&html.includes('id="writing-language"'))fs.writeFileSync(file,addLocaleBoot(html,'en,ar'));continue;}
   const summary=inventory(html,dict);pages.push({page:rel,strings:summary.strings,missing:summary.missing.length,untranslated:summary.missing});
   if(!hasExperience&&!isolated)continue;
   const scripts='<script defer src="/assets/js/site-static-locales.js"></script><script defer src="/assets/js/site-localization.js"></script>';
   const out=hasExperience?html.replace(/<script defer src="\/assets\/js\/experience\.js"><\/script>/,scripts+'$&'):html.replace('</body>',scripts+'</body>');
   if(out===html)throw Error('Localization script insertion failed: '+rel);
-  fs.writeFileSync(file,out);
+  fs.writeFileSync(file,isolated?out:addLocaleBoot(out,'ar,en,fr,es'));
  }
  // Report lives outside public dist; no source content from user inputs.
  fs.writeFileSync(path.join(path.dirname(dist),'localization-coverage.json'),JSON.stringify({schema:1,pages},null,2)+'\n');

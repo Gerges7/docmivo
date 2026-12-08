@@ -83,3 +83,10 @@ html[data-theme=dark] :where(a,button,input,select,textarea):focus-visible{
 html[data-theme=dark] :is(.writing-wrap button:disabled,.writing-wrap button[disabled]){
  opacity:1;background:#263449!important;color:#aab9cf!important;border-color:#53657e!important;cursor:not-allowed
 }
+
+/* Long translated or mixed-language prose must wrap, especially on phones. */
+html[dir=ltr] :is(.content-block,.prose,.guide-content,article,.dm-language-notice){overflow-wrap:anywhere;min-width:0}
+html[dir=ltr] :is(.content-block,.prose,article) :is(p,li,td,th,a,code){overflow-wrap:anywhere;max-width:100%}
+html[dir=ltr] :is(.content-block,.prose,article) table{max-width:100%;table-layout:fixed}
+html[dir=ltr] :is(.content-block,.prose,article) pre{max-width:100%;overflow:auto}
+@media(max-width:720px){html[dir=ltr] :is(main,.container,.content-block,.prose,article){min-width:0;max-width:100%}}
