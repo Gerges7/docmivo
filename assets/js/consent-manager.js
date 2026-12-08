@@ -52,12 +52,13 @@
     box.setAttribute('aria-modal','false');
     box.setAttribute('aria-labelledby','dm-consent-title');
     var language=(document.documentElement.lang||'ar').split('-')[0];
-    var copy={
+    var copies={
       ar:['إعدادات الخصوصية','نستخدم ملفات ارتباط اختيارية لقياس الزيارات وعرض الإعلانات التي تدعم استمرار DocMivo مجانًا. يمكنك الرفض أو تخصيص اختياراتك في أي وقت.','قبول الكل','رفض الاختياري','تخصيص','قياس الزيارات','الإعلانات وملفاتها','حفظ اختياراتي','رجوع','تفاصيل الخصوصية'],
       en:['Privacy choices','We use optional cookies for visit analytics and advertising that helps keep DocMivo free. You can reject them or customize your choices at any time.','Accept all','Reject optional','Customize','Visit analytics','Advertising storage','Save choices','Back','Privacy details'],
       fr:['Choix de confidentialité','Nous utilisons des cookies facultatifs pour mesurer les visites et afficher des publicités qui aident à maintenir DocMivo gratuit. Vous pouvez les refuser ou personnaliser vos choix.','Tout accepter','Refuser','Personnaliser','Mesure des visites','Publicité','Enregistrer','Retour','Confidentialité'],
       es:['Preferencias de privacidad','Usamos cookies opcionales para medir visitas y mostrar anuncios que ayudan a mantener DocMivo gratis. Puedes rechazarlas o personalizar tus preferencias.','Aceptar todo','Rechazar','Personalizar','Medición de visitas','Publicidad','Guardar','Volver','Privacidad']
-    }[language]||null;
+    };
+    var copy=copies[language]||null;
     if(!copy)copy=['Privacy choices','We use optional cookies for analytics and advertising to help keep DocMivo free. You can reject or customize them.','Accept all','Reject optional','Customize','Visit analytics','Advertising storage','Save choices','Back','Privacy details'];
     box.dir=language==='ar'?'rtl':'ltr';
     box.innerHTML='<h2 id="dm-consent-title">'+copy[0]+'</h2><p>'+copy[1]+'</p>'+
@@ -92,6 +93,12 @@
     });
     box.querySelector('[data-consent-all]').addEventListener('click',function(){save({analytics:true,ads:true});});
     box.querySelector('[data-consent-reject]').addEventListener('click',function(){save({analytics:false,ads:false});});
+    document.addEventListener('docmivo:languagechange',function(){
+      var lang=(document.documentElement.lang||'ar').split('-')[0],next=copies[lang];if(!next)return;
+      box.dir=lang==='ar'?'rtl':'ltr';box.lang=lang;
+      var selectors=['#dm-consent-title','p','[data-consent-all]','[data-consent-reject]','[data-consent-customize]','#dm-consent-analytics','#dm-consent-ads','[data-consent-save]','[data-consent-back]','a[href="/cookies"]'];
+      selectors.forEach(function(s,i){var el=box.querySelector(s);if(!el)return;if(i===5||i===6){el.nextSibling.nodeValue=' '+next[i];}else el.textContent=next[i];});
+    });
     document.body.appendChild(box);
     return box;
   }

@@ -36,6 +36,7 @@ Source: https://www.ilovepdf.com/ and https://www.ilovepdf.com/pricing
 - Keep current differentiated features: Bates numbers, booklet, n-up, margins, metadata, blank-page removal, QR and image utilities.
 
 ## P2: production rollout
+- [x] Replaced partial homepage language switching with reviewed AR/EN/FR/ES catalog titles, descriptions, headings, hero, footer, features, search labels and live consent copy; fixed FR/ES fallback to Arabic. Browser coverage pending CI. Detailed tool pages and guide translations remain a separate unfinished task.
 - [x] Prioritized the three initial tools per group using consented GA4 page views (2026-11-10 to 2026-12-07), Search Console demand (2026-11-08 to 2026-12-05), and editorial fallback for sparse/untracked tools; no new tracking. Added dark contrast fixes and browser contrast checks targeting 4.5:1 for selected text surfaces (pending CI; not a full accessibility certification).
 - [x] Unified seven-group homepage catalog merged in PR #64 after Quality Gate 47928711653 and Browser Journeys 47928711389; production verification pending.
 - [ ] Disjoint 72-row detector evaluation excluding all original pilot IDs; same dataset, not external validation. Added harness and unit tests; execution pending.

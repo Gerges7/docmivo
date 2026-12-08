@@ -965,6 +965,36 @@ await check('Featured homepage tools and dark theme contrast across core surface
   await assertContrast(['.writing-wrap h1','#source','#writing-theme','.writing-wrap label']);
  }finally{await p.evaluate(()=>{localStorage.removeItem('docmivo.theme');localStorage.removeItem('docmivo.language')});await p.close()}
 });
+await check('Homepage localization covers legacy and new catalog cards in four languages',async()=>{
+ const p=await pageAt('/');
+ try{
+  const select=p.locator('.dm-language');
+  await select.waitFor({state:'visible'});
+  for(const [lang,title,merge,ai,feature,placeholder] of [
+   ['en','Document, image and writing tools','Merge PDF','AI Humanizer','Privacy first','Search tools'],
+   ['fr','Outils de documents','Fusionner des PDF','Reformulation naturelle par IA','Confidentialité d’abord','Rechercher'],
+   ['es','Herramientas de documentos','Unir PDF','Humanizador de IA','Privacidad primero','Buscar'],
+   ['ar','أدوات المستندات والصور والكتابة','دمج PDF','تحسين الأسلوب الطبيعي','خصوصية أولًا','ابحث']
+  ]){
+   await select.selectOption(lang);
+   await p.waitForFunction(v=>document.querySelector('.hero h1').textContent.includes(v),title);
+   assert.equal(await p.locator('#tools').getAttribute('lang'),lang);
+   assert.equal(await p.locator('main').getAttribute('dir'),lang==='ar'?'rtl':'ltr');
+   assert.equal(await p.locator('[data-tool="merge-pdf"] h3').textContent(),merge);
+   assert.equal(await p.locator('[data-tool="ai-humanizer"] h3').textContent(),ai);
+   assert.ok((await p.locator('.feature-grid').textContent()).includes(feature));
+   assert.ok((await p.locator('#toolSearch').getAttribute('placeholder')).includes(placeholder));
+   if(lang!=='ar'){
+    const untranslated=await p.locator('#dmToolGrid [data-tool] h3,#dmToolGrid [data-tool] p').evaluateAll(els=>els.map(e=>e.textContent).filter(s=>/\p{Script=Arabic}/u.test(s)));
+    assert.deepEqual(untranslated,[],'Untranslated catalog text in '+lang);
+   }
+  }
+  await select.selectOption('fr');await p.locator('#toolSearch').fill('fusionner');await p.waitForFunction(()=>!document.querySelector('[data-tool="merge-pdf"]').hidden);
+  assert.equal(await p.locator('[data-tool="merge-pdf"]:visible').count(),1);
+  await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.querySelector('.hero h1').textContent.includes('Outils de documents'));
+  assert.equal(await select.inputValue(),'fr');
+ }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
+});
 await check('Theme preferences persist and EN FR ES navigation stays usable',async()=>{
  const p=await pageAt('/');
  try{
@@ -972,8 +1002,8 @@ await check('Theme preferences persist and EN FR ES navigation stays usable',asy
   await select.waitFor({state:'visible',timeout:15000});
   await select.selectOption('en');
   assert.equal(await p.locator('html').getAttribute('lang'),'en');
-  assert.equal(await p.locator('main').getAttribute('lang'),'ar');
-  assert.equal(await p.locator('main').getAttribute('dir'),'rtl');
+  assert.equal(await p.locator('main').getAttribute('lang'),'en');
+  assert.equal(await p.locator('main').getAttribute('dir'),'ltr');
   assert.equal(await p.locator('.nav').getAttribute('dir'),'ltr');
   assert.match(await p.locator('.nav-links a[href="/#tools"]').first().innerText(),/Tools/);
   await theme.click();
