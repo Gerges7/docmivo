@@ -5,6 +5,7 @@
   const root=document.documentElement;
   const allowed=['ar','en','fr','es'];
   const home=Boolean(document.querySelector('[data-catalog="1"]'));
+  const sourceLanguage=root.lang||'ar';
   const labels={
     ar:{language:'لغة الواجهة',theme:'المظهر',auto:'تلقائي',light:'فاتح',dark:'داكن',note:'ترجمة القوائم والأزرار الأساسية فقط؛ شرح الأدوات التفصيلي متاح بالعربية حاليًا.'},
     en:{language:'Interface language',theme:'Theme',auto:'System',light:'Light',dark:'Dark',note:'Navigation and basic controls are translated. Detailed tool guides are currently in Arabic.'},
@@ -76,7 +77,7 @@
     while((n=walker.nextNode())){
       const parent=n.parentElement;
       if(!parent||parent.closest('script,style,noscript,textarea,code,pre,option,#infoBox,#status,.dm-preferences,.dm-language-notice,.dm-consent-banner'))continue;
-      if(home&&!parent.closest('.nav'))continue;
+      if((home||window.DocMivoStaticLocale)&&!parent.closest('.nav'))continue;
       if(!original.has(n))original.set(n,n.nodeValue);
       const before=original.get(n),trimmed=before.trim(),found=dictionary.get(trimmed);
       if(!found){if(n.nodeValue!==before)n.nodeValue=before;continue;}
@@ -87,11 +88,11 @@
     root.dir=language==='ar'?'rtl':'ltr';
     // Article and tool guidance remains in Arabic; preserve correct bidi semantics.
     const main=document.querySelector('main');
-    if(main){main.lang=home?language:'ar';main.dir=home&&language!=='ar'?'ltr':'rtl';}
+    if(main){main.lang=home||window.DocMivoStaticLocale?language:sourceLanguage;main.dir=main.lang==='ar'?'rtl':'ltr';}
     const navigation=document.querySelector('.nav');
     if(navigation){navigation.lang=language;navigation.dir=language==='ar'?'rtl':'ltr';}
     if(languageSelect){languageSelect.value=language;languageSelect.setAttribute('aria-label',labels[language].language);languageSelect.title=labels[language].language;}
-    if(notice){notice.hidden=language==='ar';notice.textContent=home?({en:'The home catalog is translated. Detailed tool guides may still be in Arabic.',fr:'Le catalogue est traduit. Certains guides détaillés restent en arabe.',es:'El catálogo está traducido. Algunas guías detalladas siguen en árabe.'}[language]||''):labels[language].note;}
+    if(notice){notice.hidden=home||language==='ar'||window.DocMivoStaticLocale?.missing===0;notice.textContent=labels[language].note;}
     setTheme(theme,false);
     document.dispatchEvent(new CustomEvent('docmivo:languagechange',{detail:{language:language}}));
   }

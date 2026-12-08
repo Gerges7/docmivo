@@ -1,0 +1,54 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {homePhrases,legacyCards} from '../../assets/js/home-locales.mjs';
+import {sharedPhrases} from '../../assets/js/site-locales.mjs';
+const sourceRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
+const arabic=/\p{Script=Arabic}/u;
+export function makeDictionary(home){
+ const dict=new Map([...homePhrases,...sharedPhrases]);
+ for(const m of home.matchAll(/<a class="tool-card"[^>]*href="\/tools\/([^"]+)"[^>]*>[\s\S]*?<h3>(.*?)<\/h3><p>(.*?)<\/p>/g)){
+  const values=legacyCards.get(m[1]);if(!values)continue;
+  const names=[values[0],values[2],values[4]],descs=[values[1],values[3],values[5]];
+  const title=m[2],description=m[3];dict.set(title,names);dict.set(description,descs);
+  // Common generated headings are translated with the verified tool name.
+  dict.set('← '+title,names.map(n=>'→ '+n));
+  dict.set('كيفية استخدام أداة '+title,names.map((n,i)=>['How to use ','Comment utiliser ','Cómo usar '][i]+n));
+  dict.set('متى تكون أداة '+title+' مفيدة؟',names.map((n,i)=>['When to use '+n+'?','Quand utiliser '+n+' ?','¿Cuándo usar '+n+'?'][i]));
+  dict.set('هل أداة '+title+' مجانية؟',names.map((n,i)=>['Is '+n+' free?',''+n+' est-il gratuit ?','¿'+n+' es gratis?'][i]));
+  dict.set('هل أستطيع استخدام '+title+' على الهاتف؟',names.map((n,i)=>['Can I use '+n+' on mobile?','Puis-je utiliser '+n+' sur mobile ?','¿Puedo usar '+n+' en el móvil?'][i]));
+ }
+ return dict;
+}
+export function inventory(html,dict){
+ const body=(html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)||[])[1]||'';
+ const plain=body.replace(/<!--[\s\S]*?-->/g,'').replace(/<(script|style|pre|code|textarea|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi,'');
+ const fragments=[...plain.matchAll(/>([^<>]+)</g)].map(m=>m[1].trim()).filter(s=>arabic.test(s));
+ const missing=[...new Set(fragments.filter(s=>!dict.has(s)))];
+ return {strings:fragments.length,missing};
+}
+function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):e.name.endsWith('.html')?[path.join(dir,e.name)]:[])}
+export function installSiteLocalization(dist,root=sourceRoot){
+ const dict=makeDictionary(fs.readFileSync(path.join(root,'index.html'),'utf8'));
+ const data='window.DOCMIVO_STATIC_LOCALES='+JSON.stringify(Object.fromEntries(dict)).replace(/</g,'\\u003c')+';\n';
+ fs.writeFileSync(path.join(dist,'assets/js/site-static-locales.js'),data);
+ const pages=[];
+ for(const file of walk(dist)){
+  const rel=path.relative(dist,file).replace(/\\/g,'/'),html=fs.readFileSync(file,'utf8');
+  if(rel==='index.html'||rel.startsWith('v17-preview/'))continue;
+  const hasExperience=html.includes('/assets/js/experience.js'),isolated=rel.startsWith('isolated-tools/');
+  const sourceArabic=/<html\b[^>]*\blang=["']ar["']/i.test(html);
+  if(!sourceArabic)continue;
+  const summary=inventory(html,dict);pages.push({page:rel,strings:summary.strings,missing:summary.missing.length,untranslated:summary.missing});
+  if(!hasExperience&&!isolated)continue;
+  const scripts='<script defer src="/assets/js/site-static-locales.js"></script><script defer src="/assets/js/site-localization.js"></script>';
+  const out=hasExperience?html.replace(/<script defer src="\/assets\/js\/experience\.js"><\/script>/,scripts+'$&'):html.replace('</body>',scripts+'</body>');
+  if(out===html)throw Error('Localization script insertion failed: '+rel);
+  fs.writeFileSync(file,out);
+ }
+ // Report lives outside public dist; no source content from user inputs.
+ fs.writeFileSync(path.join(path.dirname(dist),'localization-coverage.json'),JSON.stringify({schema:1,pages},null,2)+'\n');
+ console.log('Static locale coverage: '+pages.length+' Arabic-source routes inventoried; '+pages.filter(p=>p.missing===0).length+' with all inventoried fragments mapped. Remaining text requires translation/review.');
+ return pages;
+}
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url))installSiteLocalization(path.resolve('dist'));

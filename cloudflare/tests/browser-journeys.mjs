@@ -995,6 +995,20 @@ await check('Homepage localization covers legacy and new catalog cards in four l
   assert.equal(await select.inputValue(),'fr');
  }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
 });
+await check('Static translations extend beyond homepage without touching document values',async()=>{
+ const p=await pageAt('/');
+ try{
+  await p.locator('.dm-language').selectOption('en');await p.waitForFunction(()=>document.querySelector('.dm-language-notice')?.hidden===true);
+  await p.goto(BASE+'/tools/compress-pdf',{waitUntil:'domcontentloaded'});
+  await p.waitForFunction(()=>document.querySelector('#compressMode')?.selectedOptions[0]?.textContent.includes('Smart'));
+  assert.equal(await p.locator('h1').textContent(),'Compress PDF');assert.equal(await p.locator('#runTool').textContent(),'Start processing');
+  await p.locator('#compressTargetKB').fill('500');await p.locator('.dm-language').selectOption('fr');
+  assert.match(await p.locator('#compressMode').locator('option').first().textContent(),/Intelligent/);assert.equal(await p.locator('#compressTargetKB').inputValue(),'500');
+  await p.locator('.dm-language').selectOption('es');assert.equal(await p.locator('#runTool').textContent(),'Iniciar proceso');
+  await p.goto(BASE+'/tools/ocr-pdf',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.querySelector('#ocrStrategy')?.selectedOptions[0]?.textContent.includes('Inteligente'));
+  await p.locator('.dm-language').selectOption('ar');assert.equal(await p.locator('#runTool').textContent(),'ابدأ العملية');
+ }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
+});
 await check('Theme preferences persist and EN FR ES navigation stays usable',async()=>{
  const p=await pageAt('/');
  try{
