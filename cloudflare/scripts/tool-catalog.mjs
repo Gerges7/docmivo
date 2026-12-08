@@ -12,6 +12,20 @@ const groups=[
  ['writing','أدوات الكتابة','Writing tools','عدّ الكلمات وقارن النصوص وأنشئ مسودة مرجع.','Count words, compare texts and draft citations.','writing-preview'],
  ['ai','الكتابة بالذكاء الاصطناعي','AI writing','تحسين الصياغة والتلخيص والترجمة؛ استخدام تجريبي محدود.','Rewrite, summarize and translate; limited beta usage.','writing-ai-tools']
 ];
+// Editorial fallback, informed by GA4 page views (Nov 10–Dec 7, 2026)
+// and Search Console impressions (Nov 8–Dec 5). New beta pages have no
+// comparable analytics history; do not label these rankings as measured usage.
+// Keep this list stable across sessions; no extra tracking or requests.
+export const featuredTools=Object.freeze({
+ organize:['compress-pdf','extract-pages','merge-pdf'],
+ convert:['extract-text','ocr-pdf','images-to-pdf'],
+ edit:['add-text-pdf','add-image-pdf','sign-pdf'],
+ security:['remove-metadata','compare-pdf','pdf-info'],
+ images:['image-resize','image-compress','qr-code'],
+ writing:['word-counter','text-similarity','citation-generator'],
+ ai:['ai-humanizer','grammar-checker','paraphrasing-tool']
+});
+function featuredRank(group,slug){const i=featuredTools[group]?.indexOf(slug)??-1;return i<0?Infinity:i}
 const groupFor={organize:'organize',optimize:'organize',convert:'convert',text:'convert',edit:'edit',security:'security'};
 const extra=[
  ['images','qr-code','إنشاء QR','QR Code Generator','رموز ثابتة للروابط والنصوص وWi-Fi.','Create static QR codes.','▦',false],
@@ -48,16 +62,16 @@ export function catalogHome(html){
  for(const match of original.matchAll(/<a\b[^>]*class="tool-card"[^>]*>[\s\S]*?<\/a>/g)){
   const card=match[0],slug=card.match(/href="\/tools\/([a-z0-9-]+)"/)?.[1],old=card.match(/data-cat="([^"]+)"/)?.[1],cat=groupFor[old];
   if(!slug||!cat||banned.has(slug)||entries.has(slug))throw Error('Invalid catalog card: '+slug);
-  entries.set(slug,{cat,card:card.replace(/data-cat="[^"]+"/,'data-cat="'+cat+'"').replace('class="tool-card"','class="tool-card dm-catalog-card"').replace('href="/tools/'+slug+'"','data-tool="'+slug+'" href="/tools/'+slug+'"')});
+  entries.set(slug,{cat,slug,card:card.replace(/data-cat="[^"]+"/,'data-cat="'+cat+'"').replace('class="tool-card"','class="tool-card dm-catalog-card"').replace('href="/tools/'+slug+'"','data-tool="'+slug+'" href="/tools/'+slug+'"')});
  }
  if(entries.size<30)throw Error('Unexpected legacy catalog size');
  for(const [cat,slug,ar,en,desc,enDesc,icon,beta] of extra){
   if(entries.has(slug)||banned.has(slug)||!available.has(cat))throw Error('Invalid extra tool '+slug);
-  entries.set(slug,{cat,card:'<a class="tool-card dm-catalog-card" data-cat="'+cat+'" data-tool="'+slug+'" data-search="'+esc(en+' '+enDesc)+'" href="/tools/'+slug+'"><div class="tool-icon" aria-hidden="true">'+esc(icon)+'</div><h3 data-catalog-en="'+esc(en)+'">'+esc(ar)+'</h3><p data-catalog-en="'+esc(enDesc)+'">'+esc(desc)+'</p>'+(beta?'<div class="tool-meta"><span class="badge dm-catalog-beta" data-catalog-en="Beta">تجريبي</span></div>':'')+'</a>'});
+  entries.set(slug,{cat,slug,card:'<a class="tool-card dm-catalog-card" data-cat="'+cat+'" data-tool="'+slug+'" data-search="'+esc(en+' '+enDesc)+'" href="/tools/'+slug+'"><div class="tool-icon" aria-hidden="true">'+esc(icon)+'</div><h3 data-catalog-en="'+esc(en)+'">'+esc(ar)+'</h3><p data-catalog-en="'+esc(enDesc)+'">'+esc(desc)+'</p>'+(beta?'<div class="tool-meta"><span class="badge dm-catalog-beta" data-catalog-en="Beta">تجريبي</span></div>':'')+'</a>'});
  }
  const buttons='<button type="button" class="chip active" data-cat="all" aria-pressed="true" data-catalog-en="All tools">كل الأدوات</button>'+groups.map(([id,ar,en])=>'<button type="button" class="chip" data-cat="'+id+'" aria-pressed="false" data-catalog-en="'+esc(en)+'">'+esc(ar)+'</button>').join('');
  const blocks=groups.map(([id,ar,en,desc,enDesc,anchor])=>{
-  const cards=[...entries.values()].filter(e=>e.cat===id);
+  const cards=[...entries.values()].filter(e=>e.cat===id).sort((a,b)=>featuredRank(id,a.slug)-featuredRank(id,b.slug));
   return '<section class="dm-catalog-group" data-catalog-group="'+id+'" id="'+anchor+'"><div class="dm-catalog-heading"><div><h3 data-catalog-en="'+esc(en)+'">'+esc(ar)+'</h3><p data-catalog-en="'+esc(enDesc)+'">'+esc(desc)+'</p></div><span class="dm-group-count" data-count="'+cards.length+'">'+cards.length+'</span></div><div class="dm-catalog-grid">'+cards.map(e=>e.card).join('')+'</div><div class="dm-catalog-group-actions">'+(id==='writing'?'<a class="dm-catalog-suite" href="/tools/writing-suite" data-catalog-en="Writing &amp; PDF beta overview">دليل المجموعة التجريبية</a>':'')+'<button class="btn btn-ghost dm-group-more" type="button" aria-expanded="false" hidden>عرض باقي الأدوات</button></div></section>';
  }).join('');
  const out='<section class="section dm-catalog" id="tools"><div class="container"><div class="section-head"><h2 data-catalog-en="Find the right tool">اختر الأداة المناسبة</h2><p data-catalog-en="Browse by task or search all available tools. Beta tools have explicit limits.">تصفح حسب المهمة أو ابحث في جميع الأدوات المتاحة. الأدوات التجريبية موضح بها حدود الاستخدام.</p><div class="searchbar"><span aria-hidden="true">⌕</span><input type="search" id="toolSearch" aria-label="البحث في الأدوات" placeholder="ابحث عن أي أداة: دمج، Word، ترجمة، QR…"></div></div><div class="categories dm-catalog-categories" aria-label="تصنيفات الأدوات">'+buttons+'</div><p id="dmResults" class="dm-results" role="status" aria-live="polite"></p><div id="dmToolGrid" data-catalog="1">'+blocks+'</div><div class="dm-tools-actions"><button id="dmShowAll" class="btn btn-ghost" type="button" aria-controls="dmToolGrid" aria-expanded="false" hidden>عرض كل الأدوات</button><p id="dmNoResults" hidden>لا توجد نتائج. جرّب كلمة أقصر.</p></div></div></section>';
