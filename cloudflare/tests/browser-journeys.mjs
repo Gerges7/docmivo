@@ -1146,6 +1146,45 @@ await check('Smart compression refuses to destroy text when size cannot be reduc
   assert.equal(downloads,0,'Must not invent an improvement or silently rasterize searchable PDF');
  }finally{await p.close();}
 });
+await check('V20 auto compression refuses to rasterize a textless PDF with a form widget',async()=>{
+ const doc=await PDFDocument.create(),page=doc.addPage([400,500]);
+ const field=doc.getForm().createCheckBox('SyntheticCheckbox');field.addToPage(page,{x:40,y:40,width:30,height:30});field.check();
+ const input=Buffer.from(await doc.save());
+ const p=await pageAt('/tools/compress-pdf');
+ try{
+  await p.waitForFunction(()=>!!window.PDFLib&&!!window.pdfjsLib,{timeout:30000});
+  await p.locator('#fileInput').setInputFiles([{name:'checkbox.pdf',mimeType:'application/pdf',buffer:input}]);
+  await p.locator('#compressMode').selectOption('auto');
+  let downloads=0;p.on('download',()=>downloads++);
+  await p.locator('#runTool').click();
+  await p.locator('#status.err').waitFor({state:'visible',timeout:30000});
+  assert.match(await p.locator('#status').innerText(),/روابط أو نماذج أو تعليقات/);
+  assert.equal(downloads,0);
+ }finally{await p.close()}
+});
+await check('V20 text-preserving compression retains page text, geometry and metadata in a smaller PDF',async()=>{
+ const doc=await PDFDocument.create(),font=await doc.embedFont(StandardFonts.Helvetica);
+ doc.setTitle('V20 synthetic reference');doc.setAuthor('Synthetic QA');doc.setModificationDate(new Date('2020-01-01T00:00:00Z'));
+ for(let i=1;i<=20;i++){const pg=doc.addPage([400,500]);pg.drawText('REFERENCE PAGE '+i,{x:30,y:400,size:18,font})}
+ const input=Buffer.from(await doc.save({useObjectStreams:false}));
+ const {data,name}=await toolDownload('/tools/compress-pdf',[{name:'unpacked.pdf',mimeType:'application/pdf',buffer:input}],'#compressMode','auto');
+ assert.equal(name,'compressed.pdf');assert.ok(data.length<input.length,'Must produce an actual size reduction');
+ const output=await PDFDocument.load(data,{updateMetadata:false});
+ assert.equal(output.getPageCount(),20);assert.equal(output.getTitle(),'V20 synthetic reference');assert.equal(output.getAuthor(),'Synthetic QA');
+ assert.equal(output.getModificationDate().toISOString(),'2020-01-01T00:00:00.000Z');
+ assert.ok(output.getPages().every(pg=>pg.getWidth()===400&&pg.getHeight()===500));
+ const p=await pageAt('/tools/pdf-to-word');
+ try{
+  const read=await p.evaluate(async bytes=>{
+   const pdfjs=await import('/assets/js/vendor/pdfjs.mjs');pdfjs.GlobalWorkerOptions.workerSrc='/assets/js/vendor/pdfjs-worker.mjs';
+   const task=pdfjs.getDocument({data:new Uint8Array(bytes)});
+   try{const d=await task.promise,lines=[];for(let i=1;i<=d.numPages;i++)lines.push((await (await d.getPage(i)).getTextContent()).items.map(x=>x.str).join(' ').trim());return lines}
+   finally{await task.destroy()}
+  },[...data]);
+  assert.deepEqual(read,Array.from({length:20},(_,i)=>'REFERENCE PAGE '+(i+1)));
+ }finally{await p.close()}
+ console.log('V20 COMPRESSION REFERENCE '+JSON.stringify({inputBytes:input.length,outputBytes:data.length,saving:1-data.length/input.length,pages:20}));
+});
 await check('Visual compression genuinely reduces image-only PDF while preserving page dimensions',async()=>{
  const p=await pageAt('/tools/compress-pdf');
  let png;
