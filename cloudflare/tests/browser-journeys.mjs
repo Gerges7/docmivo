@@ -1270,6 +1270,24 @@ await check('QR and image optimization guides are linked, indexable and usable o
  }
 });
 
+await check('OCR guide article is translated and preserves technical examples and limitations',async()=>{
+ const p=await pageAt('/guides/ocr-guide',390);
+ try{
+  const article=p.locator('article.prose'),links=await article.locator('a').evaluateAll(els=>els.map(e=>e.getAttribute('href')));
+  const samples=await article.locator('code').allTextContents();
+  for(const lang of ['en','fr','es']){
+   await p.locator('.dm-language').selectOption(lang);
+   const text=await article.innerText();
+   assert.ok(!/\p{Script=Arabic}/u.test(text),lang+': '+text.match(/.{0,35}[\u0600-\u06ff].{0,70}/u)?.[0]);
+   assert.match(text,/TXT/);
+   assert.deepEqual(await article.locator('a').evaluateAll(els=>els.map(e=>e.getAttribute('href'))),links);
+   assert.deepEqual(await article.locator('code').allTextContents(),samples);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  }
+  await p.locator('.dm-language').selectOption('ar');
+  assert.match(await article.locator('h1').textContent(),/\p{Script=Arabic}/u);
+ }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
+});
 await check('OCR smart mode extracts embedded text from every PDF page to TXT',async()=>{
  const input=await makePdf([330,510]);
  const {data,name}=await toolDownload('/tools/ocr-pdf',[{name:'text-layer.pdf',mimeType:'application/pdf',buffer:input}],'#ocrStrategy','smart');
