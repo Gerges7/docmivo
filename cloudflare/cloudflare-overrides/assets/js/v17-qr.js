@@ -18,7 +18,7 @@
   const MARGIN = 4;
 
   function say(message, isError = false) {
-    status.textContent = message;
+    if(window.DocMivoImageLocale)window.DocMivoImageLocale.put(status,message);else status.textContent = message;
     status.className = 'v17-status' + (isError ? ' v17-error' : '');
   }
   function invalidate() {

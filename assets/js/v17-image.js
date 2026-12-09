@@ -4,7 +4,8 @@
   const math=window.DocMivoImageMath, accepted=['image/jpeg','image/png','image/webp'];
   if(!math || !['resize','compress'].includes(mode))return;
   let source=null,sourceFile=null,objectUrl=null,originalWidth=0,originalHeight=0,busy=false,generation=0;
-  function say(s,bad=false){$('imageStatus').textContent=s;$('imageStatus').className='v17-status '+(bad?'v17-error':'');}
+  function put(id,s){const el=$(id);if(window.DocMivoImageLocale)window.DocMivoImageLocale.put(el,s);else el.textContent=s;}
+  function say(s,bad=false){put('imageStatus',s);$('imageStatus').className='v17-status '+(bad?'v17-error':'');}
   function human(s){return s>1024*1024?(s/1048576).toFixed(2)+' MB':(s/1024).toFixed(1)+' KB';}
   function cleanup(){if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}}
   function allowed(file){return accepted.includes(file.type) && file.size <= 20*1048576;}
@@ -19,13 +20,13 @@
     math.assertPixels(img.naturalWidth,img.naturalHeight);
     source=img;sourceFile=file;originalWidth=img.naturalWidth;originalHeight=img.naturalHeight;
     $('imagePreview').src=objectUrl;$('imagePreview').hidden=false;
-    $('originalStats').textContent=`الأصل: ${originalWidth} × ${originalHeight} • ${human(file.size)}`;
+    put('originalStats',`الأصل: ${originalWidth} × ${originalHeight} • ${human(file.size)}`);
     if(mode==='resize'){$('imgWidth').value=originalWidth;$('imgHeight').value=originalHeight;}
     say('تم تحميل الصورة محليًا. يمكنك ضبط الخيارات ثم تنزيل الناتج.');
   }
   $('imageInput').addEventListener('change',async e=>{
     const current=++generation;source=null;sourceFile=null;cleanup();$('imagePreview').removeAttribute('src');$('imagePreview').hidden=true;
-    $('originalStats').textContent='لم يتم اختيار صورة بعد';$('imageRun').disabled=true;
+    put('originalStats','لم يتم اختيار صورة بعد');$('imageRun').disabled=true;
     const file=e.target.files[0];
     if(!file){say('اختر صورة للبدء.');return;}
     say('جارٍ قراءة الصورة…');
@@ -64,6 +65,6 @@
     }catch(err){if(current===generation)say(err.message||'تعذر معالجة الصورة.',true);}
     finally{if(canvas){canvas.width=0;canvas.height=0;}busy=false;$('imageRun').disabled=!source;}
   });
-  $('imgFormat').addEventListener('change',()=>{const png=$('imgFormat').value==='image/png';$('imgQuality').disabled=png;$('qualityHint').textContent=png?'PNG يحفظ الصورة دون فقد؛ شريط الجودة لا يؤثر عليه.':'جودة أقل تعني غالبًا حجمًا أصغر ولكن تفاصيل أقل.';});
+  $('imgFormat').addEventListener('change',()=>{const png=$('imgFormat').value==='image/png';$('imgQuality').disabled=png;put('qualityHint',png?'PNG يحفظ الصورة دون فقد؛ شريط الجودة لا يؤثر عليه.':'جودة أقل تعني غالبًا حجمًا أصغر ولكن تفاصيل أقل.');});
   window.addEventListener('pagehide',cleanup);
 })();
