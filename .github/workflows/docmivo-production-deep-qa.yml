@@ -65,6 +65,7 @@ jobs:
         with:
           name: docmivo-production-deep-qa
           path: |
+            cloudflare/production-release-evidence.json
             cloudflare/production-public-audit.log
             cloudflare/production-browser-qa.log
             cloudflare/qa-artifacts/*.png
