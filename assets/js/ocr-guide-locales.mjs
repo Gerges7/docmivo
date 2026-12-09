@@ -331,3 +331,5 @@ export const ocrGuidePhrases=new Map([
 ]);
 
 ocrGuidePhrases.set('؟',['?',' ?','?']);
+
+ocrGuidePhrases.set('متوقفة مؤقتًا',['Temporarily unavailable','Temporairement indisponible','Temporalmente no disponible']);
