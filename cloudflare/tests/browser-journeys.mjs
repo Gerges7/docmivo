@@ -355,6 +355,22 @@ await check('Adsterra admin quick setup prepares approved units without automati
   assert.equal(getActivePlacements(saved,'/tools/merge-pdf').length,1);assert.deepEqual(getActivePlacements(saved,'/tools/compress-pdf'),[]);
  }finally{await p.close();}
 });
+await check('V20 international guide URLs serve localized HTML without JavaScript',async()=>{
+ const ctx=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});
+ try{
+  const p=await ctx.newPage();
+  for(const [lang,prefix,title] of [['en','','Fit a PDF'],['ar','/ar','تجهيز ملف PDF'],['fr','/fr','Adapter un PDF'],['es','/es','Ajustar un PDF']]){
+   const route=prefix+'/guides/pdf-upload-size-limit';
+   const response=await p.goto(BASE+route);
+   assert.equal(response.status(),200,route);
+   assert.equal(await p.locator('html').getAttribute('lang'),lang);
+   assert.ok((await p.locator('h1').textContent()).startsWith(title));
+   assert.equal(await p.locator('link[rel="canonical"]').getAttribute('href'),'https://getdocmivo.com'+route);
+   assert.equal(await p.locator('link[rel="alternate"][hreflang]').count(),5);
+   assert.equal(await p.locator('link[rel="alternate"][hreflang="fr"]').getAttribute('href'),'https://getdocmivo.com/fr/guides/pdf-upload-size-limit');
+  }
+ }finally{await ctx.close()}
+});
 await check('Worker health and publicly advertised service',async()=>{
  const response=await context.request.get(BASE+'/api/health');
  assert.equal(response.status(),200);
