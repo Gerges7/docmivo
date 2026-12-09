@@ -13,7 +13,7 @@
  const walker=document.createTreeWalker(scope,NodeFilter.SHOW_TEXT);let n;
  while((n=walker.nextNode())){
   const el=n.parentElement;if(!el||el.closest(skip))continue;
-  const original=n.nodeValue,key=original.trim();if(!arabic.test(key))continue;
+  const original=n.nodeValue,key=original.trim();if(!arabic.test(key)&&!Object.hasOwn(dict,key))continue;
   const tr=Object.hasOwn(dict,key)?dict[key]:null;
   if(tr)texts.push({node:n,original,key,tr});else untranslated.add(key);
   // Keep genuinely untranslated prose in its proper direction.
@@ -46,9 +46,11 @@
  if(isolated){
   const fromQuery=new URL(location.href).searchParams.get('lang');
   set(languages.includes(fromQuery)?fromQuery:pref()||'ar');
+  if(!root.dataset.localeAwaitParent)window.DocMivoLocaleReady?.();
   window.addEventListener('message',e=>{
    if(e.source!==window.parent||e.origin!==location.origin||e.data?.type!=='docmivo:locale'||!languages.includes(e.data.language))return;
    set(e.data.language);
+   window.DocMivoLocaleReady?.();
   });
  }else{
   const update=lang=>{set(lang);for(const f of document.querySelectorAll('iframe.dm-isolated-image-frame')){
@@ -56,6 +58,6 @@
   }};
   document.addEventListener('docmivo:languagechange',e=>update(e.detail.language));
   for(const f of document.querySelectorAll('iframe.dm-isolated-image-frame'))f.addEventListener('load',()=>update(root.lang));
-  set(pref()||'ar');
+  update(pref()||'ar');
  }
 })();

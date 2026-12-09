@@ -4,10 +4,11 @@ import {fileURLToPath} from 'node:url';
 import {homePhrases,legacyCards} from '../../assets/js/home-locales.mjs';
 import {sharedPhrases} from '../../assets/js/site-locales.mjs';
 import {guidePhrases} from '../../assets/js/guide-locales.mjs';
+import {ocrGuidePhrases} from '../../assets/js/ocr-guide-locales.mjs';
 const sourceRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const arabic=/\p{Script=Arabic}/u;
 export function makeDictionary(home){
- const dict=new Map([...homePhrases,...sharedPhrases,...guidePhrases]);
+ const dict=new Map([...homePhrases,...sharedPhrases,...guidePhrases,...ocrGuidePhrases]);
  for(const m of home.matchAll(/<a class="tool-card"[^>]*href="\/tools\/([^"]+)"[^>]*>[\s\S]*?<h3>(.*?)<\/h3><p>(.*?)<\/p>/g)){
   const values=legacyCards.get(m[1]);if(!values)continue;
   const names=[values[0],values[2],values[4]],descs=[values[1],values[3],values[5]];
@@ -23,7 +24,7 @@ export function makeDictionary(home){
 }
 export function inventory(html,dict){
  const body=(html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)||[])[1]||'';
- const plain=body.replace(/<!--[\s\S]*?-->/g,'').replace(/<(script|style|pre|code|textarea|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi,'');
+ const plain=body.replace(/<!--[\s\S]*?-->/g,'').replace(/<(script|style|pre|code|textarea|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi,'<span></span>');
  const fragments=[...plain.matchAll(/>([^<>]+)</g)].map(m=>m[1].trim()).filter(s=>arabic.test(s));
  const missing=[...new Set(fragments.filter(s=>!dict.has(s)))];
  return {strings:fragments.length,missing};
@@ -51,7 +52,7 @@ export function installSiteLocalization(dist,root=sourceRoot){
   const scripts='<script defer src="/assets/js/site-static-locales.js"></script><script defer src="/assets/js/site-localization.js"></script>';
   const out=hasExperience?html.replace(/<script defer src="\/assets\/js\/experience\.js"><\/script>/,scripts+'$&'):html.replace('</body>',scripts+'</body>');
   if(out===html)throw Error('Localization script insertion failed: '+rel);
-  fs.writeFileSync(file,isolated?out.replace('</head>','<script src="/assets/js/isolated-runtime-locales.js"></script></head>'):addLocaleBoot(out,'ar,en,fr,es'));
+  fs.writeFileSync(file,addLocaleBoot(isolated?out.replace('</head>','<script src="/assets/js/isolated-runtime-locales.js"></script></head>'):out,'ar,en,fr,es'));
  }
  // Report lives outside public dist; no source content from user inputs.
  fs.writeFileSync(path.join(path.dirname(dist),'localization-coverage.json'),JSON.stringify({schema:1,pages},null,2)+'\n');

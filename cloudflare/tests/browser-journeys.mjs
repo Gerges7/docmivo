@@ -1285,6 +1285,28 @@ await check('QR and image optimization guides are linked, indexable and usable o
  }
 });
 
+await check('Sandboxed PDF workspace follows parent language without losing selected file or page range',async()=>{
+ const p=await pageAt('/');
+ try{
+  await p.locator('.dm-language').selectOption('en');
+  await p.goto(BASE+'/ad-tool-shells/extract-pages',{waitUntil:'domcontentloaded'});
+  const frame=p.frameLocator('iframe.dm-isolated-image-frame');
+  await frame.locator('html[lang=en]:not([data-locale-pending])').waitFor({state:'attached'});
+  assert.equal(await p.evaluate(()=>{try{void document.querySelector('iframe').contentWindow.document;return false}catch(e){return e.name==='SecurityError'}}),true);
+  await frame.locator('#fileInput').setInputFiles([{name:'locale-preserve.pdf',mimeType:'application/pdf',buffer:await makePdf([330,420])}]);
+  await frame.locator('#pageRanges').fill('2');
+  for(const [lang,ready] of [['fr','Réglez les options'],['es','Ajusta las opciones'],['en','Set the options']]){
+   await p.locator('.dm-language').selectOption(lang);
+   await frame.locator('html[lang='+lang+']').waitFor({state:'attached'});
+   assert.equal(await frame.locator('#pageRanges').inputValue(),'2');
+   assert.match(await frame.locator('#fileList').innerText(),/locale-preserve\.pdf/);
+   assert.ok((await frame.locator('#status').textContent()).includes(ready));
+  }
+  const [d]=await Promise.all([p.waitForEvent('download'),frame.locator('#runTool').click()]);
+  const pdf=await PDFDocument.load(fs.readFileSync(await d.path()));
+  assert.deepEqual(pdf.getPages().map(x=>x.getWidth()),[420]);
+ }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
+});
 await check('Isolated PDF processing status follows selected language and preserves document output',async()=>{
  for(const [lang,ready,success] of [['en','Set the options','Completed successfully. Pages: 1'],['fr','Réglez les options','Opération réussie. Pages : 1'],['es','Ajusta las opciones','Proceso completado. Páginas: 1']]){
   const p=await pageAt('/isolated-tools/extract-pages?lang='+lang);
@@ -1300,6 +1322,25 @@ await check('Isolated PDF processing status follows selected language and preser
    await p.waitForFunction(s=>document.getElementById('status').textContent===s,success);
   }finally{await p.close()}
  }
+});
+await check('OCR guide article is translated and preserves technical examples and limitations',async()=>{
+ const p=await pageAt('/guides/ocr-guide',390);
+ try{
+  const article=p.locator('article.prose'),links=await article.locator('a').evaluateAll(els=>els.map(e=>e.getAttribute('href')));
+  const samples=await article.locator('code').allTextContents();
+  for(const lang of ['en','fr','es']){
+   await p.locator('.dm-language').selectOption(lang);
+   const text=await article.innerText();
+   const remaining=await article.evaluate(el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),out=[];let n;while(n=w.nextNode())if(/\p{Script=Arabic}|؟/u.test(n.nodeValue))out.push(n.nodeValue);return out;});
+   assert.deepEqual(remaining,[],lang+' untranslated text nodes');
+   assert.match(text,/TXT/);
+   assert.deepEqual(await article.locator('a').evaluateAll(els=>els.map(e=>e.getAttribute('href'))),links);
+   assert.deepEqual(await article.locator('code').allTextContents(),samples);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  }
+  await p.locator('.dm-language').selectOption('ar');
+  assert.match(await article.locator('h1').textContent(),/\p{Script=Arabic}/u);
+ }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
 });
 await check('OCR smart mode extracts embedded text from every PDF page to TXT',async()=>{
  const input=await makePdf([330,510]);
