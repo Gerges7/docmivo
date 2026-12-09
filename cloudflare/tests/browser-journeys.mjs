@@ -4,8 +4,6 @@ import JSZip from 'jszip';
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
-import {scanCases,scoreTranscript,parseOcrOutput} from './ocr-quality-metrics.mjs';
 
 const BASE=process.env.DOCMIVO_BASE||'http://127.0.0.1:8787';
 const DIST=path.resolve('dist');
@@ -1588,9 +1586,11 @@ await check('OCR force mode recognizes a clear English scan and exports TXT',asy
  }finally{await p.close();}
 });
 
+import {scanCases,scoreTranscript,parseOcrOutput} from './ocr-quality-metrics.mjs';
 // V20 diagnostic OCR benchmark. Quality thresholds are not certified yet.
 // Report dependency failures separately; never substitute a fabricated transcript.
 await check('V20 OCR diagnostic benchmark records measured CER and WER',async()=>{
+ const {createHash}=await import('node:crypto');
  const results=[];
  for(const c of scanCases){
   const row={id:c.id,language:c.language,expected:c.text,fontSize:c.fontSize,status:'unmeasured'},start=Date.now();
