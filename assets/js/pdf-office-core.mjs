@@ -27,14 +27,39 @@ export function tableRows(items){
   let row=rows.at(-1);if(!row||Math.abs(row.y-e.y)>Math.max(2,e.height*.35)){row={y:e.y,cells:[]};rows.push(row);}
   row.cells.push(e);
  }
- return rows.map(row=>{
+ // Retain cell geometry before deciding whether the page has a credible shared grid.
+ const grouped=rows.map(row=>{
   const cells=[];let end=-Infinity;
   for(const e of row.cells.sort((a,b)=>a.x-b.x)){
-   if(cells.length&&e.x-end<Math.max(8,e.height*.9))cells[cells.length-1]+=' '+e.text;else cells.push(e.text);
+   if(cells.length&&e.x-end<Math.max(8,e.height*.9))cells[cells.length-1].text+=' '+e.text;
+   else cells.push({text:e.text,x:e.x,height:e.height});
    end=Math.max(end,e.x+e.width);
   }
   return cells;
  });
+ const compact=()=>grouped.map(row=>row.map(c=>c.text));
+ if(grouped.length<2)return compact();
+ // Use the longest observed row as a candidate grid. Require corroboration by
+ // a second complete row, distinct anchors and unambiguous alignment of every
+ // cell. Otherwise keep the existing approximate per-row extraction.
+ const seed=grouped.reduce((a,b)=>b.length>a.length?b:a,[]);
+ if(seed.length<2||seed.length>256)return compact();
+ const anchors=seed.map(c=>c.x);
+ const tolerance=Math.min(12,Math.max(3,...seed.map(c=>c.height*.7)));
+ if(anchors.some((x,i)=>i>0&&x-anchors[i-1]<=2*tolerance))return compact();
+ let complete=0;const aligned=[];
+ for(const row of grouped){
+  const result=Array(anchors.length).fill('');
+  let previous=-1;
+  for(const cell of row){
+   const matches=anchors.map((x,i)=>Math.abs(x-cell.x)<=tolerance?i:-1).filter(i=>i>=0);
+   if(matches.length!==1||matches[0]<=previous)return compact();
+   previous=matches[0];result[previous]=cell.text;
+  }
+  if(row.length===anchors.length)complete++;
+  aligned.push(result);
+ }
+ return complete>=2?aligned:compact();
 }
 function column(n){let s='';for(n++;n;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s}
 export function xlsxParts(pages){
@@ -48,7 +73,7 @@ export function xlsxParts(pages){
  'xl/_rels/workbook.xml.rels':header+'<Relationships xmlns="'+rel+'">'+pages.map((_,i)=>'<Relationship Id="rId'+(i+1)+'" Type="'+office+'/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('')+'</Relationships>'
  };
  pages.forEach((rows,i)=>{
-  parts['xl/worksheets/sheet'+(i+1)+'.xml']=header+'<worksheet xmlns="'+x+'"><sheetData>'+rows.map((row,r)=>'<row r="'+(r+1)+'">'+row.map((c,j)=>'<c r="'+column(j)+(r+1)+'" t="inlineStr"><is><t xml:space="preserve">'+xml(String(c).slice(0,32767))+'</t></is></c>').join('')+'</row>').join('')+'</sheetData></worksheet>';
+  parts['xl/worksheets/sheet'+(i+1)+'.xml']=header+'<worksheet xmlns="'+x+'"><sheetData>'+rows.map((row,r)=>'<row r="'+(r+1)+'">'+row.map((c,j)=>String(c)===''?'':'<c r="'+column(j)+(r+1)+'" t="inlineStr"><is><t xml:space="preserve">'+xml(String(c).slice(0,32767))+'</t></is></c>').join('')+'</row>').join('')+'</sheetData></worksheet>';
  });
  return parts;
 }
