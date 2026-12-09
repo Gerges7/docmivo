@@ -52,7 +52,7 @@ export function installSiteLocalization(dist,root=sourceRoot){
   const scripts='<script defer src="/assets/js/site-static-locales.js"></script><script defer src="/assets/js/site-localization.js"></script>';
   const out=hasExperience?html.replace(/<script defer src="\/assets\/js\/experience\.js"><\/script>/,scripts+'$&'):html.replace('</body>',scripts+'</body>');
   if(out===html)throw Error('Localization script insertion failed: '+rel);
-  fs.writeFileSync(file,isolated?out.replace('</head>','<script src="/assets/js/isolated-runtime-locales.js"></script></head>'):addLocaleBoot(out,'ar,en,fr,es'));
+  fs.writeFileSync(file,addLocaleBoot(isolated?out.replace('</head>','<script src="/assets/js/isolated-runtime-locales.js"></script></head>'):out,'ar,en,fr,es'));
  }
  // Report lives outside public dist; no source content from user inputs.
  fs.writeFileSync(path.join(path.dirname(dist),'localization-coverage.json'),JSON.stringify({schema:1,pages},null,2)+'\n');
