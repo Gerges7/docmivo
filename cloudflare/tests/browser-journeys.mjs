@@ -1267,6 +1267,20 @@ await check('Split PDF and images-to-PDF guide articles are fully translated',as
   }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
  }
 });
+await check('Short tool pages have fully mapped authored text in EN FR ES',async()=>{
+ const slugs=["add-image-pdf","add-margins-pdf","add-text-pdf","bates-numbering","booklet-pdf","compare-pdf","crop-pdf","duplicate-pages","edit-metadata","fill-pdf-form","flatten-pdf","headers-footers","html-to-pdf","inspect-pdf-forms","markdown-to-pdf","mix-pdf","n-up-pdf","pdf-to-powerpoint","resize-pdf","reverse-pages","text-to-pdf"];
+ for(const slug of slugs){
+  const p=await pageAt('/tools/'+slug,390);
+  try{
+   for(const lang of ['en','fr','es']){
+    await p.locator('.dm-language').selectOption(lang);
+    assert.equal(await p.locator('html').getAttribute('lang'),lang,slug);
+    const remaining=await p.locator('main').evaluate(el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),out=[];let n;while(n=w.nextNode())if(!n.parentElement.closest('script,style,pre,code,textarea,#fileList,#status,#infoBox,#result,.dm-language-notice,.dm-preferences')&&/\p{Script=Arabic}/u.test(n.nodeValue.trim()))out.push(n.nodeValue.trim());return out;});
+    assert.deepEqual(remaining,[],slug+' '+lang);
+   }
+  }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
+ }
+});
 await check('Image and QR ad shells and isolated workspaces translate authored content',async()=>{
  for(const slug of ['image-compress','image-resize','qr-code']){
   const p=await pageAt('/ad-tool-shells/'+slug,390);
@@ -1347,6 +1361,21 @@ await check('QR and image optimization guides are linked, indexable and usable o
  }
 });
 
+await check('Page selection tools translate authored content and isolated workspace labels',async()=>{
+ for(const slug of ['delete-pages','extract-pages','reorder-pages']){
+  const p=await pageAt('/ad-tool-shells/'+slug,390);
+  try{
+   const frame=p.frameLocator('iframe.dm-isolated-image-frame');
+   for(const lang of ['en','fr','es']){
+    await p.locator('.dm-language').selectOption(lang);
+    await frame.locator('html[lang='+lang+']').waitFor({state:'attached'});
+    const remaining=await p.locator('main').evaluate(el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),out=[];let n;while(n=w.nextNode())if(!n.parentElement.closest('script,style,pre,code,.dm-language-notice')&&/\p{Script=Arabic}/u.test(n.nodeValue.trim()))out.push(n.nodeValue.trim());return out;});
+    assert.deepEqual(remaining,[],slug+' '+lang);
+    assert.ok(!/\p{Script=Arabic}/u.test(await frame.locator('body').innerText()),slug+' isolated '+lang);
+   }
+  }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
+ }
+});
 await check('Sandboxed PDF workspace follows parent language without losing selected file or page range',async()=>{
  const p=await pageAt('/');
  try{
