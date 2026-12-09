@@ -29,16 +29,16 @@ export const capabilityNotes=Object.freeze({
 const paused=new Set(pausedTools);
 const attr=(tag,key)=>tag.match(new RegExp('(?:^|\\s)'+key+'=["\\\']([^"\\\']*)["\\\']','i'))?.[1]??null;
 function noindex(html){
- return (html.match(/<meta\\b[^>]*>/gi)||[]).some(t=>['robots','googlebot'].includes((attr(t,'name')||'').toLowerCase())&&/\\bnoindex\\b/i.test(attr(t,'content')||''));
+ return (html.match(/<meta\b[^>]*>/gi)||[]).some(t=>['robots','googlebot'].includes((attr(t,'name')||'').toLowerCase())&&/\bnoindex\b/i.test(attr(t,'content')||''));
 }
 export function catalogEntries(home){
  const entries=new Map();
- for(const match of home.matchAll(/<a\\b[^>]*>[\\s\\S]*?<\\/a>/gi)){
+ for(const match of home.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/gi)){
   const card=match[0],tag=card.slice(0,card.indexOf('>')+1),slug=attr(tag,'data-tool');
   if(!slug)continue;
   if(!/^[a-z0-9-]+$/.test(slug)||attr(tag,'href')!=='/tools/'+slug||entries.has(slug))throw Error('Invalid or duplicate catalog entry: '+slug);
   const category=attr(tag,'data-cat');if(!category)throw Error('Missing category: '+slug);
-  entries.set(slug,{category,beta:/\\bdm-catalog-beta\\b/.test(card)});
+  entries.set(slug,{category,beta:/\bdm-catalog-beta\b/.test(card)});
  }
  if(!entries.size)throw Error('Final catalog missing');
  return entries;
@@ -57,7 +57,7 @@ export function buildQualityRegistry(dist){
  });
  const counts={total:tools.length,listed:tools.filter(t=>t.status==='listed').length,beta:tools.filter(t=>t.status==='beta').length,paused:tools.filter(t=>t.status==='paused').length,unlisted:tools.filter(t=>t.status==='unlisted').length};
  const report={schema:1,counts,tools};
- fs.writeFileSync(path.join(path.dirname(dist),'quality-registry.json'),JSON.stringify(report,null,2)+'\\n');
+ fs.writeFileSync(path.join(path.dirname(dist),'quality-registry.json'),JSON.stringify(report,null,2)+'\n');
  console.log('V20 quality inventory: '+JSON.stringify(counts)+'; certification requires benchmark evidence.');
  return report;
 }
