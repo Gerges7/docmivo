@@ -35,3 +35,33 @@ export const localPdfLocales=new Map([
  ['Regions changed. Preview marks before confirming.',['تغيرت المناطق. عاين العلامات قبل التأكيد.','Zones modifiées. Prévisualisez les marques avant de confirmer.','Las zonas cambiaron. Previsualiza las marcas antes de confirmar.']],
  ['Marks updated. Review every affected page.',['تم تحديث العلامات. راجع كل صفحة متأثرة.','Marques mises à jour. Vérifiez chaque page concernée.','Marcas actualizadas. Revisa cada página afectada.']]
 ]);
+
+for(const [key,values] of [
+ ['Image encoding failed.',['تعذر ترميز الصورة.','Échec de l’encodage de l’image.','Error al codificar la imagen.']],
+ ['Choose up to 20 images (12 MB each, 60 MB total).',['اختر حتى 20 صورة (12 ميجابايت للصورة، 60 ميجابايت إجمالًا).','Choisissez jusqu’à 20 images (12 Mo chacune, 60 Mo au total).','Elige hasta 20 imágenes (12 MB cada una, 60 MB en total).']],
+ ['Use JPEG, PNG or WebP images.',['استخدم صور JPEG أو PNG أو WebP.','Utilisez des images JPEG, PNG ou WebP.','Usa imágenes JPEG, PNG o WebP.']],
+ ['Add 1–40 edit instructions.',['أضف من 1 إلى 40 أمر تعديل.','Ajoutez de 1 à 40 instructions de modification.','Añade de 1 a 40 instrucciones de edición.']],
+ ['Invalid edit instruction.',['أمر تعديل غير صالح.','Instruction de modification invalide.','Instrucción de edición inválida.']],
+ ['Edit must fit an unrotated page.',['يجب أن يقع التعديل داخل صفحة غير مدورة.','La modification doit tenir dans une page non pivotée.','La edición debe caber en una página sin rotar.']],
+ ['Enter 1–250 characters.',['أدخل من 1 إلى 250 حرفًا.','Saisissez de 1 à 250 caractères.','Introduce de 1 a 250 caracteres.']],
+ ['Text does not fit. Increase width or reduce height.',['النص لا يتسع. زِد العرض أو قلل الارتفاع.','Le texte ne tient pas. Augmentez la largeur ou réduisez la hauteur.','El texto no cabe. Aumenta el ancho o reduce la altura.']],
+ ['Select a PNG or JPEG overlay up to 8 MB.',['اختر صورة PNG أو JPEG حتى 8 ميجابايت.','Sélectionnez une image PNG ou JPEG de 8 Mo maximum.','Selecciona una imagen PNG o JPEG de hasta 8 MB.']],
+ ['XFA forms are unsupported.',['نماذج XFA غير مدعومة.','Les formulaires XFA ne sont pas pris en charge.','Los formularios XFA no son compatibles.']],
+ ['Add 1–30 field definitions.',['أضف من 1 إلى 30 تعريف حقل.','Ajoutez de 1 à 30 définitions de champs.','Añade de 1 a 30 definiciones de campos.']],
+ ['Invalid or duplicate field.',['حقل غير صالح أو مكرر.','Champ invalide ou en double.','Campo inválido o duplicado.']],
+ ['Invalid field coordinates.',['إحداثيات الحقل غير صالحة.','Coordonnées du champ invalides.','Coordenadas del campo inválidas.']],
+ ['Fields must fit an unrotated page.',['يجب أن تقع الحقول داخل صفحة غير مدورة.','Les champs doivent tenir dans une page non pivotée.','Los campos deben caber en una página sin rotar.']],
+ ['Maximum 30 pages for raster redaction.',['الحد الأقصى للحجب بالصور 30 صفحة.','30 pages maximum pour le caviardage raster.','Máximo 30 páginas para la censura raster.']],
+ ['Add 1–100 redaction regions.',['أضف من 1 إلى 100 منطقة حجب.','Ajoutez de 1 à 100 zones à masquer.','Añade de 1 a 100 zonas para ocultar.']],
+ ['Use page,x,y,width,height in percent.',['استخدم page,x,y,width,height بالنسب المئوية.','Utilisez page,x,y,width,height en pourcentage.','Usa page,x,y,width,height en porcentajes.']],
+ ['Invalid redaction region.',['منطقة حجب غير صالحة.','Zone à masquer invalide.','Zona de censura inválida.']],
+ ['Page too large to render.',['الصفحة كبيرة جدًا لعرضها.','Page trop grande pour être rendue.','Página demasiado grande para renderizarla.']],
+ ['Load a PDF first.',['حمّل PDF أولًا.','Chargez d’abord un PDF.','Carga un PDF primero.']],
+ ['Load PDF first.',['حمّل PDF أولًا.','Chargez d’abord le PDF.','Carga el PDF primero.']],
+ ['Invalid page.',['صفحة غير صالحة.','Page invalide.','Página inválida.']],
+ ['Preview failed.',['تعذرت المعاينة.','Échec de la prévisualisation.','Error en la vista previa.']],
+ ['Preview the changed marks before exporting.',['عاين العلامات المعدلة قبل التصدير.','Prévisualisez les marques modifiées avant l’exportation.','Previsualiza las marcas modificadas antes de exportar.']],
+ ['Confirm you reviewed all marked regions.',['أكّد أنك راجعت جميع المناطق المحددة.','Confirmez avoir vérifié toutes les zones marquées.','Confirma que revisaste todas las zonas marcadas.']],
+ ['Empty output.',['الناتج فارغ.','Résultat vide.','Resultado vacío.']],
+ ['PDF processing error. Check the file and try again.',['تعذرت معالجة PDF. راجع الملف وحاول مرة أخرى.','Erreur de traitement PDF. Vérifiez le fichier et réessayez.','Error al procesar PDF. Revisa el archivo e inténtalo de nuevo.']]
+])localPdfLocales.set(key,values);
