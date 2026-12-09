@@ -382,6 +382,22 @@ await check('Adsterra admin quick setup prepares approved units without automati
   assert.equal(getActivePlacements(saved,'/tools/merge-pdf').length,1);assert.deepEqual(getActivePlacements(saved,'/tools/compress-pdf'),[]);
  }finally{await p.close();}
 });
+await check('V20 international submission checklist links to same-language upload guide',async()=>{
+ const ctx=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});
+ try{
+  const p=await ctx.newPage();
+  for(const [lang,prefix,title] of [['en','','Check a PDF'],['ar','/ar','راجع ملف PDF'],['fr','/fr','Vérifier un PDF'],['es','/es','Revisar un PDF']]){
+   const route=prefix+'/guides/pdf-submission-checklist';
+   assert.equal((await p.goto(BASE+route)).status(),200);
+   assert.equal(await p.locator('html').getAttribute('lang'),lang);
+   assert.ok((await p.locator('h1').textContent()).startsWith(title));
+   assert.equal(await p.locator('link[rel="canonical"]').getAttribute('href'),'https://getdocmivo.com'+route);
+   assert.equal(await p.locator('link[rel="alternate"][hreflang]').count(),5);
+   assert.equal(await p.locator('article a[href="'+prefix+'/guides/pdf-upload-size-limit"]').count(),1);
+   assert.equal(await p.locator('article a[download]').count(),2);
+  }
+ }finally{await ctx.close()}
+});
 await check('V20 international guide URLs serve localized HTML without JavaScript',async()=>{
  const ctx=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});
  try{
