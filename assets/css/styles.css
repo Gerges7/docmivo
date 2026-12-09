@@ -79,3 +79,32 @@ html[data-theme="dark"] .dm-consent-banner .dm-consent-actions button[data-conse
 .dm-consent-banner a{display:inline-block;margin-top:9px}
 .dm-consent-banner button:focus-visible,.dm-consent-banner a:focus-visible{outline:2px solid #7770ee;outline-offset:2px}
 @media(max-width:340px){.dm-consent-banner .dm-consent-actions[data-consent-main]{grid-template-columns:repeat(2,minmax(0,1fr))}.dm-consent-banner [data-consent-customize]{grid-column:1/-1}}
+
+
+/* V20.1 workspace foundations. Scoped to processing controls, not articles or ad shells. */
+.workspace{min-width:0}
+.workspace :is(.form-grid,.field,.file-list,.file-row,.controls){min-width:0}
+.workspace .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.workspace .field :is(input:not([type=checkbox]):not([type=radio]),select,textarea){min-width:0;max-width:100%;min-height:44px;color:var(--text);background:var(--surface)}
+.workspace .field label{color:var(--text);overflow-wrap:anywhere}
+.workspace .file-row{min-width:0;flex-wrap:wrap}
+.workspace .file-row .grow{flex:1 1 120px;min-width:0}
+.workspace .file-row .name{white-space:normal;overflow-wrap:anywhere}
+.workspace .row-actions{flex-wrap:wrap}
+.workspace .icon-btn{min-width:44px;min-height:44px;color:var(--text);background:var(--surface2)}
+.workspace .action-row .btn,.workspace .file-picker-label{min-height:44px;max-width:100%;white-space:normal;text-align:center}
+.workspace :is(button:disabled,button[disabled]){opacity:1;background:#e5e7eb!important;color:#475569!important;box-shadow:none;cursor:not-allowed;transform:none}
+.workspace .status.show{border:1px solid #cbd5e1;line-height:1.65;overflow-wrap:anywhere}
+.workspace .status.ok{border-color:#86efac}
+.workspace .status.err{border-color:#fca5a5}
+.workspace .dropzone{overflow-wrap:anywhere;min-width:0}
+html[data-theme=dark] .workspace .status.show{background:#202e47;color:#eef2ff;border-color:#7889a5}
+html[data-theme=dark] .workspace .status.ok{background:#153b2d;color:#b8f7d1;border-color:#47996c}
+html[data-theme=dark] .workspace .status.err{background:#49272e;color:#ffd2d7;border-color:#bf7881}
+html[data-theme=dark] .workspace :is(button:disabled,button[disabled]){background:#263449!important;color:#aab9cf!important;border-color:#53657e!important}
+@media(max-width:720px){
+ .workspace .form-grid{grid-template-columns:minmax(0,1fr)}
+ .workspace .action-row>.btn{flex:1 1 100%;width:100%}
+ .workspace .file-row{gap:8px}
+ .workspace .field :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:16px}
+}
