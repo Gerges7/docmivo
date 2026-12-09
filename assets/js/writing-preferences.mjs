@@ -1,3 +1,4 @@
+import {localPdfLocales} from './local-pdf-locales.mjs';
 import {writingInternational} from './writing-international.mjs';
 // Shared preferences, without reading or storing any document content.
 const root=document.documentElement;
@@ -81,7 +82,7 @@ const dict={
 const supported=['en','ar','fr','es'];
 let lang=localized?read('docmivo.language','en'):'en';if(!supported.includes(lang))lang='en';
 const original=new Map();
-function translate(s){return lang==='ar'?(Object.hasOwn(dict,s)?dict[s]:s):lang==='fr'||lang==='es'?(writingInternational.get(s)?.[lang==='fr'?0:1]||s):s}
+function translate(s){const local=localPdfLocales.get(s);if(local&&lang!=='en')return local[['ar','fr','es'].indexOf(lang)]||s;return lang==='ar'?(Object.hasOwn(dict,s)?dict[s]:s):lang==='fr'||lang==='es'?(writingInternational.get(s)?.[lang==='fr'?0:1]||s):s}
 export function writingMessage(s){return translate(s)}
 function setLanguage(next,persist){
  lang=supported.includes(next)?next:'en';if(persist)save('docmivo.language',lang);
@@ -96,7 +97,7 @@ media.addEventListener('change',()=>{if(theme==='system')applyTheme()});applyThe
 if(localized){
  // Snapshot only static known text; never traverse entered text, results or dynamic statuses.
  const walker=document.createTreeWalker(document.querySelector('.writing-wrap'),NodeFilter.SHOW_TEXT);
- let node;while((node=walker.nextNode())){if(!node.parentElement.closest('textarea,pre,#status,#result,#import-status,#writing-language')&&(Object.hasOwn(dict,node.nodeValue.trim())||writingInternational.has(node.nodeValue.trim())))original.set(node,node.nodeValue);}
+ let node;while((node=walker.nextNode())){if(!node.parentElement.closest('textarea,pre,#status,#result,#import-status,#writing-language')&&(Object.hasOwn(dict,node.nodeValue.trim())||writingInternational.has(node.nodeValue.trim())||localPdfLocales.has(node.nodeValue.trim())))original.set(node,node.nodeValue);}
  languageControl.addEventListener('change',()=>setLanguage(languageControl.value,true));setLanguage(lang,false);
 }
 window.DocMivoLocaleReady?.();
