@@ -66,5 +66,5 @@ if(root?.querySelector('[data-catalog="1"]')){
  all.addEventListener('click',()=>{showAll=!showAll;expanded.clear();filter()});
  function anchor(){const group=groups.find(g=>'#'+g.id===location.hash);if(group){cat='all';search.value='';expanded.add(group.dataset.catalogGroup);filter()}}
  window.addEventListener('hashchange',anchor);document.addEventListener('docmivo:languagechange',localize);
- localize();anchor();
+ localize();anchor();window.DocMivoLocaleReady?.();
 }

@@ -97,3 +97,4 @@ if(localized){
  let node;while((node=walker.nextNode())){if(!node.parentElement.closest('textarea,pre,#status,#result,#import-status')&&Object.hasOwn(dict,node.nodeValue.trim()))original.set(node,node.nodeValue);}
  languageControl.addEventListener('change',()=>setLanguage(languageControl.value,true));setLanguage(lang,false);
 }
+window.DocMivoLocaleReady?.();
