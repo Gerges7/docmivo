@@ -32,8 +32,8 @@ export function tableRows(items){
   const cells=[];let end=-Infinity;
   for(const e of row.cells.sort((a,b)=>a.x-b.x)){
    if(cells.length&&e.x-end<Math.max(8,e.height*.9))cells[cells.length-1].text+=' '+e.text;
-   else cells.push({text:e.text,x:e.x,height:e.height});
-   end=Math.max(end,e.x+e.width);
+   else cells.push({text:e.text,x:e.x,right:e.x+e.width,height:e.height});
+   end=Math.max(end,e.x+e.width);cells[cells.length-1].right=end;
   }
   return cells;
  });
@@ -44,22 +44,34 @@ export function tableRows(items){
  // cell. Otherwise keep the existing approximate per-row extraction.
  const seed=grouped.reduce((a,b)=>b.length>a.length?b:a,[]);
  if(seed.length<2||seed.length>256)return compact();
- const anchors=seed.map(c=>c.x);
  const tolerance=Math.min(12,Math.max(3,...seed.map(c=>c.height*.7)));
- if(anchors.some((x,i)=>i>0&&x-anchors[i-1]<=2*tolerance))return compact();
- let complete=0;const aligned=[];
+ if(seed.some((cell,i)=>i>0&&cell.x-seed[i-1].x<=2*tolerance))return compact();
+ // Each seed cell supplies a left and right anchor. Numeric columns often
+ // share right edges rather than left edges. Require one consistent alignment
+ // per column across at least two complete rows; never use nearest guesses.
+ const full=grouped.filter(row=>row.length===seed.length);
+ if(full.length<2)return compact();
+ const modes=seed.map((cell,i)=>{
+  const left=full.every(row=>Math.abs(row[i].x-cell.x)<=tolerance);
+  const right=Number.isFinite(cell.right)&&full.every(row=>Math.abs(row[i].right-cell.right)<=tolerance);
+  return {left,right};
+ });
+ if(modes.some(m=>!m.left&&!m.right))return compact();
+ const aligned=[];
  for(const row of grouped){
-  const result=Array(anchors.length).fill('');
+  const result=Array(seed.length).fill('');
   let previous=-1;
   for(const cell of row){
-   const matches=anchors.map((x,i)=>Math.abs(x-cell.x)<=tolerance?i:-1).filter(i=>i>=0);
+   const matches=seed.flatMap((anchor,i)=>{
+    const m=modes[i];
+    return (m.left&&Math.abs(anchor.x-cell.x)<=tolerance)||(m.right&&Math.abs(anchor.right-cell.right)<=tolerance)?[i]:[];
+   });
    if(matches.length!==1||matches[0]<=previous)return compact();
    previous=matches[0];result[previous]=cell.text;
   }
-  if(row.length===anchors.length)complete++;
   aligned.push(result);
  }
- return complete>=2?aligned:compact();
+ return aligned;
 }
 function column(n){let s='';for(n++;n;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s}
 export function xlsxParts(pages){
