@@ -1268,6 +1268,24 @@ await check('QR and image guides translate every article paragraph in EN FR ES',
   }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
  }
 });
+await check('Isolated QR runtime validation and download follow selected language',async()=>{
+ for(const [lang,expected,ok] of [['en','Enter a valid URL','QR code generated'],['fr','Saisissez une URL valide','QR code généré'],['es','Introduce una URL válida','Código QR generado']]){
+  const p=await pageAt('/isolated-tools/qr-code?lang='+lang,390);
+  try{
+   await p.waitForFunction(l=>document.documentElement.lang===l&&!!window.DocMivoImageLocale,lang);
+   const status=p.locator('#qrStatus');
+   // Submit directly to exercise application validation instead of native required-field validation.
+   await p.locator('#qrForm').evaluate(el=>el.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
+   assert.ok((await status.innerText()).includes(expected));
+   await p.locator('#qrMode').selectOption('text');
+   await p.locator('[name="text"]').fill('اختبار QR 123');
+   await p.locator('#qrGenerate').click();
+   assert.ok((await status.innerText()).includes(ok));
+   const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#qrDownloadPng').click()]);
+   assert.ok(fs.readFileSync(await d.path()).subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])));
+  }finally{await p.close()}
+ }
+});
 await check('QR and image optimization guides are linked, indexable and usable on mobile',async()=>{
  const hub=await pageAt('/guides',390);
  try{

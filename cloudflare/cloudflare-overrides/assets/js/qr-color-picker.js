@@ -29,9 +29,10 @@
     if (hint && typeof window.DocMivoQRData?.contrast === 'function') {
       const low = window.DocMivoQRData.contrast(currentDark,currentLight) < 4.5;
       hint.dataset.lowContrast = String(low);
-      hint.textContent = low
+      const message = low
         ? 'التباين ضعيف؛ الأفضل رمز داكن وخلفية فاتحة عشان الكاميرا تقرأه.'
         : 'اللونان واضحان. اختبر QR بكاميرا الهاتف قبل طباعته.';
+      if(window.DocMivoImageLocale)window.DocMivoImageLocale.put(hint,message);else hint.textContent=message;
     }
   }
   dark.addEventListener('input',update);
