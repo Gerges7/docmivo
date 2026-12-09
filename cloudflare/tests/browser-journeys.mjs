@@ -1236,6 +1236,21 @@ await check('PDF to PowerPoint produces a valid PPTX ZIP with one image slide pe
  }finally{await p.close();}
 });
 
+await check('PDF compression and merge guide articles are fully localized',async()=>{
+ for(const route of ['/guides/compress-pdf-guide','/guides/merge-pdf-guide']){
+  const p=await pageAt(route,390);
+  try{
+   const article=p.locator('article.prose'),links=await article.locator('a').evaluateAll(els=>els.map(e=>e.getAttribute('href')));
+   for(const lang of ['en','fr','es']){
+    await p.locator('.dm-language').selectOption(lang);
+    assert.ok(!(await article.innerText()).match(/\p{Script=Arabic}/u),route+' '+lang+': '+(await article.innerText()).match(/.{0,35}[\u0600-\u06ff].{0,70}/u)?.[0]);
+    assert.deepEqual(await article.locator('a').evaluateAll(els=>els.map(e=>e.getAttribute('href'))),links);
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,route+' '+lang);
+   }
+   await p.locator('.dm-language').selectOption('ar');assert.match(await article.locator('h1').textContent(),/\p{Script=Arabic}/u);
+  }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
+ }
+});
 await check('QR and image guides translate every article paragraph in EN FR ES',async()=>{
  for(const route of ['/guides/qr-code-guide','/guides/image-optimization-guide']){
   const p=await pageAt(route,390);
