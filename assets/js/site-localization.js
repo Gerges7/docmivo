@@ -38,6 +38,7 @@
   const main=document.querySelector('main');if(main){main.lang=lang;main.dir=i?'ltr':'rtl'}
   if(isolated){root.lang=lang;root.dir=i?'ltr':'rtl'}
   root.dataset.staticLocaleMissing=String(untranslated.size);
+  document.dispatchEvent(new CustomEvent('docmivo:staticlocalechange',{detail:{language:lang}}));
   const notice=document.querySelector('.dm-language-notice');
   if(notice)notice.hidden=lang==='ar'||untranslated.size===0;
  }
