@@ -1895,6 +1895,25 @@ await check('V20 Excel sparse-grid export preserves real cell addresses',async()
   assert.deepEqual(actual,expected.flatMap((row,r)=>row.flatMap((value,col)=>value?[[String.fromCharCode(65+col)+(r+1),'inlineStr',value]]:[])));
  }finally{await p.close()}
 });
+await check('V20 Excel independent table blocks preserve sparse cell addresses',async()=>{
+ const doc=await PDFDocument.create(),font=await doc.embedFont(StandardFonts.Helvetica),page=doc.addPage([595,842]);
+ for(const [text,x,y] of [['Item',40,780],['Quantity',215,780],['Price',390,780],['Pencil',40,744],['2.50',390,744],['Notebook',40,708],['3',215,708],['10.00',390,708],['Code',40,600],['Amount',300,600],['00123',40,564],['1250.75',300,564]])page.drawText(text,{x,y,font,size:12});
+ const p=await pageAt('/tools/pdf-to-excel');
+ try{
+  await p.locator('#file').setInputFiles({name:'two-tables.pdf',mimeType:'application/pdf',buffer:Buffer.from(await doc.save())});
+  await p.locator('#run').click();await p.waitForFunction(()=>!document.getElementById('download').disabled);
+  const [dl]=await Promise.all([p.waitForEvent('download'),p.locator('#download').click()]);
+  const zip=await JSZip.loadAsync(fs.readFileSync(await dl.path()),{checkCRC32:true});
+  const xml=await zip.file('xl/worksheets/sheet1.xml').async('string');
+  const cells=await p.evaluate(source=>{
+   const doc=new DOMParser().parseFromString(source,'application/xml');
+   if(doc.querySelector('parsererror'))throw Error('Invalid XML');
+   const ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+   return [...doc.getElementsByTagNameNS(ns,'c')].map(c=>[c.getAttribute('r'),c.getElementsByTagNameNS(ns,'t')[0].textContent]);
+  },xml);
+  assert.deepEqual(cells,[['A1','Item'],['B1','Quantity'],['C1','Price'],['A2','Pencil'],['C2','2.50'],['A3','Notebook'],['B3','3'],['C3','10.00'],['A4','Code'],['B4','Amount'],['A5','00123'],['B5','1250.75']]);
+ }finally{await p.close()}
+});
 await check('V20 Word serializer creates directional paragraphs and preserves mixed text in DOCX',async()=>{
  const p=await pageAt('/tools/pdf-to-word');
  try{
