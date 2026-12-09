@@ -189,6 +189,36 @@ await check('Visual comparison finds real rendered pixel differences',async()=>{
  const p=await pageAt('/tools/pdf-visual-compare');try{const a=await makePdf([300]);const doc=await PDFDocument.load(a);doc.getPage(0).drawRectangle({x:10,y:20,width:100,height:100});const b=Buffer.from(await doc.save());await p.locator('#first').setInputFiles({name:'a.pdf',mimeType:'application/pdf',buffer:a});await p.locator('#second').setInputFiles({name:'b.pdf',mimeType:'application/pdf',buffer:b});await p.locator('#run').click();await p.waitForFunction(()=>!document.getElementById('download').disabled);assert.ok(JSON.parse(await p.locator('#result').textContent()).changedPixels>0);const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#download').click()]);assert.equal(d.suggestedFilename(),'pdf-visual-difference.png');
  }finally{await p.close()}
 });
+await check('V20 writing and Office language preferences include French and Spanish',async()=>{
+ const p=await pageAt('/tools/word-counter',390);
+ try{
+  await p.locator('#source').fill('User text: hello world');
+  for(const [lang,title,button,words] of [['fr','Compteur de mots','Exécuter','Mots :'],['es','Contador de palabras','Ejecutar','Palabras:']]){
+   await p.locator('#writing-language').selectOption(lang);
+   assert.equal(await p.locator('h1').textContent(),title);
+   assert.equal(await p.locator('#run').textContent(),button);
+   assert.equal(await p.locator('#source').inputValue(),'User text: hello world');
+   await p.locator('#run').click();
+   await p.waitForFunction(prefix=>document.getElementById('result').textContent.includes(prefix),words);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+  }
+  await p.reload({waitUntil:'domcontentloaded'});
+  await p.waitForFunction(()=>document.documentElement.lang==='es'&&!document.documentElement.dataset.localePending);
+  assert.equal(await p.locator('h1').textContent(),'Contador de palabras');
+  await p.goto(BASE+'/tools/pdf-to-word',{waitUntil:'domcontentloaded'});
+  await p.waitForFunction(()=>document.documentElement.lang==='es'&&!document.documentElement.dataset.localePending);
+  assert.equal(await p.locator('h1').textContent(),'PDF a Word (solo texto)');
+  await p.goto(BASE+'/tools/ai-translator',{waitUntil:'domcontentloaded'});
+  await p.waitForFunction(()=>document.documentElement.lang==='es'&&!document.documentElement.dataset.localePending);
+  assert.equal(await p.locator('h1').textContent(),'Traductor IA');
+  await p.locator('#language').selectOption('French');
+  await p.locator('#source').fill('Keep this text unchanged.');
+  await p.locator('#writing-language').selectOption('fr');
+  assert.equal(await p.locator('#language').inputValue(),'French');
+  assert.equal(await p.locator('#source').inputValue(),'Keep this text unchanged.');
+  assert.match(await p.locator('label[for="language"]').textContent(),/Langue cible/);
+ }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
+});
 await check('Writing preview homepage link, mobile theme and Arabic AI controls',async()=>{
  const home=await pageAt('/');try{assert.equal(await home.locator('#writing-preview a[href="/tools/writing-suite"]').count(),1)}finally{await home.close()}
  const p=await pageAt('/tools/ai-translator',390);
