@@ -1940,6 +1940,7 @@ await check('OCR force mode recognizes a clear English scan and exports TXT',asy
 });
 
 import {scanCases,scoreTranscript,parseOcrOutput} from './ocr-quality-metrics.mjs';
+import {parseTsvWords,geometryCandidate} from './ocr-bidi-diagnostics.mjs';
 // V20 diagnostic OCR benchmark. Quality thresholds are not certified yet.
 // Report dependency failures separately; never substitute a fabricated transcript.
 await check('V20 OCR diagnostic benchmark records measured CER and WER',async()=>{
@@ -1951,6 +1952,19 @@ await check('V20 OCR diagnostic benchmark records measured CER and WER',async()=
   try{
    p=await pageAt('/tools/ocr-pdf');
    await p.waitForFunction(()=>!!window.PDFLib&&!!window.pdfjsLib&&!!window.Tesseract?.createWorker,{timeout:45000});
+   // Capture TSV from the same recognition call. This hook exists only in synthetic QA.
+   await p.evaluate(()=>{
+    const original=window.Tesseract.createWorker;
+    window.__ocrQaTsv=null;
+    window.Tesseract.createWorker=async function(...args){
+     const worker=await original.apply(this,args),recognize=worker.recognize.bind(worker);
+     worker.recognize=async (image,options,output,...rest)=>{
+      const result=await recognize(image,options,{...output,tsv:true},...rest);
+      window.__ocrQaTsv=result?.data?.tsv??null;return result;
+     };
+     return worker;
+    };
+   });
    const image=await p.evaluate(({text,fontSize,direction})=>{
     const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=240;
     const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
@@ -1970,14 +1984,20 @@ await check('V20 OCR diagnostic benchmark records measured CER and WER',async()=
    assert.equal(download.suggestedFilename(),'ocr-text.txt');
    const bytes=fs.readFileSync(await download.path()),pages=parseOcrOutput(bytes.toString('utf8'));
    assert.equal(pages.length,1);assert.equal(pages[0].page,1);assert.equal(pages[0].mode,'OCR');
-   row.metrics=scoreTranscript(c.text,pages[0].text);row.outputSha256=createHash('sha256').update(bytes).digest('hex');row.status='measured';
+   row.metrics=scoreTranscript(c.text,pages[0].text);
+   const tsv=await p.evaluate(()=>window.__ocrQaTsv);
+   const lines=parseTsvWords(tsv);
+   row.geometry={lines,candidate:geometryCandidate(lines,c.direction)};
+   if(row.geometry.candidate.status==='candidate')row.geometry.metrics=scoreTranscript(c.text,row.geometry.candidate.text);
+   row.direction=c.direction;
+row.outputSha256=createHash('sha256').update(bytes).digest('hex');row.status='measured';
   }catch(error){row.status='execution-error';row.error=String(error);if(p)row.uiStatus=await p.locator('#status').textContent({timeout:2000}).catch(()=>null);}
   finally{row.elapsedMs=Date.now()-start;if(p)await p.close();results.push(row);}
  }
  fs.writeFileSync(path.join(OUT,'ocr-quality-benchmark.json'),JSON.stringify({schema:1,normalization:'NFC + collapsed whitespace; case, letters, punctuation, numbers and order retained',certification:'not-certified',results},null,2)+'\n');
- console.log('OCR DIAGNOSTIC '+JSON.stringify(results.map(r=>({id:r.id,status:r.status,cer:r.metrics?.cer,wer:r.metrics?.wer,error:r.error}))));
+ console.log('OCR DIAGNOSTIC '+JSON.stringify(results.map(r=>({id:r.id,status:r.status,cer:r.metrics?.cer,wer:r.metrics?.wer,geometry:r.geometry?.candidate.status,geometryCer:r.geometry?.metrics?.cer,geometryWer:r.geometry?.metrics?.wer,error:r.error}))));
  assert.equal(results.length,scanCases.length);
- const mixed=results.filter(r=>r.language.includes('+')&&r.imageSha256);
+ const mixed=results.filter(r=>r.expected==='رقم الفاتورة INV 2026'&&r.imageSha256);
  assert.equal(new Set(mixed.map(r=>r.imageSha256)).size,mixed.length?1:0,'Bilingual configurations must use identical raster input');
  // Keep existing English OCR regression strict; diagnostic rows cannot confer certification.
 });

@@ -33,5 +33,9 @@ export const scanCases=Object.freeze([
  {id:'english-small-text',language:'eng',direction:'ltr',text:'Invoice total 1250.75 EGP',fontSize:32},
  {id:'mixed-english-first-line',language:'eng+ara',direction:'rtl',text:'رقم الفاتورة INV 2026',fontSize:64,layout:'line'},
  {id:'mixed-arabic-first-block',language:'ara+eng',direction:'rtl',text:'رقم الفاتورة INV 2026',fontSize:64,layout:'block'},
- {id:'mixed-english-first-block',language:'eng+ara',direction:'rtl',text:'رقم الفاتورة INV 2026',fontSize:64,layout:'block'}
+ {id:'mixed-english-first-block',language:'eng+ara',direction:'rtl',text:'رقم الفاتورة INV 2026',fontSize:64,layout:'block'},
+ {id:'mixed-rtl-two-runs',language:'ara+eng',direction:'rtl',text:'رقم INV 2026 كود ABC 123',fontSize:64},
+ {id:'mixed-ltr-base',language:'eng+ara',direction:'ltr',text:'Invoice رقم الفاتورة ABC 123',fontSize:64},
+ {id:'mixed-punctuation',language:'ara+eng',direction:'rtl',text:'المبلغ 1250.75 EGP',fontSize:64},
+ {id:'arabic-spaced',language:'ara',direction:'rtl',text:'تاريخ التقرير 2026',fontSize:64}
 ]);
