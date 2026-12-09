@@ -1037,6 +1037,23 @@ await check('Featured homepage tools and dark theme contrast across core surface
   await assertContrast(['.writing-wrap h1','#source','#writing-theme','.writing-wrap label']);
  }finally{await p.evaluate(()=>{localStorage.removeItem('docmivo.theme');localStorage.removeItem('docmivo.language')});await p.close()}
 });
+await check('V20 homepage quick links, mobile readability and keyboard focus',async()=>{
+ const p=await pageAt('/',390);
+ try{
+  const quick=p.locator('.dm-quick-grid a');
+  assert.deepEqual(await quick.evaluateAll(els=>els.map(a=>a.getAttribute('href'))),['/tools/compress-pdf','/tools/extract-pages','/tools/merge-pdf']);
+  for(const lang of ['ar','en','fr','es']){
+   await p.locator('.dm-language').selectOption(lang);
+   await p.waitForFunction(l=>document.querySelector('#tools')?.lang===l,lang);
+   if(lang!=='ar')assert.doesNotMatch(await p.locator('.dm-quick-start').innerText(),/\p{Script=Arabic}/u);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+  }
+  const widths=await p.locator('[data-catalog-group="organize"] .dm-catalog-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns);
+  assert.equal(widths.trim().split(/\s+/).length,1);
+  await quick.first().focus();
+  assert.equal(await p.evaluate(()=>document.activeElement===document.querySelector('.dm-quick-grid a')),true);
+ }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
+});
 await check('Homepage localization covers legacy and new catalog cards in four languages',async()=>{
  const p=await pageAt('/');
  try{

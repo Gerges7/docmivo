@@ -57,6 +57,7 @@ if(root?.querySelector('[data-catalog="1"]')){
   search.placeholder=text('ابحث عن أي أداة: دمج، Word، ترجمة، QR…','Search tools: merge, Word, translate, QR…','Rechercher : fusion, Word, traduction, QR…','Buscar: unir, Word, traducir, QR…');
   search.setAttribute('aria-label',text('البحث في الأدوات','Search tools','Rechercher des outils','Buscar herramientas'));
   root.querySelector('.dm-catalog-categories').setAttribute('aria-label',text('تصنيفات الأدوات','Tool categories','Catégories d’outils','Categorías de herramientas'));
+  document.querySelector('.dm-quick-start')?.setAttribute('aria-label',text('اختصارات الأدوات الشائعة','Featured tool shortcuts','Raccourcis des outils vedettes','Accesos directos a herramientas destacadas'));
   const menu=document.querySelector('.menu-btn');if(menu)menu.setAttribute('aria-label',text('القائمة','Menu','Menu','Menú'));
   filter();
  }

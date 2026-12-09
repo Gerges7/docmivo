@@ -70,12 +70,9 @@ const LIST_UI = `
 const QUICK_START = `<section class="dm-quick-start" aria-label="اختصارات الأدوات الشائعة">
  <div class="container"><div class="dm-quick-title"><strong>ابدأ من هنا</strong><span>اختار المهمة اللي محتاجها وابدأ فورًا</span></div>
  <div class="dm-quick-grid">
-  <a href="/tools/merge-pdf"><span aria-hidden="true">🔗</span>دمج PDF</a>
   <a href="/tools/compress-pdf"><span aria-hidden="true">🗜️</span>ضغط PDF</a>
-  <a href="/tools/split-pdf"><span aria-hidden="true">✂️</span>تقسيم PDF</a>
-  <a href="/tools/ocr-pdf"><span aria-hidden="true">👁️</span>OCR PDF</a>
-  <a href="/tools/images-to-pdf"><span aria-hidden="true">🖼️</span>صور إلى PDF</a>
-  <a href="/tools/qr-code"><span aria-hidden="true">▦</span>QR Code</a>
+  <a href="/tools/extract-pages"><span aria-hidden="true">📄</span>استخراج صفحات</a>
+  <a href="/tools/merge-pdf"><span aria-hidden="true">🔗</span>دمج PDF</a>
  </div></div></section>\n`;
 
 export function improveHome(html){
@@ -207,7 +204,7 @@ section[id],main[id]{scroll-margin-top:90px}
  .hero p{font-size:16px}.hero-card{display:none}
  .dm-quick-start{padding:8px 0}
  .dm-quick-start .container{padding:15px}
- .dm-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dm-quick-grid{grid-template-columns:1fr}
  .dm-quick-grid a{justify-content:flex-start;padding:10px 12px;min-height:48px}
  .categories{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:10px;scrollbar-width:thin}
  .categories .chip{white-space:nowrap;flex-shrink:0;min-height:44px}
