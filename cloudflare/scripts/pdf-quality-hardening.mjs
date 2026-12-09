@@ -54,17 +54,22 @@ const COMPRESS_NEW = `} else if(slug==='compress-pdf'||slug==='grayscale-pdf'){
       status('الملف الأصلي بالفعل ضمن الحجم المستهدف ('+Math.ceil(raw.byteLength/1024)+' KB). لا حاجة إلى تعديل الملف.','ok');return;
      }
      if(target!==null&&pdf.numPages>100)throw new Error('الضغط بحجم مستهدف يدعم حتى 100 صفحة في العملية الواحدة. قسّم المستند إلى أجزاء.');
-     let hasText=false;
+     let hasText=false,hasAnnotations=false;
      if(mode==='auto'){
       status('فحص طبقات النص للحفاظ على البحث والنسخ…');
       for(let i=1;i<=pdf.numPages;i++){
        const p=await pdf.getPage(i),content=await p.getTextContent();
-       if(content.items.some(x=>typeof x.str==='string'&&x.str.trim().length>0)){hasText=true;break;}
+       if(content.items.some(x=>typeof x.str==='string'&&x.str.trim().length>0))hasText=true;
+       // Image-only documents may still have links, widgets or annotations.
+       // Automatic rasterization must not silently discard them.
+       if((await p.getAnnotations({intent:'any'})).length>0)hasAnnotations=true;
+       if(hasText&&hasAnnotations)break;
       }
+      if(hasAnnotations&&!hasText)throw new Error('يحتوي الملف على روابط أو نماذج أو تعليقات. احتفظ بالأصل أو اختر الضغط بالصور صراحةً؛ قد تفقد العناصر التفاعلية.');
      }
      if(docmivoCompressionPolicy(mode,hasText)==='preserve-text'){
       status('الملف يحتوي نصًا قابلًا للبحث؛ نحاول تقليل الحجم دون تحويله إلى صور…');
-      const doc=await PDFDocument.load(raw);
+      const doc=await PDFDocument.load(raw,{updateMetadata:false});
       const result=await doc.save({useObjectStreams:true});
       if(result.byteLength>=files[0].size)
        throw new Error('هذا PDF يحتوي نصًا قابلًا للنسخ ولم تنجح إعادة تعبئته في تقليل حجمه. يمكنك اختيار «ضغط بالصور» إذا كنت تقبل فقدان النص القابل للتحديد، أو الاحتفاظ بالأصل.');

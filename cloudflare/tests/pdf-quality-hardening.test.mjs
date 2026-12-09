@@ -37,7 +37,7 @@ test('smart OCR prefers text layer, forced OCR overrides it',()=>{
 test('compression branch prevents silent text loss and warns when not smaller',()=>{
  const js=patchPdfEngine(demoEngine);
  assert.match(js,/docmivoCompressionPolicy\(mode,hasText\)/);
- assert.match(js,/PDFDocument\.load\(raw\)/);
+ assert.match(js,/PDFDocument\.load\(raw,\{updateMetadata:false\}\)/);
  assert.match(js,/useObjectStreams:true/);
  assert.match(js,/result\.byteLength>=files\[0\]\.size/);
  assert.match(js,/hasText=true/);
@@ -96,10 +96,11 @@ test('site patch only writes expected three built files',()=>{
  }finally{rmSync(dist,{recursive:true,force:true});}
 });
 
-function simulatedProcessingEnv({hasText=false,pages=1,compressionBytes=350,ocrMode='smart',inputBytes=1000,targetKB='',trialSizes=null}={}) {
+function simulatedProcessingEnv({hasText=false,hasAnnotations=false,pages=1,compressionBytes=350,compressionMode='auto',ocrMode='smart',inputBytes=1000,targetKB='',trialSizes=null}={}) {
  const attempts={download:[],status:[],loaded:0,created:0,rendered:0,workers:0,recognized:0,terminated:0,destroyed:0};
  const page=i=>({
   getTextContent:async()=>({items:hasText===true || (Array.isArray(hasText)&&hasText[i-1]) ? [{str:'Original embedded text on page '+i}] : []}),
+  getAnnotations:async()=>hasAnnotations===true||(Array.isArray(hasAnnotations)&&hasAnnotations[i-1])?[{subtype:'Widget'}]:[],
   getViewport:({scale})=>({width:612*scale,height:792*scale})
  });
  const pdf={numPages:pages,getPage:async i=>page(i),destroy:async()=>{attempts.destroyed++}};
@@ -114,7 +115,7 @@ function simulatedProcessingEnv({hasText=false,pages=1,compressionBytes=350,ocrM
    }}
   },
   window:{Tesseract:{createWorker:async()=>{attempts.workers++;return worker}}},
-  $:id=>({value:({ '#quality':'0.82','#scale':'1.35','#compressMode':'auto','#compressTargetKB':targetKB,'#ocrLang':'eng','#ocrStrategy':ocrMode})[id]}),
+  $:id=>({value:({ '#quality':'0.82','#scale':'1.35','#compressMode':compressionMode,'#compressTargetKB':targetKB,'#ocrLang':'eng','#ocrStrategy':ocrMode})[id]}),
   status:(v)=>attempts.status.push(v),
   download:(blob,name)=>attempts.download.push({blob,name}),
   renderCanvasFromPage:async()=>{attempts.rendered++;return {width:20,height:20}},
@@ -214,4 +215,20 @@ test('target input is optional and bounded',async()=>{
  const {env,attempts}=simulatedProcessingEnv({inputBytes:50000,targetKB:'0'});
  await assert.rejects(()=>simulateProcessing('compress-pdf',env),/حجمًا مستهدفًا صحيحًا/);
  assert.equal(attempts.download.length,0);
+});
+
+test('auto compression never rasterizes a non-text PDF with annotations',async()=>{
+ const {env,attempts}=simulatedProcessingEnv({hasAnnotations:[false,true],pages:2});
+ await assert.rejects(simulateProcessing('compress-pdf',env),/روابط أو نماذج أو تعليقات/);
+ assert.equal(attempts.rendered,0);assert.equal(attempts.download.length,0);assert.equal(attempts.destroyed,1);
+});
+test('text-bearing documents with annotations still use the non-raster path',async()=>{
+ const {env,attempts}=simulatedProcessingEnv({hasText:[false,true],hasAnnotations:[true,false],pages:2});
+ await simulateProcessing('compress-pdf',env);
+ assert.equal(attempts.rendered,0);assert.equal(attempts.loaded,1);assert.equal(attempts.download.length,1);
+});
+test('explicit raster selection remains available with annotations',async()=>{
+ const {env,attempts}=simulatedProcessingEnv({hasAnnotations:true,compressionMode:'raster'});
+ await simulateProcessing('compress-pdf',env);
+ assert.equal(attempts.rendered,1);assert.equal(attempts.download.length,1);
 });
