@@ -1,3 +1,4 @@
+import {writingInternational} from './writing-international.mjs';
 // Shared preferences, without reading or storing any document content.
 const root=document.documentElement;
 function read(key,fallback){try{return localStorage.getItem(key)||fallback}catch{return fallback}}
@@ -77,12 +78,13 @@ const dict={
  'Client verification unavailable.':'تعذّر التحقق من العميل.','No valid result returned.':'لم تُرجع الخدمة نتيجة صالحة.','Request failed.':'تعذّر تنفيذ الطلب.',
  'Request timed out. Check your connection and try later.':'انتهت مهلة الطلب. تحقق من الاتصال وحاول لاحقًا.'
 };
-let lang=localized&&read('docmivo.language','en')==='ar'?'ar':'en';
+const supported=['en','ar','fr','es'];
+let lang=localized?read('docmivo.language','en'):'en';if(!supported.includes(lang))lang='en';
 const original=new Map();
-function translate(s){return lang==='ar'?(dict[s]||s):s}
+function translate(s){return lang==='ar'?(Object.hasOwn(dict,s)?dict[s]:s):lang==='fr'||lang==='es'?(writingInternational.get(s)?.[lang==='fr'?0:1]||s):s}
 export function writingMessage(s){return translate(s)}
 function setLanguage(next,persist){
- lang=next==='ar'?'ar':'en';if(persist)save('docmivo.language',lang);
+ lang=supported.includes(next)?next:'en';if(persist)save('docmivo.language',lang);
  root.lang=lang;root.dir=lang==='ar'?'rtl':'ltr';
  for(const [node,source] of original)node.nodeValue=source.replace(source.trim(),translate(source.trim()));
  if(languageControl)languageControl.value=lang;
@@ -94,7 +96,7 @@ media.addEventListener('change',()=>{if(theme==='system')applyTheme()});applyThe
 if(localized){
  // Snapshot only static known text; never traverse entered text, results or dynamic statuses.
  const walker=document.createTreeWalker(document.querySelector('.writing-wrap'),NodeFilter.SHOW_TEXT);
- let node;while((node=walker.nextNode())){if(!node.parentElement.closest('textarea,pre,#status,#result,#import-status')&&Object.hasOwn(dict,node.nodeValue.trim()))original.set(node,node.nodeValue);}
+ let node;while((node=walker.nextNode())){if(!node.parentElement.closest('textarea,pre,#status,#result,#import-status,#writing-language')&&(Object.hasOwn(dict,node.nodeValue.trim())||writingInternational.has(node.nodeValue.trim())))original.set(node,node.nodeValue);}
  languageControl.addEventListener('change',()=>setLanguage(languageControl.value,true));setLanguage(lang,false);
 }
 window.DocMivoLocaleReady?.();
