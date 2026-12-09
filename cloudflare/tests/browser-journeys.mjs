@@ -904,7 +904,10 @@ await check('Isolated PDF merge rejects parent inspection and produces ordered r
   assert.equal(await p.evaluate(()=>{try{void document.querySelector('iframe').contentWindow.document;return false;}catch(e){return e.name==='SecurityError';}}),true);
   const first=await makePdf([320,420]),second=await makePdf([620]);
   await frame.locator('#fileInput').setInputFiles([{name:'one.pdf',mimeType:'application/pdf',buffer:first},{name:'two.pdf',mimeType:'application/pdf',buffer:second}]);
-  await frame.locator('#dm-workflow-options summary').click();
+  await frame.locator('#controls.show').waitFor({state:'visible'});
+  const options=frame.locator('#dm-workflow-options');
+  await options.waitFor({state:'visible'});
+  if(await options.getAttribute('open')===null)await options.locator('summary').click();
   await frame.locator('#dm-workflow-pages').fill('3,1');
   await frame.locator('#dm-workflow-rotate').selectOption('90');
   await frame.locator('#dm-workflow-metadata').check();
@@ -1912,6 +1915,36 @@ await check('OCR review allows local editing before download and clears old resu
   assert.equal(await p.locator('#ocrReviewPanel').isVisible(),false);
   assert.equal(await p.locator('#ocrReviewText').inputValue(),'');
  }finally{await p.close();}
+});
+await check('V20 experimental OCR suggestion preserves and restores the original',async()=>{
+ const p=await pageAt('/tools/ocr-pdf');
+ try{
+  await p.waitForFunction(()=>!!window.PDFLib&&!!window.pdfjsLib&&!!window.Tesseract?.createWorker,{timeout:45000});
+  const png=Buffer.from(await p.evaluate(()=>{
+   const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=240;
+   const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,1200,240);
+   ctx.font='bold 64px Arial, sans-serif';ctx.direction='rtl';ctx.textAlign='right';ctx.fillStyle='#000';
+   ctx.fillText('رقم الفاتورة INV 2026',1160,145);return canvas.toDataURL('image/png').split(',')[1];
+  }),'base64');
+  const doc=await PDFDocument.create(),pg=doc.addPage([595,842]),im=await doc.embedPng(png);
+  pg.drawImage(im,{x:40,y:600,width:515,height:103});
+  const buffer=Buffer.from(await doc.save());
+  await p.locator('#fileInput').setInputFiles([{name:'mixed.pdf',mimeType:'application/pdf',buffer}]);
+  assert.equal(await p.locator('#ocrBidiDirection').inputValue(),'off');
+  await p.locator('#ocrLang').selectOption('ara+eng');await p.locator('#ocrStrategy').selectOption('force');
+  await p.locator('#ocrDetail').selectOption('balanced');await p.locator('#ocrLayout').selectOption('line');
+  await p.locator('#ocrBidiDirection').selectOption('rtl');
+  let downloads=0;p.on('download',()=>downloads++);
+  await p.locator('#runTool').click();await p.locator('#ocrCandidatePanel').waitFor({state:'visible',timeout:120000});
+  const original=await p.locator('#ocrReviewText').inputValue(),suggestion=await p.locator('#ocrCandidateText').inputValue();
+  assert.equal(downloads,0);
+  assert.equal(parseOcrOutput(suggestion)[0].text,'رقم الفاتورة INV 2026');
+  assert.notEqual(original,suggestion);
+  await p.locator('#ocrApplyCandidate').click();assert.equal(await p.locator('#ocrReviewText').inputValue(),suggestion);
+  await p.locator('#ocrRestoreOriginal').click();assert.equal(await p.locator('#ocrReviewText').inputValue(),original);
+  await p.locator('#fileInput').setInputFiles([{name:'new.pdf',mimeType:'application/pdf',buffer}]);
+  assert.equal(await p.locator('#ocrCandidateText').inputValue(),'');assert.equal(await p.locator('#ocrCandidatePanel').isVisible(),false);
+ }finally{await p.close()}
 });
 await check('OCR force mode recognizes a clear English scan and exports TXT',async()=>{
  const p=await pageAt('/tools/ocr-pdf');

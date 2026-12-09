@@ -1,3 +1,4 @@
+import {parseTsvWords,geometryCandidate} from '../tests/ocr-bidi-diagnostics.mjs';
 /**
  * DocMivo V18.4: safe PDF compression and efficient, honest browser OCR.
  * Build-time patch of generated cloudflare/dist only. Never changes Vercel originals.
@@ -135,7 +136,10 @@ const OCR_NEW = `} else if(slug==='ocr-pdf'){
    const pdf=await pdfjsLib.getDocument({data:raw}).promise;
    const lang=docmivoOcrLanguages($('#ocrLang').value),strategy=$('#ocrStrategy')?.value||'smart';
    if(strategy!=='smart'&&strategy!=='force')throw new Error('وضع OCR غير معروف.');
-   let worker=null,allText='',nonempty=0,readFromPdf=0,ocrPages=0,pageInProgress=0;
+   let worker=null,allText='',candidateText='',candidatePages=0,nonempty=0,readFromPdf=0,ocrPages=0,pageInProgress=0;
+   const direction=$('#ocrBidiDirection')?.value,compare=['rtl','ltr'].includes(direction)&&$('#ocrLayout')?.value==='line';
+   const candidatePanel=$('#ocrCandidatePanel'),candidateOutput=$('#ocrCandidateText'),applyCandidate=$('#ocrApplyCandidate'),restoreOriginal=$('#ocrRestoreOriginal');
+   if(candidatePanel)candidatePanel.hidden=true;if(candidateOutput)candidateOutput.value='';if(applyCandidate)applyCandidate.onclick=null;if(restoreOriginal)restoreOriginal.onclick=null;
    const reviewPanel=$('#ocrReviewPanel'),reviewText=$('#ocrReviewText'),reviewDownload=$('#ocrReviewDownload');
    if(reviewPanel)reviewPanel.hidden=true;
    if(reviewText)reviewText.value='';
@@ -152,6 +156,7 @@ const OCR_NEW = `} else if(slug==='ocr-pdf'){
      }
      if(docmivoUseTextLayer(strategy,embedded)){
       allText+='\\n\\n--- Page '+i+' (embedded text) ---\\n'+embedded;
+      if(compare)candidateText+='\\n\\n--- Page '+i+' (embedded text) ---\\n'+embedded;
       nonempty++;readFromPdf++;continue;
      }
      const base=page.getViewport({scale:1});
@@ -171,7 +176,8 @@ const OCR_NEW = `} else if(slug==='ocr-pdf'){
        const ctx=canvas.getContext('2d'),pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
        if(docmivoOcrEnhancePixels(pixels.data))ctx.putImageData(pixels,0,0);
       }
-      const result=await worker.recognize(canvas),value=String(result?.data?.text||'').trim();
+      const result=compare?await worker.recognize(canvas,{}, {text:true,tsv:true}):await worker.recognize(canvas),value=String(result?.data?.text||'').trim();
+      if(compare){const suggestion=geometryCandidate(parseTsvWords(result?.data?.tsv),direction);const changed=suggestion.status==='candidate'&&suggestion.text!==value;if(changed)candidatePages++;candidateText+='\\n\\n--- Page '+i+' (OCR) ---\\n'+(changed?suggestion.text:value);}
       allText+='\\n\\n--- Page '+i+' (OCR) ---\\n'+value;
       if(value)nonempty++;
       ocrPages++;
@@ -179,8 +185,9 @@ const OCR_NEW = `} else if(slug==='ocr-pdf'){
     }
     if(!nonempty)throw new Error('لم يتم التعرف على نص في الملف. جرّب لغة أخرى أو ملفًا أوضح.');
     if(files[0]!==sourceFile)throw new Error('تغير الملف أثناء المعالجة. شغّل OCR على الملف الجديد.');
-    if($('#ocrReviewBeforeDownload')?.checked===true&&reviewPanel&&reviewText&&reviewDownload){
+    if(($('#ocrReviewBeforeDownload')?.checked===true||compare)&&reviewPanel&&reviewText&&reviewDownload){
      reviewText.value=allText.trimStart();reviewPanel.hidden=false;
+     if(compare&&candidatePanel&&candidateOutput&&applyCandidate&&restoreOriginal){candidatePanel.hidden=false;candidateOutput.value=candidatePages?candidateText.trimStart():'';applyCandidate.disabled=!candidatePages;applyCandidate.onclick=()=>{if(!candidatePanel.hidden&&candidatePages)reviewText.value=candidateText.trimStart();};restoreOriginal.onclick=()=>{if(!candidatePanel.hidden)reviewText.value=allText.trimStart();};}
      reviewDownload.onclick=()=>{if(reviewPanel.hidden)return;const value=reviewText.value;if(!value.trim()){status('أضف نصًا قبل التنزيل.','err');return;}download(new Blob([value],{type:'text/plain;charset=utf-8'}),'ocr-text.txt');};
     }else download(new Blob([allText.trimStart()],{type:'text/plain;charset=utf-8'}),'ocr-text.txt');
     status('تم استخراج النص من '+pdf.numPages+' صفحة ('+readFromPdf+' بنص أصلي و'+ocrPages+' باستخدام OCR). الملف الناتج TXT، ويُفضّل مراجعة الأرقام والأسماء.'+($('#ocrReviewBeforeDownload')?.checked===true?' يمكنك تعديل النص في لوحة المراجعة قبل تنزيله.':''),'ok');
@@ -198,7 +205,7 @@ export function patchPdfEngine(source) {
   if(src.split(SUCCESS_OLD).length!==2)throw new Error('V18.4: success status patch missing/duplicate');
   src=src.replace(SUCCESS_OLD,SUCCESS_NEW);
   return src.replace('function parsePages(expr,total){',
-    [docmivoCompressionPolicy.toString(),docmivoOcrLanguages.toString(),docmivoUseTextLayer.toString(),'function parsePages(expr,total){'].join('\n'));
+    [parseTsvWords.toString(),geometryCandidate.toString(),docmivoCompressionPolicy.toString(),docmivoOcrLanguages.toString(),docmivoUseTextLayer.toString(),'function parsePages(expr,total){'].join('\n'));
 }
 
 const COMPRESS_NOTICE = 'هذه الطريقة تعيد بناء الصفحات كصور لتقليل الحجم، لذلك قد لا يبقى النص قابلًا للتحديد.';
@@ -216,8 +223,8 @@ export function patchOcrPage(html) {
   if(html.includes('id="ocrStrategy"'))throw new Error('V18.4: OCR page already patched');
   const newUI='<div class="field"><label for="ocrStrategy">طريقة استخراج النص</label><select id="ocrStrategy"><option value="smart" selected>ذكي: استخدم النص الأصلي إذا وجد، وOCR للصفحات المصورة</option><option value="force">OCR بصري لكل الصفحات</option></select></div><div class="notice" style="margin-top:14px">الناتج ملف TXT نصي، وليس PDF قابلًا للبحث. المعالجة على جهازك؛ يحتاج OCR تنزيل محرك وملفات اللغة أول استخدام.</div>';
   const reviewToggle='<p><label><input type="checkbox" id="ocrReviewBeforeDownload"> مراجعة النص وتعديله قبل تنزيله (اختياري)</label></p>';
-  const panel='<section id="ocrReviewPanel" class="content-block" hidden><h2>مراجعة النص المستخرج</h2><p>صحح الكلمات والأسماء والأرقام عند الحاجة. لا يُرسل النص إلى الخادم.</p><label for="ocrReviewText">النص المستخرج</label><textarea id="ocrReviewText" dir="auto" rows="12" style="width:100%;box-sizing:border-box;resize:vertical" spellcheck="false"></textarea><button id="ocrReviewDownload" type="button" class="btn btn-primary">تنزيل النص بعد المراجعة</button></section>';
-  let result=html.replace('<div class="notice" style="margin-top:14px">أول استخدام قد يحتاج تنزيل ملفات لغة OCR إلى المتصفح، وقد تكون العملية أبطأ على الهاتف.</div>',newUI+reviewToggle);
+  const panel='<section id="ocrReviewPanel" class="content-block" hidden><h2>مراجعة النص المستخرج</h2><p>صحح الكلمات والأسماء والأرقام عند الحاجة. لا يُرسل النص إلى الخادم.</p><label for="ocrReviewText">النص المستخرج</label><textarea id="ocrReviewText" dir="auto" rows="12" style="width:100%;box-sizing:border-box;resize:vertical" spellcheck="false"></textarea><button id="ocrReviewDownload" type="button" class="btn btn-primary">تنزيل النص بعد المراجعة</button><div id="ocrCandidatePanel" hidden><h3>اقتراح ترتيب الكلمات</h3><p>راجع الاقتراح مقابل المستند. إذا كان الحقل فارغًا، فلا يوجد اقتراح آمن لهذه الصفحات.</p><label for="ocrCandidateText">النص المقترح</label><textarea id="ocrCandidateText" readonly dir="auto" rows="8" style="width:100%;box-sizing:border-box"></textarea><button id="ocrApplyCandidate" type="button" class="btn btn-ghost">استخدام الاقتراح بدل النص الحالي</button><button id="ocrRestoreOriginal" type="button" class="btn btn-ghost">استعادة النص الأصلي</button></div></section>';
+  let result=html.replace('<div class="notice" style="margin-top:14px">أول استخدام قد يحتاج تنزيل ملفات لغة OCR إلى المتصفح، وقد تكون العملية أبطأ على الهاتف.</div>',newUI+reviewToggle+'<div class="field"><label for="ocrBidiDirection">اقتراح ترتيب الكلمات (تجريبي، لسطر واحد فقط)</label><select id="ocrBidiDirection"><option value="off">بدون اقتراح</option><option value="rtl">اتجاه السطر من اليمين إلى اليسار</option><option value="ltr">اتجاه السطر من اليسار إلى اليمين</option></select><small>يعمل مع اختيار سطر واحد فقط ويعرض اقتراحًا للمراجعة دون استبدال النص الأصلي تلقائيًا.</small></div>');
   if(result.includes('<div class="status" id="status"></div>'))result=result.replace('<div class="status" id="status"></div>','<div class="status" id="status"></div>'+panel);
   else result+=panel;
   return result;
