@@ -277,6 +277,20 @@ await check('Worker health and publicly advertised service',async()=>{
  assert.equal(j.service,'docmivo-cloudflare');
  assert.equal(j.ok,true);
 });
+await check('V20 multilingual catalog aliases and Escape reset preserve featured ordering',async()=>{
+ const p=await pageAt('/',390);
+ try{
+  await p.locator('#dmResults').waitFor({state:'visible'});
+  const search=p.locator('#toolSearch');
+  for(const [q,slug] of [['تصغير حجم بي دي اف','compress-pdf'],['réduire taille','compress-pdf'],['تجميع بي دي اف','merge-pdf'],['تغيير مقاس صورة','image-resize']]){
+   await search.fill(q);
+   await p.locator('[data-tool="'+slug+'"]').waitFor({state:'visible'});
+  }
+  await search.press('Escape');
+  assert.equal(await search.inputValue(),'');
+  assert.deepEqual(await p.locator('[data-catalog-group="organize"] [data-tool]:visible').evaluateAll(els=>els.map(e=>e.dataset.tool)),['compress-pdf','extract-pages','merge-pdf']);
+ }finally{await p.close()}
+});
 await check('Homepage, search, and mobile navigation without horizontal overflow',async()=>{
  const p=await pageAt('/',390);
  try{
