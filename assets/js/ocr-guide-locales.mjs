@@ -329,3 +329,5 @@ export const ocrGuidePhrases=new Map([
     ]
   ]
 ]);
+
+ocrGuidePhrases.set('؟',['?',' ?','?']);
