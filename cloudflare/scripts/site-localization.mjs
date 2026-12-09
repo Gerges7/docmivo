@@ -24,7 +24,7 @@ export function makeDictionary(home){
 }
 export function inventory(html,dict){
  const body=(html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)||[])[1]||'';
- const plain=body.replace(/<!--[\s\S]*?-->/g,'').replace(/<(script|style|pre|code|textarea|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi,'');
+ const plain=body.replace(/<!--[\s\S]*?-->/g,'').replace(/<(script|style|pre|code|textarea|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi,'<span></span>');
  const fragments=[...plain.matchAll(/>([^<>]+)</g)].map(m=>m[1].trim()).filter(s=>arabic.test(s));
  const missing=[...new Set(fragments.filter(s=>!dict.has(s)))];
  return {strings:fragments.length,missing};

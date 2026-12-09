@@ -21,3 +21,7 @@ test('reviewed guide translations contain three non-Arabic locale values',()=>{
  assert.ok(guidePhrases.size>=50);
  for(const [key,values] of guidePhrases){assert.equal(values.length,3,key);assert.ok(values.every(v=>v.trim()&&!/\p{Script=Arabic}/u.test(v)),key)}
 });
+test('inventory keeps authored text fragments separate around inline code',()=>{
+ const dictionary=new Map([['قبل',['before','avant','antes']],['بعد',['after','après','después']]]);
+ assert.deepEqual(inventory('<body><p>قبل <code>ABC</code> بعد</p></body>',dictionary).missing,[]);
+});
