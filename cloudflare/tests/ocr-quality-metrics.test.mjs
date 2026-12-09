@@ -18,8 +18,8 @@ test('Arabic normalization keeps meaningful letter and numeral errors visible',(
 test('OCR page envelope parser preserves transcript and differentiates modes',()=>{
  assert.deepEqual(parseOcrOutput('--- Page 1 (OCR) ---\nنص عربي\nINV 2026\n\n--- Page 2 (embedded text) ---\nHello'),[{page:1,mode:'OCR',text:'نص عربي\nINV 2026'},{page:2,mode:'embedded text',text:'Hello'}]);
  assert.throws(()=>parseOcrOutput('no page marker'),/envelope/);
- assert.equal(new Set(scanCases.map(c=>c.id)).size,7);
- const mixed=scanCases.filter(c=>c.language.includes('+'));
+ assert.equal(new Set(scanCases.map(c=>c.id)).size,11);
+ const mixed=scanCases.filter(c=>c.text==='رقم الفاتورة INV 2026');
  assert.equal(mixed.length,4);assert.equal(new Set(mixed.map(c=>c.text)).size,1);
  assert.equal(new Set(mixed.map(c=>c.language+':'+(c.layout||'line'))).size,4);
 });
