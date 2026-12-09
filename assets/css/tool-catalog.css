@@ -34,3 +34,18 @@ html[data-theme=dark] .dm-catalog :is(a,button,input):focus-visible,html[data-th
  .dm-catalog-card p{font-size:.875rem}
  .dm-catalog-card .tool-meta{margin-top:3px}
 }
+
+.dm-local-workspace{margin:0 auto 20px;padding:14px 16px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);min-width:0}
+.dm-local-workspace summary{cursor:pointer;font-weight:750;min-height:36px;line-height:36px;overflow-wrap:anywhere}
+.dm-local-workspace p{font-size:.875rem;color:var(--muted);margin:6px 0}
+.dm-workspace-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dm-workspace-actions label{font-size:.875rem}
+.dm-workspace-actions select{flex:1;min-width:0;max-width:100%;min-height:44px;padding:8px;border:1px solid var(--border);border-radius:8px;color:var(--text);background:var(--surface2)}
+.dm-workspace-actions .btn,.dm-local-workspace #dmClearRecent{min-height:44px}
+.dm-local-workspace #dmFavorites,.dm-local-workspace #dmRecentTools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.dm-local-workspace [hidden]{display:none!important}
+.dm-workspace-item{display:inline-flex;align-items:center;gap:4px;background:var(--surface2);border:1px solid var(--border);border-radius:9px;max-width:100%}
+.dm-workspace-item a{padding:8px 10px;overflow-wrap:anywhere}
+.dm-workspace-item button{border:0;border-inline-start:1px solid var(--border);background:transparent;color:var(--text);min-width:44px;min-height:44px;cursor:pointer}
+.dm-local-workspace #dmRememberTools{width:18px;height:18px;vertical-align:middle}
+@media(max-width:480px){.dm-workspace-actions label{flex-basis:100%}.dm-workspace-actions select{flex-basis:60%}.dm-local-workspace{padding:12px}}
