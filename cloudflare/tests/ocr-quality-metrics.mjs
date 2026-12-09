@@ -30,5 +30,8 @@ export const scanCases=Object.freeze([
  {id:'english-clear',language:'eng',direction:'ltr',text:'DOCMIVO OCR TEST 12345',fontSize:64},
  {id:'arabic-clear',language:'ara',direction:'rtl',text:'اختبار قراءة المستند 12345',fontSize:64},
  {id:'arabic-english-mixed',language:'ara+eng',direction:'rtl',text:'رقم الفاتورة INV 2026',fontSize:64},
- {id:'english-small-text',language:'eng',direction:'ltr',text:'Invoice total 1250.75 EGP',fontSize:32}
+ {id:'english-small-text',language:'eng',direction:'ltr',text:'Invoice total 1250.75 EGP',fontSize:32},
+ {id:'mixed-english-first-line',language:'eng+ara',direction:'rtl',text:'رقم الفاتورة INV 2026',fontSize:64,layout:'line'},
+ {id:'mixed-arabic-first-block',language:'ara+eng',direction:'rtl',text:'رقم الفاتورة INV 2026',fontSize:64,layout:'block'},
+ {id:'mixed-english-first-block',language:'eng+ara',direction:'rtl',text:'رقم الفاتورة INV 2026',fontSize:64,layout:'block'}
 ]);
