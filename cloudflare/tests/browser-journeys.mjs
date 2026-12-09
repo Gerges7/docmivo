@@ -1105,6 +1105,41 @@ await check('Static translations extend beyond homepage without touching documen
   await p.locator('.dm-language').selectOption('ar');assert.equal(await p.locator('#runTool').textContent(),'ابدأ العملية');
  }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
 });
+await check('V20 PDF workspace mobile fields, long filename and semantic status contrast',async()=>{
+ const p=await pageAt('/tools/compress-pdf',390);
+ try{
+  await p.evaluate(()=>{localStorage.setItem('docmivo.theme','dark');localStorage.setItem('docmivo.language','en')});
+  await p.reload({waitUntil:'domcontentloaded'});
+  await p.waitForFunction(()=>document.documentElement.dataset.theme==='dark'&&!document.documentElement.dataset.localePending);
+  await p.locator('#fileInput').setInputFiles([{name:'reference-'+ 'a'.repeat(150)+'.pdf',mimeType:'application/pdf',buffer:await makePdf([330,510])}]);
+  await p.locator('#controls').waitFor({state:'visible'});
+  const geometry=await p.evaluate(()=>({
+   viewport:innerWidth,scroll:document.documentElement.scrollWidth,
+   fields:[...document.querySelectorAll('.workspace .field select')].map(e=>e.getBoundingClientRect().height),
+   button:document.querySelector('#runTool').getBoundingClientRect().height,
+   filename:getComputedStyle(document.querySelector('.file-row .name')).whiteSpace
+  }));
+  assert.ok(geometry.scroll<=geometry.viewport+1,JSON.stringify(geometry));
+  assert.ok(geometry.fields.length&&geometry.fields.every(h=>h>=44));assert.ok(geometry.button>=44);assert.equal(geometry.filename,'normal');
+  const ratios=await p.evaluate(()=>{
+   const el=document.querySelector('#status'),previous=el.className;
+   const l=s=>s.match(/\d+(?:\.\d+)?/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+   try{return ['show','show ok','show err'].map(state=>{el.className='status '+state;const css=getComputedStyle(el),a=l(css.color),b=l(css.backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)})}finally{el.className=previous}
+  });
+  assert.ok(ratios.every(r=>r>=4.5),JSON.stringify(ratios));
+  await p.screenshot({path:path.join(OUT,'workspace-mobile-dark.png'),fullPage:true});
+ }finally{await p.evaluate(()=>{localStorage.removeItem('docmivo.theme');localStorage.removeItem('docmivo.language')});await p.close()}
+});
+await check('V20 Office and writing surfaces fit narrow phones and preserve disabled download state',async()=>{
+ for(const route of ['/tools/pdf-to-word','/tools/word-counter']){
+  const p=await pageAt(route,360);
+  try{
+   await p.locator('#writing-theme').selectOption('dark');
+   const state=await p.evaluate(()=>({vw:innerWidth,sw:document.documentElement.scrollWidth,button:document.querySelector('#run').getBoundingClientRect().height,disabled:document.querySelector('#download').disabled}));
+   assert.ok(state.sw<=state.vw+1,route+' '+JSON.stringify(state));assert.ok(state.button>=44);assert.equal(state.disabled,true);
+  }finally{await p.evaluate(()=>{localStorage.removeItem('docmivo.theme');localStorage.removeItem('docmivo.language')});await p.close()}
+ }
+});
 await check('Theme preferences persist and EN FR ES navigation stays usable',async()=>{
  const p=await pageAt('/');
  try{
