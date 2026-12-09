@@ -219,6 +219,33 @@ await check('Redaction rebuilds PDF with raster-only pages',async()=>{
  const extracted=await p.evaluate(async b=>{const pdfjs=await import('/assets/js/vendor/pdfjs.mjs');pdfjs.GlobalWorkerOptions.workerSrc='/assets/js/vendor/pdfjs-worker.mjs';const task=pdfjs.getDocument({data:new Uint8Array(b)});try{const d=await task.promise,p=await d.getPage(1),v=p.getViewport({scale:1}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;await p.render({canvas:c,canvasContext:c.getContext('2d'),viewport:v}).promise;return {text:(await p.getTextContent()).items.length,pixel:[...c.getContext('2d').getImageData(30,30,1,1).data]};}finally{await task.destroy()}},[...bytes]);assert.equal(extracted.text,0);assert.deepEqual(extracted.pixel,[0,0,0,255]);
  }finally{await p.close()}
 });
+await check('V20 comparison and source tools localize statuses without changing source data',async()=>{
+ const p=await pageAt('/tools/pdf-visual-compare',390);
+ try{
+  await p.locator('#writing-language').selectOption('fr');
+  assert.equal(await p.locator('#run').textContent(),'Comparer');
+  await p.locator('#run').click();
+  await p.waitForFunction(()=>document.getElementById('status').textContent==='Choisissez les deux PDF, 15 Mo maximum chacun.');
+  await p.locator('#writing-language').selectOption('es');
+  assert.equal(await p.locator('#status').textContent(),'Elige ambos PDF, hasta 15 MB cada uno.');
+  assert.equal(await p.locator('#download').isDisabled(),true);
+  await p.goto(BASE+'/tools/plagiarism-checker',{waitUntil:'domcontentloaded'});
+  await p.waitForFunction(()=>document.documentElement.lang==='es'&&!document.documentElement.dataset.localePending);
+  const source='One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen';
+  await p.route('https://en.wikipedia.org/w/api.php?*',async r=>{const u=new URL(r.request().url());await r.fulfill({json:u.searchParams.get('list')?{query:{search:[{pageid:42}]}}:{query:{pages:[{pageid:42,title:'Verified article',extract:source}]}},headers:{'access-control-allow-origin':'*'}})});
+  await p.locator('#source').fill(source);await p.locator('#language').selectOption('en');
+  await p.locator('#run').click();
+  assert.equal(await p.locator('#status').textContent(),'Se requiere consentimiento antes de enviar fragmentos.');
+  await p.locator('#consent').check();await p.locator('#run').click();
+  await p.locator('#result a').first().waitFor();
+  await p.locator('#writing-language').selectOption('fr');
+  assert.match(await p.locator('#result').textContent(),/Aucun score global/);
+  assert.equal(await p.locator('#source').inputValue(),source);
+  assert.equal(await p.locator('#language').inputValue(),'en');
+  assert.equal(await p.locator('#result a').first().getAttribute('href'),'https://en.wikipedia.org/?curid=42');
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+ }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
+});
 await check('Plagiarism checker requires consent and verifies article text',async()=>{
  const p=await pageAt('/tools/plagiarism-checker');let calls=0;
  try{await p.route('https://en.wikipedia.org/w/api.php?*',async r=>{calls++;const u=new URL(r.request().url());const body=u.searchParams.get('list')?{query:{search:[{pageid:42}]}}:{query:{pages:[{pageid:42,title:'Verified article',extract:'One two three four five six seven eight.'}]}};
