@@ -90,3 +90,5 @@ html[dir=ltr] :is(.content-block,.prose,article) :is(p,li,td,th,a,code){overflow
 html[dir=ltr] :is(.content-block,.prose,article) table{max-width:100%;table-layout:fixed}
 html[dir=ltr] :is(.content-block,.prose,article) pre{max-width:100%;overflow:auto}
 @media(max-width:720px){html[dir=ltr] :is(main,.container,.content-block,.prose,article){min-width:0;max-width:100%}}
+
+.dm-standalone-preferences{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-block:0 12px}
