@@ -1285,6 +1285,22 @@ await check('QR and image optimization guides are linked, indexable and usable o
  }
 });
 
+await check('Isolated PDF processing status follows selected language and preserves document output',async()=>{
+ for(const [lang,ready,success] of [['en','Set the options','Completed successfully. Pages: 1'],['fr','Réglez les options','Opération réussie. Pages : 1'],['es','Ajusta las opciones','Proceso completado. Páginas: 1']]){
+  const p=await pageAt('/isolated-tools/extract-pages?lang='+lang);
+  try{
+   await p.waitForFunction(l=>document.documentElement.lang===l&&!!window.DocMivoRuntimeLocale,lang);
+   const source=await makePdf([330,420]);
+   await p.locator('#fileInput').setInputFiles([{name:'ملف-test.pdf',mimeType:'application/pdf',buffer:source}]);
+   assert.ok((await p.locator('#status').textContent()).includes(ready));
+   assert.match(await p.locator('#fileList').textContent(),/ملف-test\.pdf/);
+   await p.locator('#pageRanges').fill('1');
+   const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#runTool').click()]);
+   assert.equal((await PDFDocument.load(fs.readFileSync(await d.path()))).getPageCount(),1);
+   await p.waitForFunction(s=>document.getElementById('status').textContent===s,success);
+  }finally{await p.close()}
+ }
+});
 await check('OCR guide article is translated and preserves technical examples and limitations',async()=>{
  const p=await pageAt('/guides/ocr-guide',390);
  try{
@@ -1293,7 +1309,8 @@ await check('OCR guide article is translated and preserves technical examples an
   for(const lang of ['en','fr','es']){
    await p.locator('.dm-language').selectOption(lang);
    const text=await article.innerText();
-   assert.ok(!/\p{Script=Arabic}/u.test(text),lang+': '+text.match(/.{0,35}[\u0600-\u06ff].{0,70}/u)?.[0]);
+   const remaining=await article.evaluate(el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),out=[];let n;while(n=w.nextNode())if(/\p{Script=Arabic}|؟/u.test(n.nodeValue))out.push(n.nodeValue);return out;});
+   assert.deepEqual(remaining,[],lang+' untranslated text nodes');
    assert.match(text,/TXT/);
    assert.deepEqual(await article.locator('a').evaluateAll(els=>els.map(e=>e.getAttribute('href'))),links);
    assert.deepEqual(await article.locator('code').allTextContents(),samples);

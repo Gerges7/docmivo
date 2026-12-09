@@ -5,7 +5,7 @@ const {PDFDocument}=window.PDFLib;
 const input=$('fileInput'),drop=$('dropzone'),list=$('fileList'),run=$('runTool'),controls=$('controls'),status=$('status');
 let files=[],busy=false;
 const MAX_FILES=100,MAX_BYTES=100*1024*1024,MAX_PIXELS=32000000;
-function say(text,type=''){status.textContent=text;status.className='status show '+type;}
+function say(text,type=''){if(window.DocMivoRuntimeLocale){window.DocMivoRuntimeLocale.setStatus(status,text,type);return;}status.textContent=text;status.className='status show '+type;}
 function button(label,action,i,disabled){const el=document.createElement('button');el.type='button';el.className='icon-btn';el.textContent=label;el.dataset.action=action;el.dataset.index=i;el.disabled=busy||disabled;return el;}
 function render(){
  list.replaceChildren();

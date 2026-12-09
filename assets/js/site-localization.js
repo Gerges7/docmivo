@@ -13,7 +13,7 @@
  const walker=document.createTreeWalker(scope,NodeFilter.SHOW_TEXT);let n;
  while((n=walker.nextNode())){
   const el=n.parentElement;if(!el||el.closest(skip))continue;
-  const original=n.nodeValue,key=original.trim();if(!arabic.test(key))continue;
+  const original=n.nodeValue,key=original.trim();if(!arabic.test(key)&&!Object.hasOwn(dict,key))continue;
   const tr=Object.hasOwn(dict,key)?dict[key]:null;
   if(tr)texts.push({node:n,original,key,tr});else untranslated.add(key);
   // Keep genuinely untranslated prose in its proper direction.
@@ -38,6 +38,7 @@
   const main=document.querySelector('main');if(main){main.lang=lang;main.dir=i?'ltr':'rtl'}
   if(isolated){root.lang=lang;root.dir=i?'ltr':'rtl'}
   root.dataset.staticLocaleMissing=String(untranslated.size);
+  document.dispatchEvent(new CustomEvent('docmivo:staticlocalechange',{detail:{language:lang}}));
   const notice=document.querySelector('.dm-language-notice');
   if(notice)notice.hidden=lang==='ar'||untranslated.size===0;
  }
