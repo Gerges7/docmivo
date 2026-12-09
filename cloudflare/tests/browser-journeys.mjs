@@ -1281,6 +1281,22 @@ await check('Short tool pages have fully mapped authored text in EN FR ES',async
   }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
  }
 });
+await check('Image and QR ad shells and isolated workspaces translate authored content',async()=>{
+ for(const slug of ['image-compress','image-resize','qr-code']){
+  const p=await pageAt('/ad-tool-shells/'+slug,390);
+  try{
+   const frame=p.frameLocator('iframe.dm-isolated-image-frame');
+   for(const lang of ['en','fr','es']){
+    await p.locator('.dm-language').selectOption(lang);
+    await frame.locator('html[lang='+lang+']').waitFor({state:'attached'});
+    const remaining=await p.locator('main').evaluate(el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),out=[];let n;while(n=w.nextNode())if(!n.parentElement.closest('script,style,pre,code,.dm-language-notice,.dm-preferences')&&/\p{Script=Arabic}/u.test(n.nodeValue.trim()))out.push(n.nodeValue.trim());return out;});
+    assert.deepEqual(remaining,[],slug+' '+lang);
+    const workspace=await frame.locator('body').innerText();
+    assert.ok(!/\p{Script=Arabic}/u.test(workspace),slug+' isolated '+lang+': '+workspace);
+   }
+  }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
+ }
+});
 await check('Core PDF tool authored content is fully localized',async()=>{
  for(const route of ['/tools/compress-pdf','/tools/merge-pdf','/tools/split-pdf','/tools/grayscale-pdf','/tools/remove-blank-pages','/ad-tool-shells/merge-pdf','/ad-tool-shells/split-pdf']){
   const p=await pageAt(route,390);
