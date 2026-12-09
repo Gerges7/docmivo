@@ -700,11 +700,22 @@ await check('Four isolated PDF page tools verify page order, rotation and invali
    const doc=await PDFDocument.load(fs.readFileSync(await dl.path()),{updateMetadata:false});
    assert.deepEqual(doc.getPages().map(page=>page.getWidth()),widths);
    assert.deepEqual(doc.getPages().map(page=>page.getRotation().angle),widths.map(()=>angle));
+   // Download starts before the async handler reaches its final UI state.
+   // Synchronize with the completed operation, not with the download event alone.
+   await frame.locator('#status.ok').waitFor({state:'visible'});
+   await frame.locator('#runTool:enabled').waitFor({state:'visible'});
    if(invalid){
     let invalidDownloads=0;p.on('download',()=>invalidDownloads++);
-    await option.fill(invalid);await frame.locator('#runTool').click();
-    await frame.locator('#status.err').waitFor({state:'visible'});
-    assert.equal(invalidDownloads,0);
+    await option.fill(invalid);
+    assert.equal(await option.inputValue(),invalid,slug+' invalid selection must reach the control');
+    await frame.locator('#runTool').click();
+    try{
+     await frame.locator('#status.err').waitFor({state:'visible'});
+     await frame.locator('#runTool:enabled').waitFor({state:'visible'});
+    }catch(error){
+     throw new Error(slug+' failed to reject '+invalid+'; status='+await frame.locator('#status').textContent(),{cause:error});
+    }
+    assert.equal(invalidDownloads,0,slug+' must not download invalid output');
    }
    assert.equal(await frame.locator('body').evaluate(async()=>{try{await fetch('/api/health');return false;}catch{return true;}}),true);
   }finally{await p.close();}
