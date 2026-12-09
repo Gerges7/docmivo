@@ -6,10 +6,11 @@ import {sharedPhrases} from '../../assets/js/site-locales.mjs';
 import {guidePhrases} from '../../assets/js/guide-locales.mjs';
 import {ocrGuidePhrases} from '../../assets/js/ocr-guide-locales.mjs';
 import {sharedContentPhrases} from '../../assets/js/shared-content-locales.mjs';
+import {shortToolPhrases} from '../../assets/js/short-tool-locales.mjs';
 const sourceRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const arabic=/\p{Script=Arabic}/u;
 export function makeDictionary(home){
- const dict=new Map([...homePhrases,...sharedPhrases,...guidePhrases,...ocrGuidePhrases,...sharedContentPhrases]);
+ const dict=new Map([...homePhrases,...sharedPhrases,...guidePhrases,...ocrGuidePhrases,...sharedContentPhrases,...shortToolPhrases]);
  for(const m of home.matchAll(/<a class="tool-card"[^>]*href="\/tools\/([^"]+)"[^>]*>[\s\S]*?<h3>(.*?)<\/h3><p>(.*?)<\/p>/g)){
   const values=legacyCards.get(m[1]);if(!values)continue;
   const names=[values[0],values[2],values[4]],descs=[values[1],values[3],values[5]];
