@@ -1,3 +1,4 @@
+import {planWorkflow} from './pdf-workflow-core.mjs';
 const $=id=>document.getElementById(id);
 const status=$('status'),run=$('run'),mode=document.body.dataset.pdfMode;
 const MB=1024*1024;
@@ -61,17 +62,31 @@ async function formBuilder(){
  form.updateFieldAppearances();return doc.save();
 }
 async function workflow(){
- const bytes=await inputPdf(),doc=await PDFLib.PDFDocument.load(bytes);
- if(doc.getPageCount()>100)throw Error('Maximum 100 pages.');
- const steps=[...document.querySelectorAll('.workflow-step')].map(s=>s.value).filter(Boolean);
- if(!steps.length)throw Error('Select at least one operation.');
- for(const step of steps){
-  if(step==='reverse'){const pages=doc.getPages();for(let i=pages.length-1;i>=0;i--){doc.removePage(i)}for(const page of pages.reverse())doc.addPage(page);}
-  else if(step==='rotate90'||step==='rotate180'){for(const p of doc.getPages())p.setRotation(PDFLib.degrees((p.getRotation().angle+Number(step.slice(6)))%360))}
-  else if(step==='remove-metadata'){doc.setTitle('');doc.setAuthor('');doc.setSubject('');doc.setKeywords([]);doc.setCreator('');doc.setProducer('');}
-  else throw Error('Unknown workflow operation.');
+ const steps=[...document.querySelectorAll('.workflow-step')].map(s=>({operation:s.value,pages:$(s.id+'-pages')?.value||''})).filter(s=>s.operation);
+ const bytes=await inputPdf(),doc=await PDFLib.PDFDocument.load(bytes,{updateMetadata:false});
+ const {plan}=planWorkflow(steps,doc.getPageCount());
+ // Validate all steps before changing the document. Page removal can orphan form
+ // widgets or named destinations, so do not offer it on interactive PDFs.
+ if(plan.some(s=>s.operation==='select-pages')){
+  if(doc.catalog.get(PDFLib.PDFName.of('AcroForm'))||doc.catalog.get(PDFLib.PDFName.of('Outlines'))||doc.catalog.get(PDFLib.PDFName.of('Names'))||doc.catalog.get(PDFLib.PDFName.of('Dests'))||doc.getPages().some(p=>p.node.Annots()?.size()>0))throw Error('Page selection in this workflow does not support interactive PDFs.');
+ }
+ for(const step of plan){
+  const operation=step.operation;
+  if(operation==='reverse'||operation==='select-pages'){
+   const pages=doc.getPages(),ordered=operation==='reverse'?[...pages].reverse():step.indices.map(i=>pages[i]);
+   for(let i=pages.length-1;i>=0;i--)doc.removePage(i);
+   for(const page of ordered)doc.addPage(page);
+  }else if(operation.startsWith('rotate')){for(const p of doc.getPages())p.setRotation(PDFLib.degrees((p.getRotation().angle+Number(operation.slice(6)))%360))}
+  else if(operation==='remove-metadata'){doc.setTitle('');doc.setAuthor('');doc.setSubject('');doc.setKeywords([]);doc.setCreator('');doc.setProducer('');}
  }
  return doc.save();
+}
+if(mode==='pdf-workflow-builder'){
+ for(const select of document.querySelectorAll('.workflow-step')){
+  const box=$(select.id+'-range');
+  const sync=()=>{box.hidden=select.value!=='select-pages'};
+  select.addEventListener('change',sync);sync();
+ }
 }
 async function loadRedact(){
  if(current)await current.destroy();current=null;const bytes=await inputPdf();
