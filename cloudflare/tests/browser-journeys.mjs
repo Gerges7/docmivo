@@ -148,6 +148,23 @@ await check('PDF to Excel produces valid XLSX with actual text',async()=>{
  const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#download').click()]);assert.equal(d.suggestedFilename(),'pdf-to-excel.xlsx');const zip=await JSZip.loadAsync(fs.readFileSync(await d.path()));assert.match(await zip.file('xl/worksheets/sheet2.xml').async('string'),/DOCMIVO PAGE 2/);}finally{await p.close()}
 });
 await (await import('./office-quality-benchmark.mjs')).runOfficeBenchmark({check,pageAt,OUT});
+await check('V20 workflow selects intermediate pages and rejects invalid plans without download',async()=>{
+ const p=await pageAt('/tools/pdf-workflow-builder');
+ try{
+  await p.locator('#file').setInputFiles({name:'workflow.pdf',mimeType:'application/pdf',buffer:await makePdf([300,400,500,600])});
+  await p.locator('#step1').selectOption('reverse');await p.locator('#step2').selectOption('select-pages');
+  await p.locator('#step2-pages').fill('3,1');await p.locator('#step3').selectOption('rotate270');
+  const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#run').click()]);
+  const output=await PDFDocument.load(fs.readFileSync(await d.path()),{updateMetadata:false});
+  assert.deepEqual(output.getPages().map(pg=>pg.getWidth()),[400,600]);
+  assert.deepEqual(output.getPages().map(pg=>pg.getRotation().angle),[270,270]);
+  await p.waitForFunction(()=>!document.getElementById('run').disabled);
+  let downloads=0;p.on('download',()=>downloads++);
+  await p.locator('#step1').selectOption('select-pages');await p.locator('#step1-pages').fill('1');await p.locator('#step2-pages').fill('2');
+  await p.locator('#run').click();await p.waitForFunction(()=>document.getElementById('status').textContent.includes('out of range'));
+  assert.equal(downloads,0);
+ }finally{await p.close()}
+});
 await check('Workflow applies ordered PDF transformations',async()=>{
  const p=await pageAt('/tools/pdf-workflow-builder');
  try{await p.locator('#file').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:await makePdf([300,400])});await p.locator('#step1').selectOption('reverse');await p.locator('#step2').selectOption('rotate90');
