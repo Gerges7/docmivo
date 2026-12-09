@@ -38,7 +38,8 @@ test('home adds early actions, honest H1, result count and progressive grid',()=
  assert.equal((out.match(/id="editorial-guides"/g)||[]).length,1);
  assert.doesNotMatch(out,/دروس مفيدة بدل صفحات أدوات فارغة/);
  assert.equal((out.match(/class="dm-quick-grid"/g)||[]).length,1);
- for(const slug of ['merge-pdf','compress-pdf','split-pdf','ocr-pdf','images-to-pdf','qr-code']) assert.match(out,new RegExp(`href="/tools/${slug}"`));
+ const quick=out.match(/<section class="dm-quick-start"[\s\S]*?<\/section>/)[0];
+ assert.deepEqual([...quick.matchAll(/href="\/tools\/([a-z-]+)"/g)].map(m=>m[1]),['compress-pdf','extract-pages','merge-pdf']);
 });
 test('home refuses unexpected or already modified markup',()=>{
  assert.throws(()=>improveHome('<html/>'),/homepage tools/);
