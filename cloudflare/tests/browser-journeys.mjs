@@ -168,6 +168,41 @@ await check('V20 local PDF tools offer four languages without modifying instruct
   }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
  }
 });
+await check('V20 local PDF errors follow locale and retain entered instructions',async()=>{
+ const p=await pageAt('/tools/pdf-workflow-builder',390);
+ try{
+  await p.locator('#writing-language').selectOption('fr');
+  await p.locator('#run').click();
+  await p.waitForFunction(()=>document.getElementById('status').textContent==='Choisissez un PDF de 20 Mo maximum.');
+  await p.locator('#writing-language').selectOption('es');
+  assert.equal(await p.locator('#status').textContent(),'Elige un PDF de hasta 20 MB.');
+  await p.locator('#file').setInputFiles({name:'synthetic.pdf',mimeType:'application/pdf',buffer:await makePdf([300,400])});
+  await p.locator('#step1').selectOption('select-pages');
+  await p.locator('#step1-pages').fill('3');
+  await p.locator('#run').click();
+  await p.waitForFunction(()=>document.getElementById('status').textContent==='Selección de páginas fuera de rango.');
+  await p.locator('#writing-language').selectOption('ar');
+  assert.equal(await p.locator('#status').textContent(),'اختيار الصفحات خارج النطاق.');
+  assert.equal(await p.locator('#step1-pages').inputValue(),'3');
+ }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
+});
+await check('V20 workflow selects intermediate pages and rejects invalid plans without download',async()=>{
+ const p=await pageAt('/tools/pdf-workflow-builder');
+ try{
+  await p.locator('#file').setInputFiles({name:'workflow.pdf',mimeType:'application/pdf',buffer:await makePdf([300,400,500,600])});
+  await p.locator('#step1').selectOption('reverse');await p.locator('#step2').selectOption('select-pages');
+  await p.locator('#step2-pages').fill('3,1');await p.locator('#step3').selectOption('rotate270');
+  const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#run').click()]);
+  const output=await PDFDocument.load(fs.readFileSync(await d.path()),{updateMetadata:false});
+  assert.deepEqual(output.getPages().map(pg=>pg.getWidth()),[400,600]);
+  assert.deepEqual(output.getPages().map(pg=>pg.getRotation().angle),[270,270]);
+  await p.waitForFunction(()=>!document.getElementById('run').disabled);
+  let downloads=0;p.on('download',()=>downloads++);
+  await p.locator('#step1').selectOption('select-pages');await p.locator('#step1-pages').fill('1');await p.locator('#step2-pages').fill('2');
+  await p.locator('#run').click();await p.waitForFunction(()=>document.getElementById('status').textContent.includes('out of range'));
+  assert.equal(downloads,0);
+ }finally{await p.close()}
+});
 await check('Workflow applies ordered PDF transformations',async()=>{
  const p=await pageAt('/tools/pdf-workflow-builder');
  try{await p.locator('#file').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:await makePdf([300,400])});await p.locator('#step1').selectOption('reverse');await p.locator('#step2').selectOption('rotate90');
