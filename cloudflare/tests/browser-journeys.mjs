@@ -1327,6 +1327,22 @@ await check('OCR force mode recognizes a clear English scan and exports TXT',asy
  }finally{await p.close();}
 });
 
+await check('Terms, support and about articles are fully localized without changing links',async()=>{
+ for(const route of ['/terms','/contact','/about']){
+  const p=await pageAt(route,390);
+  try{
+   await p.locator('.dm-language').waitFor({state:'visible'});
+   const article=p.locator('article.prose'),links=await article.locator('a').evaluateAll(els=>els.map(e=>e.getAttribute('href')));
+   for(const lang of ['en','fr','es']){
+    await p.locator('.dm-language').selectOption(lang);
+    assert.ok(!(await article.innerText()).match(/\p{Script=Arabic}/u),route+' '+lang+': '+(await article.innerText()).match(/.{0,35}[\u0600-\u06ff].{0,70}/u)?.[0]);
+    assert.deepEqual(await article.locator('a').evaluateAll(els=>els.map(e=>e.getAttribute('href'))),links);
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   }
+   await p.locator('.dm-language').selectOption('ar');assert.match(await article.locator('h1').textContent(),/\p{Script=Arabic}/u);
+  }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
+ }
+});
 await browser.close();
 console.log('BROWSER QA RESULT '+passed+' passed, '+failed+' failed');
 if(failed)process.exit(1);
