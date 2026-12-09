@@ -6,12 +6,13 @@ const mode=document.body.dataset.writingMode;
 const result=$('result'),status=$('status'),run=$('run');
 const value=id=>$(id)?.value||'';
 function setOutput(s){result.textContent=s;$('copy').disabled=!s;$('download').disabled=!s}
-let officeBytes=null,busy=false,lastStatus='',renderResult=null;
+let officeBytes=null,busy=false,lastStatus='',renderResult=null,fileRevision=0;
+// A new file invalidates all previews and downloadable bytes, including in-flight results.
+$('file')?.addEventListener('change',()=>{fileRevision++;officeBytes=null;renderResult=null;setOutput('');show('');});
 function show(s){lastStatus=s;status.textContent=tr(s)}
 document.addEventListener('writing:languagechange',()=>{show(lastStatus);if(renderResult)setOutput(renderResult())});
-async function extractPdfPages(asTable=false){
- const file=$('file').files[0];
- if(!file||file.size>15*1024*1024)throw Error('Choose a PDF up to 15 MB.');
+async function extractPdfPages(asTable=false,file=$('file').files[0]){
+ if(!file||!file.size||file.size>15*1024*1024)throw Error('Choose a PDF up to 15 MB.');
  const pdfjs=await import('./vendor/pdfjs.mjs');
  pdfjs.GlobalWorkerOptions.workerSrc='/assets/js/vendor/pdfjs-worker.mjs';
  const data=new Uint8Array(await file.arrayBuffer());
@@ -32,6 +33,8 @@ async function extractPdfPages(asTable=false){
 }
 run?.addEventListener('click',async()=>{
  if(busy)return;busy=true;run.disabled=true;show('');officeBytes=null;renderResult=null;setOutput('');
+ const revision=fileRevision,selectedFile=$('file')?.files[0];
+ let nextOfficeBytes=null;
  try{
   const source=value('source'), reference=value('reference');
   if(source.length>100000||reference.length>100000)throw Error('Maximum 100,000 characters per input.');
@@ -45,22 +48,23 @@ run?.addEventListener('click',async()=>{
    renderResult=()=>[tr('Source phrase overlap: ')+s.coverage+'%',tr('Jaccard overlap: ')+s.jaccard+'%',tr('Shared unique five-word phrases: ')+s.matched+tr(' of ')+s.sourcePhrases+tr(' source phrases'),tr('Examples (up to 30):'),...s.examples,'',tr('Only the two supplied texts were compared. No web/database search. Overlap is not proof of plagiarism.')].join('\n');output=renderResult();
   }else if(mode==='citation-generator'){
    const draft=citation({author:value('author'),title:value('title'),year:value('year'),publisher:value('publisher'),url:value('url'),style:value('style')});renderResult=()=>draft+'\n\n'+tr('Draft citation only; verify against the source and the required style guide.');output=renderResult();
-  }else if(mode==='pdf-to-markdown'){show("Extracting text locally…");output=(await extractPdfPages()).map((p,i)=>markdownPage(p,i+1)).join('\n');}
+  }else if(mode==='pdf-to-markdown'){show("Extracting text locally…");output=(await extractPdfPages(false,selectedFile)).map((p,i)=>markdownPage(p,i+1)).join('\n');}
   else if(mode==='pdf-to-word'){
    show("Extracting editable text locally…");
-   const pages=await extractPdfPages();
+   const pages=await extractPdfPages(false,selectedFile);
    if(!globalThis.JSZip)throw Error('Word export engine unavailable. Reload the page.');
-   officeBytes=await makeDocx(pages,globalThis.JSZip);output=pages.join('\n\n');
+   nextOfficeBytes=await makeDocx(pages,globalThis.JSZip);output=pages.join('\n\n');
   }
   else if(mode==='pdf-to-excel'){
    show("Extracting approximate rows and columns locally…");
-   const pages=await extractPdfPages(true);
+   const pages=await extractPdfPages(true,selectedFile);
    if(!globalThis.JSZip)throw Error('Excel export engine unavailable.');
-   officeBytes=await makeXlsx(pages,globalThis.JSZip);output=pages.map((rows,i)=>'Page '+(i+1)+'\n'+rows.map(row=>row.join(' | ')).join('\n')).join('\n\n');
+   nextOfficeBytes=await makeXlsx(pages,globalThis.JSZip);output=pages.map((rows,i)=>'Page '+(i+1)+'\n'+rows.map(row=>row.join(' | ')).join('\n')).join('\n\n');
   }
   else throw Error('Unknown tool.');
-  setOutput(output);show("Done. Review the output before use.");
- }catch(e){show(e.message||'Processing failed.')}finally{busy=false;run.disabled=false}
+  if(revision!==fileRevision)return;
+  officeBytes=nextOfficeBytes;setOutput(output);show("Done. Review the output before use.");
+ }catch(e){if(revision===fileRevision)show(e.message||'Processing failed.')}finally{busy=false;run.disabled=false}
 });
 $('copy')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(result.textContent);show("Copied.")}catch{show("Copy unavailable. Select the result manually.")}});
 $('download')?.addEventListener('click',()=>{const markdown=mode==='pdf-to-markdown',word=mode==='pdf-to-word',excel=mode==='pdf-to-excel';if((word||excel)&&!officeBytes)return;const url=URL.createObjectURL(new Blob([(word||excel)?officeBytes:result.textContent],{type:word?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':excel?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':markdown?'text/markdown;charset=utf-8':'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=mode+(word?'.docx':excel?'.xlsx':markdown?'.md':'.txt');a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});

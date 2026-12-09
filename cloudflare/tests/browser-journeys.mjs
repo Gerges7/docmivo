@@ -147,6 +147,7 @@ await check('PDF to Excel produces valid XLSX with actual text',async()=>{
  try{await p.locator('#file').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:await makePdf([300,400])});await p.locator('#run').click();await p.waitForFunction(()=>!document.getElementById('download').disabled);
  const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#download').click()]);assert.equal(d.suggestedFilename(),'pdf-to-excel.xlsx');const zip=await JSZip.loadAsync(fs.readFileSync(await d.path()));assert.match(await zip.file('xl/worksheets/sheet2.xml').async('string'),/DOCMIVO PAGE 2/);}finally{await p.close()}
 });
+await (await import('./office-quality-benchmark.mjs')).runOfficeBenchmark({check,pageAt,OUT});
 await check('Workflow applies ordered PDF transformations',async()=>{
  const p=await pageAt('/tools/pdf-workflow-builder');
  try{await p.locator('#file').setInputFiles({name:'fixture.pdf',mimeType:'application/pdf',buffer:await makePdf([300,400])});await p.locator('#step1').selectOption('reverse');await p.locator('#step2').selectOption('rotate90');
