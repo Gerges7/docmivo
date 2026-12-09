@@ -291,6 +291,31 @@ await check('V20 multilingual catalog aliases and Escape reset preserve featured
   assert.deepEqual(await p.locator('[data-catalog-group="organize"] [data-tool]:visible').evaluateAll(els=>els.map(e=>e.dataset.tool)),['compress-pdf','extract-pages','merge-pdf']);
  }finally{await p.close()}
 });
+await check('V20 local workspace persists favorites and opt-in recent tool visits',async()=>{
+ const p=await pageAt('/',390);
+ try{
+  await p.evaluate(()=>localStorage.removeItem('docmivo.workspace.v1'));await p.reload({waitUntil:'domcontentloaded'});
+  await p.locator('.dm-local-workspace summary').click();
+  assert.equal(await p.locator('#dmRememberTools').isChecked(),false);
+  await p.locator('#dmFavoriteSelect').selectOption('compress-pdf');
+  await p.locator('#dmFavoriteAdd').click();
+  await p.locator('#dmFavorites a[href="/tools/compress-pdf"]').waitFor({state:'visible'});
+  await p.locator('#dmRememberTools').check();
+  await p.goto(BASE+'/tools/compress-pdf',{waitUntil:'domcontentloaded'});
+  await p.waitForFunction(()=>JSON.parse(localStorage.getItem('docmivo.workspace.v1')).recent.includes('compress-pdf'));
+  await p.goto(BASE+'/',{waitUntil:'domcontentloaded'});
+  await p.locator('.dm-local-workspace summary').click();
+  await p.locator('#dmRecentTools a[href="/tools/compress-pdf"]').waitFor({state:'visible'});
+  await p.locator('.dm-language').selectOption('en');
+  assert.equal(await p.locator('#dmFavorites a').textContent(),'Compress PDF');
+  await p.locator('#dmClearRecent').click();
+  assert.equal(await p.locator('#dmRecentTools a').count(),0);
+  await p.locator('#dmRememberTools').uncheck();
+  await p.locator('#dmFavorites button').click();
+  assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('docmivo.workspace.v1'))),{favorites:[],recent:[],remember:false});
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+ }finally{await p.evaluate(()=>{localStorage.removeItem('docmivo.workspace.v1');localStorage.removeItem('docmivo.language')});await p.close()}
+});
 await check('Homepage, search, and mobile navigation without horizontal overflow',async()=>{
  const p=await pageAt('/',390);
  try{
