@@ -1359,6 +1359,19 @@ await check('PDF image export guide and all three tool pages translate authored 
   }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
  }
 });
+await check('Numbering, comparison, booklet and forms guides and numbering tool translate authored content',async()=>{
+ for(const route of ['/guides/bates-numbering-guide','/guides/pdf-page-numbers-guide','/tools/page-numbers','/guides/compare-pdf-guide','/guides/n-up-booklet-guide','/guides/pdf-forms-guide']){
+  const p=await pageAt(route,390);
+  try{
+   const scope=p.locator(route.startsWith('/guides/')?'article.prose':'main');
+   for(const lang of ['en','fr','es']){
+    await p.locator('.dm-language').selectOption(lang);
+    const remaining=await scope.evaluate(el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),out=[];let n;while(n=w.nextNode())if(!n.parentElement.closest('script,style,pre,code,textarea,#fileList,#status,#result,.dm-language-notice,.dm-preferences')&&/\p{Script=Arabic}/u.test(n.nodeValue.trim()))out.push(n.nodeValue.trim());return out;});
+    assert.deepEqual(remaining,[],route+' '+lang);
+   }
+  }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
+ }
+});
 await check('Guide index titles and descriptions are localized in EN FR ES',async()=>{
  const p=await pageAt('/guides',390);
  try{
