@@ -14,13 +14,21 @@ const fixtures=[
  {id:'excel-simple-grid',slug:'pdf-to-excel',pages:[[['Item','Quantity','Price'],['Pencil','12','2.50'],['Notebook','3','10.00']]]},
  {id:'excel-multiple-pages',slug:'pdf-to-excel',pages:[[['Code','Amount'],['00123','1250.75']],[['Code','Amount'],['00456','500.00']]]},
  {id:'excel-missing-middle-cell',slug:'pdf-to-excel',pages:[[['Item','Quantity','Price'],['Pencil','','2.50'],['Notebook','3','10.00']]]},
- {id:'excel-right-aligned-numbers',slug:'pdf-to-excel',rightAligned:[1,2],pages:[[['Item','Quantity','Price'],['Pencil','1','2.50'],['Notebook','','10000.75'],['Folder','00342','8.00']]]}
+ {id:'excel-right-aligned-numbers',slug:'pdf-to-excel',rightAligned:[1,2],pages:[[['Item','Quantity','Price'],['Pencil','1','2.50'],['Notebook','','10000.75'],['Folder','00342','8.00']]]},
+ // Expected reading order is authored independently of PDF drawing order.
+ {id:'word-two-columns-column-major',slug:'pdf-to-word',diagnostic:true,pages:[[['LEFT ONE'],['LEFT TWO'],['LEFT THREE'],['RIGHT ONE'],['RIGHT TWO'],['RIGHT THREE']]],positions:[[['LEFT ONE',40,760],['LEFT TWO',40,720],['LEFT THREE',40,680],['RIGHT ONE',330,760],['RIGHT TWO',330,720],['RIGHT THREE',330,680]]]},
+ {id:'word-two-columns-row-major',slug:'pdf-to-word',diagnostic:true,pages:[[['LEFT ONE'],['LEFT TWO'],['LEFT THREE'],['RIGHT ONE'],['RIGHT TWO'],['RIGHT THREE']]],positions:[[['LEFT ONE',40,760],['RIGHT ONE',330,760],['LEFT TWO',40,720],['RIGHT TWO',330,720],['LEFT THREE',40,680],['RIGHT THREE',330,680]]]},
+ {id:'word-columns-heading-footer',slug:'pdf-to-word',diagnostic:true,pages:[[['REPORT HEADING'],['LEFT ONE'],['LEFT TWO'],['RIGHT ONE'],['RIGHT TWO'],['REPORT FOOTER']]],positions:[[['REPORT HEADING',40,810],['LEFT ONE',40,760],['RIGHT ONE',330,760],['LEFT TWO',40,720],['RIGHT TWO',330,720],['REPORT FOOTER',40,620]]]},
+ {id:'word-single-column-out-of-order',slug:'pdf-to-word',diagnostic:true,pages:[[['FIRST LINE'],['SECOND LINE'],['THIRD LINE']]],positions:[[['THIRD LINE',40,680],['FIRST LINE',40,760],['SECOND LINE',40,720]]]},
+ {id:'excel-distinct-tables-sparse',slug:'pdf-to-excel',diagnostic:true,pages:[[['Item','Quantity','Price'],['Pencil','','2.50'],['Notebook','3','10.00'],['Code','Amount'],['00123','1250.75']]],positions:[[['Item',40,780],['Quantity',215,780],['Price',390,780],['Pencil',40,744],['2.50',390,744],['Notebook',40,708],['3',215,708],['10.00',390,708],['Code',40,600],['Amount',300,600],['00123',40,564],['1250.75',300,564]]]}
+
 ];
 async function makeInput(c){
  const doc=await PDFDocument.create(),font=await doc.embedFont(StandardFonts.Helvetica);
  doc.setCreationDate(new Date('2020-01-01T00:00:00Z'));doc.setModificationDate(new Date('2020-01-01T00:00:00Z'));
- for(const rows of c.pages){
+ for(const [index,rows] of c.pages.entries()){
   const p=doc.addPage([595,842]);
+  if(c.positions){for(const [text,x,y] of c.positions[index])p.drawText(text,{x,y,size:12,font});continue;}
   rows.forEach((row,r)=>row.forEach((cell,col)=>{if(cell)p.drawText(cell,{x:c.rightAligned?.includes(col)?40+col*175+80-font.widthOfTextAtSize(cell,12):40+col*175,y:780-r*36,size:12,font})}));
  }
  return Buffer.from(await doc.save());
@@ -66,6 +74,12 @@ export async function runOfficeBenchmark({check,pageAt,OUT}){
     const actual=await readOffice(p,output,c.slug,c.pages);
     const expected=c.slug==='pdf-to-word'?c.pages.map(rows=>rows.map(r=>r.join(' '))):c.pages.map(rows=>rows.map((r,i)=>r.map((v,j)=>({address:String.fromCharCode(65+j)+(i+1),type:'inlineStr',value:v})).filter(cell=>cell.value!=='')));
     row.expected=expected;row.observed=actual;
+    if(c.slug==='pdf-to-word'){
+     const wanted=expected.flat().map(normalize),got=actual.flat().map(normalize);
+     const joined=got.join(' ');
+     const markers=wanted.filter(s=>joined.includes(s));
+     row.readingOrder={expectedLines:wanted.length,observedLines:got.length,completeLineMarkers:markers.length,markerOrderMatches:markers.length===wanted.length&&wanted.every((s,i)=>!i||joined.indexOf(wanted[i-1])<joined.indexOf(s))};
+    }
     const equal=c.slug==='pdf-to-word'?JSON.stringify(actual.map(a=>a.map(normalize)))===JSON.stringify(expected.map(a=>a.map(normalize))):JSON.stringify(actual)===JSON.stringify(expected);
     row.status=equal?'pass':'fidelity-mismatch';
     if(!c.diagnostic)assert.ok(equal,c.id+' content mismatch: '+JSON.stringify(actual));
@@ -73,10 +87,10 @@ export async function runOfficeBenchmark({check,pageAt,OUT}){
     await p.locator('#file').setInputFiles({name:'replacement.pdf',mimeType:'application/pdf',buffer:Buffer.from('not a PDF')});
     assert.equal(await p.locator('#download').isDisabled(),true);
     assert.equal(await p.locator('#result').textContent(),'');
-   }catch(e){row.status='execution-error';row.error=String(e);throw e}
+   }catch(e){if(row.status!=='fidelity-mismatch')row.status='execution-error';row.error=String(e);throw e}
    finally{row.elapsedMs=Date.now()-start;if(p)await p.close();results.push(row)}
   });
  }
- fs.writeFileSync(path.join(OUT,'office-quality-benchmark.json'),JSON.stringify({schema:1,scope:'selectable text only; no layout reconstruction or scanned table recognition; all Excel cells are strings',results},null,2)+'\n');
- console.log('OFFICE BENCHMARK '+JSON.stringify(results.map(r=>({id:r.id,status:r.status,error:r.error}))));
+ fs.writeFileSync(path.join(OUT,'office-quality-benchmark.json'),JSON.stringify({schema:1,scope:'selectable text only; diagnostic layout cases are measured, not quality-certified; all Excel cells are strings',results},null,2)+'\n');
+ console.log('OFFICE BENCHMARK '+JSON.stringify(results.map(r=>({id:r.id,status:r.status,diagnostic:r.diagnostic,readingOrder:r.readingOrder,error:r.error}))));
 }
