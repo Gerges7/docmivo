@@ -1251,6 +1251,18 @@ await check('PDF compression and merge guide articles are fully localized',async
   }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
  }
 });
+await check('Guide index titles and descriptions are localized in EN FR ES',async()=>{
+ const p=await pageAt('/guides',390);
+ try{
+  await p.locator('.dm-language').waitFor({state:'visible'});
+  const links=p.locator('main a[href^="/guides/"]');
+  for(const lang of ['en','fr','es']){
+   await p.locator('.dm-language').selectOption(lang);
+   const remaining=await links.evaluateAll(els=>els.map(e=>e.innerText).filter(s=>/\p{Script=Arabic}/u.test(s)));
+   assert.deepEqual(remaining,[],lang+' guide links');
+  }
+ }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
+});
 await check('QR and image guides translate every article paragraph in EN FR ES',async()=>{
  for(const route of ['/guides/qr-code-guide','/guides/image-optimization-guide']){
   const p=await pageAt(route,390);
