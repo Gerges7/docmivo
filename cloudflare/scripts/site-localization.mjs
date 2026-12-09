@@ -9,11 +9,12 @@ import {sharedContentPhrases} from '../../assets/js/shared-content-locales.mjs';
 import {pageSelectionPhrases} from '../../assets/js/page-selection-locales.mjs';
 import {shortToolPhrases} from '../../assets/js/short-tool-locales.mjs';
 import {imageStaticPhrases} from '../../assets/js/image-static-locales.mjs';
+import {corePdfEditorialPhrases} from '../../assets/js/core-pdf-editorial-locales.mjs';
 import {textOcrEditorialPhrases} from '../../assets/js/text-ocr-editorial-locales.mjs';
 const sourceRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const arabic=/\p{Script=Arabic}/u;
 export function makeDictionary(home){
- const dict=new Map([...homePhrases,...sharedPhrases,...guidePhrases,...ocrGuidePhrases,...sharedContentPhrases,...pageSelectionPhrases,...shortToolPhrases,...imageStaticPhrases,...textOcrEditorialPhrases]);
+ const dict=new Map([...homePhrases,...sharedPhrases,...guidePhrases,...ocrGuidePhrases,...sharedContentPhrases,...pageSelectionPhrases,...shortToolPhrases,...imageStaticPhrases,...corePdfEditorialPhrases,...textOcrEditorialPhrases]);
  for(const m of home.matchAll(/<a class="tool-card"[^>]*href="\/tools\/([^"]+)"[^>]*>[\s\S]*?<h3>(.*?)<\/h3><p>(.*?)<\/p>/g)){
   const values=legacyCards.get(m[1]);if(!values)continue;
   const names=[values[0],values[2],values[4]],descs=[values[1],values[3],values[5]];

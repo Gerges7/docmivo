@@ -1297,6 +1297,18 @@ await check('Image and QR ad shells and isolated workspaces translate authored c
   }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
  }
 });
+await check('Core PDF tool authored content is fully localized',async()=>{
+ for(const route of ['/tools/compress-pdf','/tools/merge-pdf','/tools/split-pdf','/tools/grayscale-pdf','/tools/remove-blank-pages','/ad-tool-shells/merge-pdf','/ad-tool-shells/split-pdf']){
+  const p=await pageAt(route,390);
+  try{
+   for(const lang of ['en','fr','es']){
+    await p.locator('.dm-language').selectOption(lang);
+    const remaining=await p.locator('main').evaluate(el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),out=[];let n;while(n=w.nextNode())if(!n.parentElement.closest('script,style,pre,code,textarea,#fileList,#status,#result,.dm-language-notice,.dm-preferences')&&/\p{Script=Arabic}/u.test(n.nodeValue.trim()))out.push(n.nodeValue.trim());return out;});
+    assert.deepEqual(remaining,[],route+' '+lang);
+   }
+  }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
+ }
+});
 await check('Text extraction and OCR authored content are localized in EN FR ES',async()=>{
  for(const route of ['/tools/extract-text','/tools/ocr-pdf']){
   const p=await pageAt(route,390);
