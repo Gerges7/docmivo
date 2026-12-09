@@ -8,6 +8,7 @@
  const scope=document.body;
  const skip='script,style,pre,code,textarea,noscript,.nav,.dm-preferences,.dm-language-notice,.dm-consent-banner,#fileList,#status,#infoBox,#result,#ocrReviewText,#dm-compression-summary,#dm-compression-canvases,output,[contenteditable]';
  const texts=[],attributes=[],untranslated=new Set(),groups=new Map();
+ const originalTitle=document.title,description=document.querySelector('meta[name="description"]'),originalDescription=description?.content||'';
  const arabic=/\p{Script=Arabic}/u;
  const walker=document.createTreeWalker(scope,NodeFilter.SHOW_TEXT);let n;
  while((n=walker.nextNode())){
@@ -32,6 +33,8 @@
    if(i){const fully=g.total===g.translated;block.lang=fully?lang:'ar';block.dir=fully?'ltr':'rtl'}
    else{if(g.lang===null)block.removeAttribute('lang');else block.lang=g.lang;if(g.dir===null)block.removeAttribute('dir');else block.dir=g.dir}
   }
+  if(Object.hasOwn(dict,originalTitle))document.title=i?dict[originalTitle][i-1]:originalTitle;
+  if(description&&Object.hasOwn(dict,originalDescription))description.content=i?dict[originalDescription][i-1]:originalDescription;
   const main=document.querySelector('main');if(main){main.lang=lang;main.dir=i?'ltr':'rtl'}
   if(isolated){root.lang=lang;root.dir=i?'ltr':'rtl'}
   root.dataset.staticLocaleMissing=String(untranslated.size);

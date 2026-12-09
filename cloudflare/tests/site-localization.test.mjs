@@ -16,3 +16,8 @@ test('early locale boot precedes body and is installed once',()=>{
  assert.ok(out.indexOf('locale-boot.js')<out.indexOf('<body>'));
  assert.throws(()=>addLocaleBoot(out,'ar,en'),/already installed/);
 });
+import {guidePhrases} from '../../assets/js/guide-locales.mjs';
+test('reviewed guide translations contain three non-Arabic locale values',()=>{
+ assert.ok(guidePhrases.size>=50);
+ for(const [key,values] of guidePhrases){assert.equal(values.length,3,key);assert.ok(values.every(v=>v.trim()&&!/\p{Script=Arabic}/u.test(v)),key)}
+});

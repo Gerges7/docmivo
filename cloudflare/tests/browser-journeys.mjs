@@ -1236,6 +1236,23 @@ await check('PDF to PowerPoint produces a valid PPTX ZIP with one image slide pe
  }finally{await p.close();}
 });
 
+await check('QR and image guides translate every article paragraph in EN FR ES',async()=>{
+ for(const route of ['/guides/qr-code-guide','/guides/image-optimization-guide']){
+  const p=await pageAt(route,390);
+  try{
+   await p.locator('.dm-language').waitFor({state:'visible'});
+   for(const lang of ['en','fr','es']){
+    await p.locator('.dm-language').selectOption(lang);
+    await p.waitForFunction(l=>document.documentElement.lang===l,lang);
+    const untranslated=await p.locator('.v17-intro,.v17-content').evaluateAll(els=>els.flatMap(e=>[e.innerText]).filter(s=>/\p{Script=Arabic}/u.test(s)));
+    assert.deepEqual(untranslated,[],route+' '+lang);
+    assert.ok(await p.locator('[data-editorial-wave3]').count());
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,route+' '+lang);
+   }
+   await p.locator('.dm-language').selectOption('ar');assert.match(await p.locator('h1').textContent(),/\p{Script=Arabic}/u);
+  }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
+ }
+});
 await check('QR and image optimization guides are linked, indexable and usable on mobile',async()=>{
  const hub=await pageAt('/guides',390);
  try{

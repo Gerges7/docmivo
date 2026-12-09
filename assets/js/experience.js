@@ -98,7 +98,8 @@
     if(!home)window.DocMivoLocaleReady?.();
   }
   function createControls(){
-    const nav=document.querySelector('.nav-actions')||document.querySelector('.nav-inner');
+    let nav=document.querySelector('.nav-actions')||document.querySelector('.nav-inner');
+    if(!nav&&document.querySelector('main.v17-wrap')){nav=document.createElement('div');nav.className='dm-standalone-preferences';document.querySelector('main.v17-wrap').prepend(nav);}
     if(!nav||document.querySelector('.dm-preferences'))return;
     const controls=document.createElement('div');
     controls.className='dm-preferences';
