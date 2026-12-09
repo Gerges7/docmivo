@@ -1359,8 +1359,8 @@ await check('PDF image export guide and all three tool pages translate authored 
   }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
  }
 });
-await check('Bates and page numbering guides and page numbering tool translate authored content',async()=>{
- for(const route of ['/guides/bates-numbering-guide','/guides/pdf-page-numbers-guide','/tools/page-numbers']){
+await check('Numbering, comparison, booklet and forms guides and numbering tool translate authored content',async()=>{
+ for(const route of ['/guides/bates-numbering-guide','/guides/pdf-page-numbers-guide','/tools/page-numbers','/guides/compare-pdf-guide','/guides/n-up-booklet-guide','/guides/pdf-forms-guide']){
   const p=await pageAt(route,390);
   try{
    const scope=p.locator(route.startsWith('/guides/')?'article.prose':'main');
