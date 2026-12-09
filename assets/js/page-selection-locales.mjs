@@ -625,3 +625,5 @@ export const pageSelectionPhrases=new Map([
     ]
   ]
 ]);
+
+pageSelectionPhrases.set('ترتيب صفحات PDF',['Reorder PDF pages','Réorganiser les pages PDF','Reordenar páginas PDF']);
