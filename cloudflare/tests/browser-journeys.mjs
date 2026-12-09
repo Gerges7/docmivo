@@ -1597,6 +1597,27 @@ await check('OCR smart mode extracts embedded text from every PDF page to TXT',a
  assert.match(output,/Page 2 \(embedded text\)/);
  assert.match(output,/DOCMIVO PAGE 2/);
 });
+await check('V20 Excel sparse-grid export preserves real cell addresses',async()=>{
+ const doc=await PDFDocument.create(),font=await doc.embedFont(StandardFonts.Helvetica),page=doc.addPage([595,842]);
+ const expected=[['Item','Qty','Price'],['Pencil','','2.50'],['','12','3.00'],['Book','4',''],['Notebook','3','10.00']];
+ expected.forEach((row,r)=>row.forEach((value,col)=>{if(value)page.drawText(value,{x:40+col*175,y:780-r*36,size:12,font})}));
+ const p=await pageAt('/tools/pdf-to-excel');
+ try{
+  await p.locator('#file').setInputFiles({name:'sparse-grid.pdf',mimeType:'application/pdf',buffer:Buffer.from(await doc.save())});
+  await p.locator('#run').click();
+  await p.waitForFunction(()=>!document.getElementById('download').disabled,{},{timeout:30000});
+  const [dl]=await Promise.all([p.waitForEvent('download',{timeout:30000}),p.locator('#download').click()]);
+  const zip=await JSZip.loadAsync(fs.readFileSync(await dl.path()),{checkCRC32:true});
+  const xml=await zip.file('xl/worksheets/sheet1.xml').async('string');
+  const actual=await p.evaluate(source=>{
+   const d=new DOMParser().parseFromString(source,'application/xml');
+   if(d.querySelector('parsererror'))throw Error('Invalid worksheet XML');
+   const ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+   return [...d.getElementsByTagNameNS(ns,'c')].map(c=>[c.getAttribute('r'),c.getAttribute('t'),c.getElementsByTagNameNS(ns,'t')[0]?.textContent]);
+  },xml);
+  assert.deepEqual(actual,expected.flatMap((row,r)=>row.flatMap((value,col)=>value?[[String.fromCharCode(65+col)+(r+1),'inlineStr',value]]:[])));
+ }finally{await p.close()}
+});
 await check('OCR review allows local editing before download and clears old results on file change',async()=>{
  const input=await makePdf([330,510]);
  const p=await pageAt('/tools/ocr-pdf');
