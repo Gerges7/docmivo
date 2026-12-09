@@ -1254,6 +1254,19 @@ await check('PDF compression and merge guide articles are fully localized',async
   }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
  }
 });
+await check('Split PDF and images-to-PDF guide articles are fully translated',async()=>{
+ for(const route of ['/guides/split-pdf-guide','/guides/images-to-pdf-guide']){
+  const p=await pageAt(route,390);
+  try{
+   const article=p.locator('article.prose');
+   for(const lang of ['en','fr','es']){
+    await p.locator('.dm-language').selectOption(lang);
+    const remaining=await article.evaluate(el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),out=[];let n;while(n=w.nextNode())if(/\p{Script=Arabic}/u.test(n.nodeValue))out.push(n.nodeValue);return out;});
+    assert.deepEqual(remaining,[],route+' '+lang);
+   }
+  }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
+ }
+});
 await check('Guide index titles and descriptions are localized in EN FR ES',async()=>{
  const p=await pageAt('/guides',390);
  try{
