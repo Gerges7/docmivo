@@ -1321,6 +1321,18 @@ await check('Text extraction and OCR authored content are localized in EN FR ES'
   }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
  }
 });
+await check('Rotate PDF and images-to-PDF authored content is fully translated',async()=>{
+ for(const route of ['/tools/rotate-pdf','/ad-tool-shells/rotate-pdf','/tools/images-to-pdf']){
+  const p=await pageAt(route,390);
+  try{
+   for(const lang of ['en','fr','es']){
+    await p.locator('.dm-language').selectOption(lang);
+    const remaining=await p.locator('main').evaluate(el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),out=[];let n;while(n=w.nextNode())if(!n.parentElement.closest('script,style,pre,code,textarea,#fileList,#status,#result,.dm-language-notice,.dm-preferences')&&/\p{Script=Arabic}/u.test(n.nodeValue.trim()))out.push(n.nodeValue.trim());return out;});
+    assert.deepEqual(remaining,[],route+' '+lang);
+   }
+  }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
+ }
+});
 await check('Guide index titles and descriptions are localized in EN FR ES',async()=>{
  const p=await pageAt('/guides',390);
  try{
