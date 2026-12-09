@@ -774,7 +774,8 @@ await check('Isolated Images to PDF validates image formats and exports real A4 
  try{
   await p.route(BASE+'/qa-image-pdf-isolation',route=>route.fulfill({contentType:'text/html',body:'<html><body><iframe style="width:100%;height:1000px" sandbox="allow-scripts allow-forms allow-downloads" src="/isolated-tools/images-to-pdf"></iframe></body></html>'}));
   await p.goto(BASE+'/qa-image-pdf-isolation',{waitUntil:'domcontentloaded'});
-  const frame=p.frameLocator('iframe');await frame.locator('#fileInput').waitFor({state:'attached'});
+  const frame=p.frameLocator('iframe');await frame.locator('body[data-images-pdf-ready=true]').waitFor({state:'attached'});
+  await frame.locator('#fileInput').waitFor({state:'attached'});
   assert.equal(await p.evaluate(()=>{try{void document.querySelector('iframe').contentWindow.document;return false;}catch(e){return e.name==='SecurityError';}}),true);
   const fixtures=await p.evaluate(()=>{
    const canvas=document.createElement('canvas');canvas.width=80;canvas.height=40;
@@ -783,6 +784,8 @@ await check('Isolated Images to PDF validates image formats and exports real A4 
   });
   const types=['png','jpeg','webp'];
   await frame.locator('#fileInput').setInputFiles(fixtures.map((base64,i)=>({name:'image-'+i+'.'+types[i],mimeType:'image/'+types[i],buffer:Buffer.from(base64,'base64')})));
+  await frame.locator('#fileList .file-row').nth(2).waitFor({state:'attached'});
+  assert.equal(await frame.locator('#fileList .file-row').count(),3);
   await frame.locator('button[data-action=down][data-index="0"]').click();
   assert.match(await frame.locator('#fileList .name').first().innerText(),/image-1\.jpeg/);
   const [download]=await Promise.all([p.waitForEvent('download',{timeout:30000}),frame.locator('#runTool').click()]);
