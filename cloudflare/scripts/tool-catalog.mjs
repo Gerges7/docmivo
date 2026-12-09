@@ -80,12 +80,19 @@ export function catalogHome(html){
 export function buildCatalog(dist){
  const file=path.join(dist,'index.html'),site=path.join(dist,'assets/js/site.v14.js');
  const {html,slugs}=catalogHome(fs.readFileSync(file,'utf8'));
- for(const slug of slugs)if(!fs.existsSync(path.join(dist,'tools',slug,'index.html')))throw Error('Catalog route missing: '+slug);
+ const toolPages=slugs.map(slug=>{
+  const page=path.join(dist,'tools',slug,'index.html');
+  if(!fs.existsSync(page))throw Error('Catalog route missing: '+slug);
+  const source=fs.readFileSync(page,'utf8');
+  if(!source.includes('</body>')||source.includes('local-workspace-visit.mjs'))throw Error('Unexpected workspace visit hook: '+slug);
+  return [page,source.replace('</body>','<script type="module" src="/assets/js/local-workspace-visit.mjs"></script></body>')];
+ });
  let js=fs.readFileSync(site,'utf8');
  const marker=" const search=document.querySelector('#toolSearch');";
  if(!js.includes(marker))throw Error('Legacy search anchor missing');
  // Shared branding/mobile menu already runs; only the homepage replaces its old filter.
  js=js.replace(marker," if(document.getElementById('dmToolGrid')?.dataset.catalog==='1')return;\n"+marker);
+ for(const [page,content] of toolPages)fs.writeFileSync(page,content);
  fs.writeFileSync(file,html);fs.writeFileSync(site,js);
  console.log('Unified catalog: '+slugs.length+' unique tools; '+groups.length+' functional categories.');
 }
