@@ -4,6 +4,8 @@ import JSZip from 'jszip';
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {referenceCases,referenceFixtures,fixtureManifest} from './pdf-reference-fixtures.mjs';
 
 const BASE=process.env.DOCMIVO_BASE||'http://127.0.0.1:8787';
 const DIST=path.resolve('dist');
@@ -60,6 +62,61 @@ async function toolDownload(route,files,field,value){
   return {data,name:download.suggestedFilename()};
  }finally{await p.close();}
 }
+// Cross-engine benchmark: inspect actual downloaded bytes with PDF.js, not the PDF-lib writer.
+const pdfReferenceManifest=fixtureManifest();
+const referenceInputs=new Map(referenceFixtures().map(f=>[f.id,f]));
+const benchmarkResults=[];
+for(const c of referenceCases){
+ await check('V20 PDF reference '+c.id,async()=>{
+  const start=Date.now(),row={id:c.id,slug:c.slug,inputHashes:c.inputs.map(id=>referenceInputs.get(id).sha256),passed:false};
+  try{
+   const files=c.inputs.map(id=>{const f=referenceInputs.get(id);return {name:f.filename,mimeType:'application/pdf',buffer:f.bytes}});
+   const {data,name}=await toolDownload('/tools/'+c.slug,files,c.field,c.value);
+   let outputs=[data];
+   if(c.slug==='split-pdf'){
+    const zip=await JSZip.loadAsync(data,{checkCRC32:true});
+    const names=Object.keys(zip.files).filter(n=>!zip.files[n].dir);
+    assert.deepEqual(names,c.outputs.map((_,i)=>'part-'+(i+1)+'.pdf'));
+    outputs=await Promise.all(names.map(n=>zip.file(n).async('nodebuffer')));
+   }
+   assert.equal(outputs.length,c.outputs.length);
+   row.outputName=name;row.outputHashes=outputs.map(b=>createHash('sha256').update(b).digest('hex'));
+   const inspector=await pageAt('/tools/pdf-to-word');
+   try{
+    row.observed=[];
+    for(const [i,bytes] of outputs.entries()){
+     const actual=await inspector.evaluate(async b=>{
+      const pdfjs=await import('/assets/js/vendor/pdfjs.mjs');
+      pdfjs.GlobalWorkerOptions.workerSrc='/assets/js/vendor/pdfjs-worker.mjs';
+      const task=pdfjs.getDocument({data:new Uint8Array(b)});
+      try{
+       const doc=await task.promise,out=[];
+       for(let n=1;n<=doc.numPages;n++){
+        const page=await doc.getPage(n);
+        const text=(await page.getTextContent()).items.map(x=>x.str||'').join(' ').replace(/\s+/g,' ').trim();
+        const [x1,y1,x2,y2]=page.view;
+        out.push({width:x2-x1,height:y2-y1,rotation:page.rotate,text});
+       }
+       return out;
+      }finally{await task.destroy()}
+     },[...bytes]);
+     row.observed.push(actual);
+     assert.equal(actual.length,c.outputs[i].length,c.id+' page count');
+     for(const [j,wanted] of c.outputs[i].entries()){
+      const got=actual[j];
+      assert.deepEqual([got.width,got.height,got.rotation],[wanted.width,wanted.height,wanted.rotation],c.id+' page geometry');
+      assert.ok(got.text.includes(wanted.label),c.id+' page identity/text mismatch');
+      assert.equal((got.text.match(/BENCH (?:ALPHA|BRAVO|CHARLIE|DELTA) \d+/g)||[]).length,1,c.id+' unexpected page content');
+     }
+    }
+   }finally{await inspector.close()}
+   row.passed=true;
+  }catch(e){row.error=String(e);throw e}
+  finally{row.elapsedMs=Date.now()-start;benchmarkResults.push(row);}
+ });
+}
+fs.writeFileSync(path.join(OUT,'pdf-reference-benchmark.json'),JSON.stringify({schema:1,manifest:pdfReferenceManifest,results:benchmarkResults},null,2)+'\n');
+
 await check('Local word counter Arabic localization preserves results when switching language',async()=>{
  const p=await pageAt('/tools/word-counter',390);
  try{await p.locator('#writing-language').selectOption('ar');await p.locator('#source').fill('السَّلَامُ عَلَيْكُمْ');await p.locator('#run').click();await p.waitForFunction(()=>document.getElementById('result').textContent.includes('الكلمات: 2'));
