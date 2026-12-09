@@ -1,3 +1,4 @@
+import {extractTextLines} from './pdf-text-lines.mjs';
 import {writingMessage as tr} from './writing-preferences.mjs';
 import {makeDocx,makeXlsx,tableRows} from './pdf-office-core.mjs';
 import {stats,similarity,citation,markdownPage} from './writing-core.mjs';
@@ -20,15 +21,15 @@ async function extractPdfPages(asTable=false,file=$('file').files[0]){
  try{
   const doc=await loading.promise;
   if(doc.numPages>100)throw Error('The beta supports up to 100 pages.');
-  const pages=[];let hasText=false;
+  const pages=[];let hasText=false,blankPages=0;
   for(let n=1;n<=doc.numPages;n++){
    const page=await doc.getPage(n), content=await page.getTextContent();
-   const text=content.items.map(i=>typeof i.str==='string'?i.str+(i.hasEOL?'\n':' '):'').join('');
-   if(text.trim())hasText=true;
+   const text=extractTextLines(content.items);
+   if(text.trim())hasText=true;else blankPages++;
    pages.push(asTable?tableRows(content.items):text);page.cleanup();
   }
   if(!hasText)throw Error('No selectable text found. Run OCR first.');
-  return pages;
+  return {pages,blankPages};
  }finally{await loading.destroy()}
 }
 run?.addEventListener('click',async()=>{
@@ -38,7 +39,7 @@ run?.addEventListener('click',async()=>{
  try{
   const source=value('source'), reference=value('reference');
   if(source.length>100000||reference.length>100000)throw Error('Maximum 100,000 characters per input.');
-  let output;
+  let output,blankPages=0;
   if(mode==='word-counter'||mode==='readability-checker'){
    if(!source.trim())throw Error('Enter text first.');
    const s=stats(source);
@@ -48,22 +49,22 @@ run?.addEventListener('click',async()=>{
    renderResult=()=>[tr('Source phrase overlap: ')+s.coverage+'%',tr('Jaccard overlap: ')+s.jaccard+'%',tr('Shared unique five-word phrases: ')+s.matched+tr(' of ')+s.sourcePhrases+tr(' source phrases'),tr('Examples (up to 30):'),...s.examples,'',tr('Only the two supplied texts were compared. No web/database search. Overlap is not proof of plagiarism.')].join('\n');output=renderResult();
   }else if(mode==='citation-generator'){
    const draft=citation({author:value('author'),title:value('title'),year:value('year'),publisher:value('publisher'),url:value('url'),style:value('style')});renderResult=()=>draft+'\n\n'+tr('Draft citation only; verify against the source and the required style guide.');output=renderResult();
-  }else if(mode==='pdf-to-markdown'){show("Extracting text locally…");output=(await extractPdfPages(false,selectedFile)).map((p,i)=>markdownPage(p,i+1)).join('\n');}
+  }else if(mode==='pdf-to-markdown'){show("Extracting text locally…");const extracted=await extractPdfPages(false,selectedFile);blankPages=extracted.blankPages;output=extracted.pages.map((p,i)=>markdownPage(p,i+1)).join('\n');}
   else if(mode==='pdf-to-word'){
    show("Extracting editable text locally…");
-   const pages=await extractPdfPages(false,selectedFile);
+   const extracted=await extractPdfPages(false,selectedFile),pages=extracted.pages;blankPages=extracted.blankPages;
    if(!globalThis.JSZip)throw Error('Word export engine unavailable. Reload the page.');
    nextOfficeBytes=await makeDocx(pages,globalThis.JSZip);output=pages.join('\n\n');
   }
   else if(mode==='pdf-to-excel'){
    show("Extracting approximate rows and columns locally…");
-   const pages=await extractPdfPages(true,selectedFile);
+   const extracted=await extractPdfPages(true,selectedFile),pages=extracted.pages;blankPages=extracted.blankPages;
    if(!globalThis.JSZip)throw Error('Excel export engine unavailable.');
    nextOfficeBytes=await makeXlsx(pages,globalThis.JSZip);output=pages.map((rows,i)=>'Page '+(i+1)+'\n'+rows.map(row=>row.join(' | ')).join('\n')).join('\n\n');
   }
   else throw Error('Unknown tool.');
   if(revision!==fileRevision)return;
-  officeBytes=nextOfficeBytes;setOutput(output);show("Done. Review the output before use.");
+  officeBytes=nextOfficeBytes;setOutput(output);show(blankPages?"Some pages contain no selectable text. Run OCR for those pages and review the output.":"Done. Review the output before use.");
  }catch(e){if(revision===fileRevision)show(e.message||'Processing failed.')}finally{busy=false;run.disabled=false}
 });
 $('copy')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(result.textContent);show("Copied.")}catch{show("Copy unavailable. Select the result manually.")}});

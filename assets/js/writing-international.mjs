@@ -1,5 +1,6 @@
 // Authored interface strings only; never translate document content or form values.
 export const writingInternational=new Map([
+ ['Some pages contain no selectable text. Run OCR for those pages and review the output.',['Certaines pages ne contiennent pas de texte sélectionnable. Utilisez l’OCR pour ces pages et vérifiez le résultat.','Algunas páginas no contienen texto seleccionable. Usa OCR en esas páginas y revisa el resultado.']],
  ['Word Counter',['Compteur de mots','Contador de palabras']],
  ['Readability Checker',['Indicateurs de lisibilité','Indicadores de legibilidad']],
  ['Text Similarity Checker',['Comparateur de textes','Comparador de textos']],

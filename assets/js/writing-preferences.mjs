@@ -29,6 +29,7 @@ const dict={
  'Choose a PDF up to 15 MB.':'اختر ملف PDF حتى ١٥ ميجابايت.','The beta supports up to 100 pages.':'تدعم النسخة التجريبية حتى ١٠٠ صفحة.',
  'Extracting text locally…':'جارٍ استخراج النص محليًا…','Extracting editable text locally…':'جارٍ استخراج النص القابل للتحرير محليًا…','Extracting approximate rows and columns locally…':'جارٍ استخراج الصفوف والأعمدة التقريبية محليًا…',
  'Word export engine unavailable. Reload the page.':'محرك تصدير Word غير متاح. أعد تحميل الصفحة.','Excel export engine unavailable.':'محرك تصدير Excel غير متاح.',
+ 'Some pages contain no selectable text. Run OCR for those pages and review the output.':'بعض الصفحات لا تحتوي على نص قابل للتحديد. استخدم OCR لهذه الصفحات وراجع الناتج.',
  'Done. Review the output before use.':'تم. راجع الناتج قبل الاستخدام.','Processing failed.':'تعذرت المعالجة.','Copy unavailable. Select the result manually.':'النسخ غير متاح. حدد الناتج وانسخه يدويًا.',
  'Words: ':'الكلمات: ','Characters (trimmed): ':'الحروف (بعد إزالة المسافات الطرفية): ','Sentences (estimated): ':'الجمل (تقديريًا): ','Paragraphs: ':'الفقرات: ','Reading time (at 200 words/min): ':'وقت القراءة (٢٠٠ كلمة/دقيقة): ',' min':' دقيقة','Average words per sentence: ':'متوسط كلمات الجملة: ',
  'These descriptive metrics do not measure writing quality or AI authorship.':'هذه المؤشرات الوصفية لا تقيس جودة الكتابة أو هوية مؤلف النص.',
