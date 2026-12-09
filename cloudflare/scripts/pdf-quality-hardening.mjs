@@ -16,6 +16,7 @@ export function docmivoCompressionPolicy(mode, hasText) {
 export function docmivoOcrLanguages(mode) {
   if (mode === 'ara' || mode === 'eng') return mode;
   if (mode === 'ara+eng') return ['ara', 'eng'];
+  if (mode === 'eng+ara') return ['eng', 'ara'];
   throw new Error('لغة OCR غير مدعومة.');
 }
 export function docmivoUseTextLayer(mode, text) {
