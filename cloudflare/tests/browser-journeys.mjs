@@ -1327,8 +1327,8 @@ await check('OCR force mode recognizes a clear English scan and exports TXT',asy
  }finally{await p.close();}
 });
 
-await check('Terms, support and about articles are fully localized without changing links',async()=>{
- for(const route of ['/terms','/contact','/about']){
+await check('Legal, support and about articles are fully localized without changing links',async()=>{
+ for(const route of ['/terms','/contact','/about','/privacy','/cookies']){
   const p=await pageAt(route,390);
   try{
    await p.locator('.dm-language').waitFor({state:'visible'});
