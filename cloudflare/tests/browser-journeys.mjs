@@ -774,7 +774,8 @@ await check('Isolated Images to PDF validates image formats and exports real A4 
  try{
   await p.route(BASE+'/qa-image-pdf-isolation',route=>route.fulfill({contentType:'text/html',body:'<html><body><iframe style="width:100%;height:1000px" sandbox="allow-scripts allow-forms allow-downloads" src="/isolated-tools/images-to-pdf"></iframe></body></html>'}));
   await p.goto(BASE+'/qa-image-pdf-isolation',{waitUntil:'domcontentloaded'});
-  const frame=p.frameLocator('iframe');await frame.locator('#fileInput').waitFor({state:'attached'});
+  const frame=p.frameLocator('iframe');await frame.locator('body[data-images-pdf-ready=true]').waitFor({state:'attached'});
+  await frame.locator('#fileInput').waitFor({state:'attached'});
   assert.equal(await p.evaluate(()=>{try{void document.querySelector('iframe').contentWindow.document;return false;}catch(e){return e.name==='SecurityError';}}),true);
   const fixtures=await p.evaluate(()=>{
    const canvas=document.createElement('canvas');canvas.width=80;canvas.height=40;
@@ -783,6 +784,8 @@ await check('Isolated Images to PDF validates image formats and exports real A4 
   });
   const types=['png','jpeg','webp'];
   await frame.locator('#fileInput').setInputFiles(fixtures.map((base64,i)=>({name:'image-'+i+'.'+types[i],mimeType:'image/'+types[i],buffer:Buffer.from(base64,'base64')})));
+  await frame.locator('#fileList .file-row').nth(2).waitFor({state:'attached'});
+  assert.equal(await frame.locator('#fileList .file-row').count(),3);
   await frame.locator('button[data-action=down][data-index="0"]').click();
   assert.match(await frame.locator('#fileList .name').first().innerText(),/image-1\.jpeg/);
   const [download]=await Promise.all([p.waitForEvent('download',{timeout:30000}),frame.locator('#runTool').click()]);
@@ -1250,6 +1253,31 @@ await check('PDF compression and merge guide articles are fully localized',async
    await p.locator('.dm-language').selectOption('ar');assert.match(await article.locator('h1').textContent(),/\p{Script=Arabic}/u);
   }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
  }
+});
+await check('Split PDF and images-to-PDF guide articles are fully translated',async()=>{
+ for(const route of ['/guides/split-pdf-guide','/guides/images-to-pdf-guide']){
+  const p=await pageAt(route,390);
+  try{
+   const article=p.locator('article.prose');
+   for(const lang of ['en','fr','es']){
+    await p.locator('.dm-language').selectOption(lang);
+    const remaining=await article.evaluate(el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),out=[];let n;while(n=w.nextNode())if(/\p{Script=Arabic}/u.test(n.nodeValue))out.push(n.nodeValue);return out;});
+    assert.deepEqual(remaining,[],route+' '+lang);
+   }
+  }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
+ }
+});
+await check('Guide index titles and descriptions are localized in EN FR ES',async()=>{
+ const p=await pageAt('/guides',390);
+ try{
+  await p.locator('.dm-language').waitFor({state:'visible'});
+  const links=p.locator('main a[href^="/guides/"]');
+  for(const lang of ['en','fr','es']){
+   await p.locator('.dm-language').selectOption(lang);
+   const remaining=await links.evaluateAll(els=>els.map(e=>e.innerText).filter(s=>/\p{Script=Arabic}/u.test(s)));
+   assert.deepEqual(remaining,[],lang+' guide links');
+  }
+ }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
 });
 await check('QR and image guides translate every article paragraph in EN FR ES',async()=>{
  for(const route of ['/guides/qr-code-guide','/guides/image-optimization-guide']){

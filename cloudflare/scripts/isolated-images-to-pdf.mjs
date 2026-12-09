@@ -7,7 +7,7 @@ export function makeImagesWorkspace(html){
  const tags=/<\/?div\b[^>]*>/gi;tags.lastIndex=start;let depth=0,end=0,m;
  while((m=tags.exec(html))){depth+=m[0].startsWith('</')?-1:1;if(!depth){end=tags.lastIndex;break;}}
  if(!end)throw Error('Unbalanced workspace');
- const workspace=html.slice(start,end);
+ const workspace=html.slice(start,end).replace(/<input\b[^>]*\bid="fileInput"[^>]*>/i,tag=>/\bdisabled\b/i.test(tag)?tag:tag.replace(/>$/,' disabled>'));
  for(const id of ['fileInput','dropzone','fileList','controls','runTool','status'])if(!workspace.includes('id="'+id+'"'))throw Error('Missing '+id);
  if(/<script\b|<iframe\b|<form\b|\bon\w+\s*=/i.test(workspace))throw Error('Unexpected executable content');
  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>صور إلى PDF — معالجة معزولة | DocMivo</title><link rel="stylesheet" href="/assets/css/styles.css"><style>body{margin:0;padding:12px}.workspace{margin:0;max-width:100%}.file-row .name{overflow-wrap:anywhere}</style></head><body><h1>صور إلى PDF</h1><p>حتى 100 صورة و100 MiB إجمالًا. صفحة A4 لكل صورة؛ تبقى الصور محلية. شفافية WebP تُحوّل إلى خلفية بيضاء.</p>'+workspace+'<script src="/assets/js/vendor/pdf-lib.min.js"></script><script src="/assets/js/isolated-images-to-pdf.js"></script></body></html>';
