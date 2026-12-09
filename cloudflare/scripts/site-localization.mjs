@@ -58,7 +58,7 @@ export function installSiteLocalization(dist,root=sourceRoot){
   const hasExperience=html.includes('/assets/js/experience.js'),isolated=rel.startsWith('isolated-tools/');
   const sourceArabic=/<html\b[^>]*\blang=["']ar["']/i.test(html);
   if(isHome){fs.writeFileSync(file,addLocaleBoot(html,'ar,en,fr,es'));continue;}
-  if(!sourceArabic){if(html.includes('/assets/js/writing-preferences.mjs')&&html.includes('id="writing-language"'))fs.writeFileSync(file,addLocaleBoot(html,'en,ar'));continue;}
+  if(!sourceArabic){if(html.includes('/assets/js/writing-preferences.mjs')&&html.includes('id="writing-language"'))fs.writeFileSync(file,addLocaleBoot(html,'en,ar,fr,es'));continue;}
   const summary=inventory(html,dict);pages.push({page:rel,strings:summary.strings,missing:summary.missing.length,untranslated:summary.missing});
   if(!hasExperience&&!isolated)continue;
   const scripts='<script defer src="/assets/js/site-static-locales.js"></script><script defer src="/assets/js/site-localization.js"></script>';
