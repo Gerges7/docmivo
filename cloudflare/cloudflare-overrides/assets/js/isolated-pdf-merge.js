@@ -6,7 +6,7 @@ if(!input||!drop||!list||!run||!controls||!status)return;
 const {PDFDocument,degrees}=window.PDFLib;
 const maxBytes=100*1024*1024,maxFiles=20,maxPages=5000;
 let files=[],busy=false;
-function say(message,type=''){status.textContent=message;status.className='status show '+type;}
+function say(message,type=''){if(window.DocMivoRuntimeLocale){window.DocMivoRuntimeLocale.setStatus(status,message,type);return;}status.textContent=message;status.className='status show '+type;}
 function rowButton(label,action,index){const el=document.createElement('button');el.type='button';el.className='icon-btn';el.textContent=label;el.dataset.action=action;el.dataset.index=String(index);el.disabled=busy||(action==='up'&&index===0)||(action==='down'&&index===files.length-1);return el;}
 function render(){
  list.replaceChildren();

@@ -1303,6 +1303,22 @@ await check('QR and image optimization guides are linked, indexable and usable o
  }
 });
 
+await check('Isolated PDF processing status follows selected language and preserves document output',async()=>{
+ for(const [lang,ready,success] of [['en','Set the options','Completed successfully. Pages: 1'],['fr','Réglez les options','Opération réussie. Pages : 1'],['es','Ajusta las opciones','Proceso completado. Páginas: 1']]){
+  const p=await pageAt('/isolated-tools/extract-pages?lang='+lang);
+  try{
+   await p.waitForFunction(l=>document.documentElement.lang===l&&!!window.DocMivoRuntimeLocale,lang);
+   const source=await makePdf([330,420]);
+   await p.locator('#fileInput').setInputFiles([{name:'ملف-test.pdf',mimeType:'application/pdf',buffer:source}]);
+   assert.ok((await p.locator('#status').textContent()).includes(ready));
+   assert.match(await p.locator('#fileList').textContent(),/ملف-test\.pdf/);
+   await p.locator('#pageRanges').fill('1');
+   const [d]=await Promise.all([p.waitForEvent('download'),p.locator('#runTool').click()]);
+   assert.equal((await PDFDocument.load(fs.readFileSync(await d.path()))).getPageCount(),1);
+   await p.waitForFunction(s=>document.getElementById('status').textContent===s,success);
+  }finally{await p.close()}
+ }
+});
 await check('OCR smart mode extracts embedded text from every PDF page to TXT',async()=>{
  const input=await makePdf([330,510]);
  const {data,name}=await toolDownload('/tools/ocr-pdf',[{name:'text-layer.pdf',mimeType:'application/pdf',buffer:input}],'#ocrStrategy','smart');

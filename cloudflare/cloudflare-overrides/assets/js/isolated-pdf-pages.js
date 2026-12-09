@@ -5,7 +5,7 @@ const {PDFDocument,degrees}=window.PDFLib;
 const mode=document.body.dataset.pageTool;
 const input=$('fileInput'),drop=$('dropzone'),list=$('fileList'),run=$('runTool'),controls=$('controls'),status=$('status');
 let file=null,busy=false;
-function say(message,type=''){status.textContent=message;status.className='status show '+type;}
+function say(message,type=''){if(window.DocMivoRuntimeLocale){window.DocMivoRuntimeLocale.setStatus(status,message,type);return;}status.textContent=message;status.className='status show '+type;}
 function render(){
  list.replaceChildren();
  if(file){

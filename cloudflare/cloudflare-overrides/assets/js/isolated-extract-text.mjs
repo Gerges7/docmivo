@@ -4,7 +4,7 @@ globalThis.pdfjsWorker=worker;
 const $=id=>document.getElementById(id);
 const input=$('fileInput'),drop=$('dropzone'),list=$('fileList'),run=$('runTool'),controls=$('controls'),status=$('status');
 let file=null,busy=false;
-function say(text,type=''){status.textContent=text;status.className='status show '+type;}
+function say(text,type=''){if(window.DocMivoRuntimeLocale){window.DocMivoRuntimeLocale.setStatus(status,text,type);return;}status.textContent=text;status.className='status show '+type;}
 function render(){
  list.replaceChildren();
  if(file){const row=document.createElement('div');row.className='file-row';const name=document.createElement('span');name.className='grow name';name.textContent=file.name;row.append(name);const remove=document.createElement('button');remove.type='button';remove.className='icon-btn';remove.textContent='✕';remove.disabled=busy;remove.addEventListener('click',()=>{if(!busy){file=null;render();}});row.append(remove);list.append(row);}
