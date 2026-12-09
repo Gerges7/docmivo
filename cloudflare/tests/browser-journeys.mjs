@@ -1895,6 +1895,30 @@ await check('V20 Excel sparse-grid export preserves real cell addresses',async()
   assert.deepEqual(actual,expected.flatMap((row,r)=>row.flatMap((value,col)=>value?[[String.fromCharCode(65+col)+(r+1),'inlineStr',value]]:[])));
  }finally{await p.close()}
 });
+await check('V20 Word serializer creates directional paragraphs and preserves mixed text in DOCX',async()=>{
+ const p=await pageAt('/tools/pdf-to-word');
+ try{
+  await p.waitForFunction(()=>!!globalThis.JSZip);
+  const expected=['Invoice رقم الفاتورة','رقم الفاتورة INV 2026','00042\t1250.75'];
+  const bytes=await p.evaluate(async input=>{
+   const {makeDocx}=await import('/assets/js/pdf-office-core.mjs');
+   return Array.from(await makeDocx([input.slice(0,2).join('\n'),input[2]],globalThis.JSZip));
+  },expected);
+  const zip=await JSZip.loadAsync(Buffer.from(bytes),{checkCRC32:true});
+  const xml=await zip.file('word/document.xml').async('string');
+  const observed=await p.evaluate(source=>{
+   const ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+   const doc=new DOMParser().parseFromString(source,'application/xml');
+   if(doc.querySelector('parsererror'))throw Error('Invalid DOCX XML');
+   return [...doc.getElementsByTagNameNS(ns,'p')].filter(p=>p.getElementsByTagNameNS(ns,'t').length).map(p=>{
+    const bidi=p.getElementsByTagNameNS(ns,'bidi')[0];
+    const text=[...p.getElementsByTagNameNS(ns,'r')[0].children].map(n=>n.localName==='tab'?'\t':n.textContent).join('');
+    return {text,direction:bidi.getAttributeNS(ns,'val')==='0'?'ltr':'rtl'};
+   });
+  },xml);
+  assert.deepEqual(observed,expected.map((text,i)=>({text,direction:i===1?'rtl':'ltr'})));
+ }finally{await p.close()}
+});
 await check('OCR review allows local editing before download and clears old results on file change',async()=>{
  const input=await makePdf([330,510]);
  const p=await pageAt('/tools/ocr-pdf');

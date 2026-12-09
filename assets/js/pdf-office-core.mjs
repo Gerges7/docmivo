@@ -2,11 +2,29 @@
 const xml=s=>String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const header='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 const w='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+// First strong letter determines the paragraph's base direction. Numbers,
+// spaces, and punctuation do not override it. Preserve the logical input order.
+export function paragraphDirection(text){
+ for(const char of String(text)){
+  if(!/\p{L}/u.test(char))continue;
+  return /[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}\p{Script=Adlam}]/u.test(char)?'rtl':'ltr';
+ }
+ return 'ltr';
+}
+function wordParagraph(line){
+ const direction=paragraphDirection(line);
+ // A single run preserves logical Unicode ordering; do not reverse Latin,
+ // Arabic, or numeric substrings. Paragraph bidi sets the base direction.
+ const properties=direction==='rtl'?'<w:bidi/><w:jc w:val="right"/>':'<w:bidi w:val="0"/><w:jc w:val="left"/>';
+ // Preserve tabs as OOXML tab elements, not literal tab characters in w:t.
+ const content=String(line).split('\t').map((part,i)=>(i?'<w:tab/>':'')+'<w:t xml:space="preserve">'+xml(part)+'</w:t>').join('');
+ return '<w:p><w:pPr>'+properties+'</w:pPr><w:r>'+content+'</w:r></w:p>';
+}
 export function docxParts(pages){
  if(!Array.isArray(pages)||!pages.length||pages.length>100||!pages.some(p=>String(p).trim()))throw Error('No extractable PDF text.');
  const body=pages.map((page,index)=>{
   const lines=String(page).split(/\r\n?|\n/);
-  return (index?'<w:p><w:r><w:br w:type="page"/></w:r></w:p>':'')+lines.map(line=>'<w:p><w:pPr>' +(/[\u0590-\u08FF]/u.test(line)?'<w:bidi/>':'')+'</w:pPr><w:r><w:t xml:space="preserve">'+xml(line)+'</w:t></w:r></w:p>').join('');
+  return (index?'<w:p><w:r><w:br w:type="page"/></w:r></w:p>':'')+lines.map(wordParagraph).join('');
  }).join('');
  return {
  '[Content_Types].xml':header+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
