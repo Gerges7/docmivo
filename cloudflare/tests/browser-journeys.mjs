@@ -1643,6 +1643,47 @@ await check('OCR force mode recognizes a clear English scan and exports TXT',asy
  }finally{await p.close();}
 });
 
+import {scanCases,scoreTranscript,parseOcrOutput} from './ocr-quality-metrics.mjs';
+// V20 diagnostic OCR benchmark. Quality thresholds are not certified yet.
+// Report dependency failures separately; never substitute a fabricated transcript.
+await check('V20 OCR diagnostic benchmark records measured CER and WER',async()=>{
+ const {createHash}=await import('node:crypto');
+ const results=[];
+ for(const c of scanCases){
+  const row={id:c.id,language:c.language,expected:c.text,fontSize:c.fontSize,status:'unmeasured'},start=Date.now();
+  let p;
+  try{
+   p=await pageAt('/tools/ocr-pdf');
+   await p.waitForFunction(()=>!!window.PDFLib&&!!window.pdfjsLib&&!!window.Tesseract?.createWorker,{timeout:45000});
+   const image=await p.evaluate(({text,fontSize,direction})=>{
+    const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=240;
+    const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.font='bold '+fontSize+'px Arial, sans-serif';ctx.direction=direction;ctx.textAlign=direction==='rtl'?'right':'left';
+    ctx.fillStyle='#000';ctx.fillText(text,direction==='rtl'?1160:40,145);
+    return canvas.toDataURL('image/png').split(',')[1];
+   },c);
+   const png=Buffer.from(image,'base64'),doc=await PDFDocument.create(),page=doc.addPage([595,842]),embedded=await doc.embedPng(png);
+   page.drawImage(embedded,{x:40,y:600,width:515,height:103});
+   const input=Buffer.from(await doc.save());
+   row.imageSha256=createHash('sha256').update(png).digest('hex');
+   row.inputSha256=createHash('sha256').update(input).digest('hex');
+   await p.locator('#fileInput').setInputFiles([{name:c.id+'.pdf',mimeType:'application/pdf',buffer:input}]);
+   await p.locator('#ocrLang').selectOption(c.language);await p.locator('#ocrStrategy').selectOption('force');
+   await p.locator('#ocrDetail').selectOption('balanced');await p.locator('#ocrLayout').selectOption('line');
+   const [download]=await Promise.all([p.waitForEvent('download',{timeout:120000}),p.locator('#runTool').click()]);
+   assert.equal(download.suggestedFilename(),'ocr-text.txt');
+   const bytes=fs.readFileSync(await download.path()),pages=parseOcrOutput(bytes.toString('utf8'));
+   assert.equal(pages.length,1);assert.equal(pages[0].page,1);assert.equal(pages[0].mode,'OCR');
+   row.metrics=scoreTranscript(c.text,pages[0].text);row.outputSha256=createHash('sha256').update(bytes).digest('hex');row.status='measured';
+  }catch(error){row.status='execution-error';row.error=String(error);if(p)row.uiStatus=await p.locator('#status').textContent({timeout:2000}).catch(()=>null);}
+  finally{row.elapsedMs=Date.now()-start;if(p)await p.close();results.push(row);}
+ }
+ fs.writeFileSync(path.join(OUT,'ocr-quality-benchmark.json'),JSON.stringify({schema:1,normalization:'NFC + collapsed whitespace; case, letters, punctuation, numbers and order retained',certification:'not-certified',results},null,2)+'\n');
+ console.log('OCR DIAGNOSTIC '+JSON.stringify(results.map(r=>({id:r.id,status:r.status,cer:r.metrics?.cer,wer:r.metrics?.wer,error:r.error}))));
+ assert.equal(results.length,scanCases.length);
+ // Keep existing English OCR regression strict; diagnostic rows cannot confer certification.
+});
+
 await check('Legal, support and about articles are fully localized without changing links',async()=>{
  for(const route of ['/terms','/contact','/about','/privacy','/cookies']){
   const p=await pageAt(route,390);
