@@ -1919,6 +1919,30 @@ await check('V20 Word serializer creates directional paragraphs and preserves mi
   assert.deepEqual(observed,expected.map((text,i)=>({text,direction:i===1?'rtl':'ltr'})));
  }finally{await p.close()}
 });
+await check('V20 partial PDF text extraction warns about pages without selectable text',async()=>{
+ const doc=await PDFDocument.create(),font=await doc.embedFont(StandardFonts.Helvetica);
+ const a=doc.addPage([595,842]);a.drawText('First line',{x:40,y:780,font,size:12});a.drawText('Second line',{x:40,y:740,font,size:12});
+ doc.addPage([595,842]);const b=doc.addPage([595,842]);b.drawText('Third page 00042',{x:40,y:780,font,size:12});
+ const bytes=Buffer.from(await doc.save());
+ for(const slug of ['pdf-to-word','pdf-to-excel','pdf-to-markdown']){
+  const p=await pageAt('/tools/'+slug);
+  try{
+   await p.locator('#writing-language').selectOption('en');
+   await p.locator('#file').setInputFiles({name:'partial.pdf',mimeType:'application/pdf',buffer:bytes});
+   await p.locator('#run').click();
+   await p.waitForFunction(()=>!document.getElementById('download').disabled);
+   assert.match(await p.locator('#status').textContent(),/Some pages contain no selectable text/);
+   assert.match(await p.locator('#result').textContent(),/Third page 00042/);
+   if(slug==='pdf-to-word'){
+    const [dl]=await Promise.all([p.waitForEvent('download'),p.locator('#download').click()]);
+    const zip=await JSZip.loadAsync(fs.readFileSync(await dl.path()),{checkCRC32:true});
+    const xml=await zip.file('word/document.xml').async('string');
+    assert.equal((xml.match(/w:type="page"/g)||[]).length,2);
+    assert.match(xml,/First line/);assert.match(xml,/Second line/);
+   }
+  }finally{await p.close()}
+ }
+});
 await check('OCR review allows local editing before download and clears old results on file change',async()=>{
  const input=await makePdf([330,510]);
  const p=await pageAt('/tools/ocr-pdf');
