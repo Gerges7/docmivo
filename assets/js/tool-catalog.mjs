@@ -1,3 +1,4 @@
+import {mountWorkspace} from './local-workspace-ui.mjs';
 import {normalizeToolQuery,makeToolSearchRecord,toolSearchScore} from './catalog-search-core.mjs';
 import {homePhrases,legacyCards,newCards,languages} from './home-locales.mjs';
 const root=document.getElementById('tools');
@@ -24,6 +25,7 @@ if(root?.querySelector('[data-catalog="1"]')){
  for(const {card,ar,values} of cards)index.set(card,makeToolSearchRecord({slug:card.dataset.tool,titles:[ar[0],values[0],values[2],values[4]],descriptions:[ar[1],values[1],values[3],values[5]],extra:card.dataset.search||''}));
  const defaultOrder=new Map(groups.map(group=>[group,[...group.querySelectorAll('[data-tool]')]]));
  const expanded=new Set();let cat='all',showAll=false;
+ const renderWorkspace=mountWorkspace(root,cards,text);
  function filter(){
   const q=normalizeToolQuery(search.value);let matched=0,shown=0;
   for(const group of groups){
@@ -65,7 +67,7 @@ if(root?.querySelector('[data-catalog="1"]')){
   root.querySelector('.dm-catalog-categories').setAttribute('aria-label',text('تصنيفات الأدوات','Tool categories','Catégories d’outils','Categorías de herramientas'));
   document.querySelector('.dm-quick-start')?.setAttribute('aria-label',text('اختصارات الأدوات الشائعة','Featured tool shortcuts','Raccourcis des outils vedettes','Accesos directos a herramientas destacadas'));
   const menu=document.querySelector('.menu-btn');if(menu)menu.setAttribute('aria-label',text('القائمة','Menu','Menu','Menú'));
-  filter();
+  renderWorkspace();filter();
  }
  search.addEventListener('input',()=>{cat='all';showAll=false;expanded.clear();filter()});
  search.addEventListener('keydown',e=>{if(e.key==='Escape'&&search.value){e.preventDefault();search.value='';cat='all';showAll=false;expanded.clear();filter()}});
