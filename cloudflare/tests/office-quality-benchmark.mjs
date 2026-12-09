@@ -13,14 +13,15 @@ const fixtures=[
  {id:'word-xml-characters',slug:'pdf-to-word',pages:[[['A & B < C > D'],['Quoted "item" and apostrophe \'s'],['Order 00042']]]},
  {id:'excel-simple-grid',slug:'pdf-to-excel',pages:[[['Item','Quantity','Price'],['Pencil','12','2.50'],['Notebook','3','10.00']]]},
  {id:'excel-multiple-pages',slug:'pdf-to-excel',pages:[[['Code','Amount'],['00123','1250.75']],[['Code','Amount'],['00456','500.00']]]},
- {id:'excel-missing-middle-cell',slug:'pdf-to-excel',diagnostic:true,pages:[[['Item','Quantity','Price'],['Pencil','','2.50'],['Notebook','3','10.00']]]}
+ {id:'excel-missing-middle-cell',slug:'pdf-to-excel',pages:[[['Item','Quantity','Price'],['Pencil','','2.50'],['Notebook','3','10.00']]]},
+ {id:'excel-right-aligned-numbers',slug:'pdf-to-excel',rightAligned:[1,2],pages:[[['Item','Quantity','Price'],['Pencil','1','2.50'],['Notebook','','10000.75'],['Folder','00342','8.00']]]}
 ];
 async function makeInput(c){
  const doc=await PDFDocument.create(),font=await doc.embedFont(StandardFonts.Helvetica);
  doc.setCreationDate(new Date('2020-01-01T00:00:00Z'));doc.setModificationDate(new Date('2020-01-01T00:00:00Z'));
  for(const rows of c.pages){
   const p=doc.addPage([595,842]);
-  rows.forEach((row,r)=>row.forEach((cell,col)=>{if(cell)p.drawText(cell,{x:40+col*175,y:780-r*36,size:12,font})}));
+  rows.forEach((row,r)=>row.forEach((cell,col)=>{if(cell)p.drawText(cell,{x:c.rightAligned?.includes(col)?40+col*175+80-font.widthOfTextAtSize(cell,12):40+col*175,y:780-r*36,size:12,font})}));
  }
  return Buffer.from(await doc.save());
 }
