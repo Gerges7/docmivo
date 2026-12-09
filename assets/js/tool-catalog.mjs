@@ -1,3 +1,4 @@
+import {normalizeToolQuery,makeToolSearchRecord,toolSearchScore} from './catalog-search-core.mjs';
 import {homePhrases,legacyCards,newCards,languages} from './home-locales.mjs';
 const root=document.getElementById('tools');
 if(root?.querySelector('[data-catalog="1"]')){
@@ -19,15 +20,20 @@ if(root?.querySelector('[data-catalog="1"]')){
   const badges=[...card.querySelectorAll('.badge,.popular-badge')].map(el=>[el,el.textContent,homePhrases.get(el.textContent.trim())]);
   return {card,h,p,ar:[h.textContent,p.textContent],values,badges};
  }).filter(Boolean);
- const normalize=s=>String(s).normalize('NFKD').toLowerCase().replace(/\p{M}/gu,'').replace(/[\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/[_-]/g,' ').replace(/\s+/g,' ').trim();
  const index=new Map();
- for(const {card,values} of cards)index.set(card,normalize(card.textContent+' '+card.dataset.tool+' '+(card.dataset.search||'')+' '+values.join(' ')));
+ for(const {card,ar,values} of cards)index.set(card,makeToolSearchRecord({slug:card.dataset.tool,titles:[ar[0],values[0],values[2],values[4]],descriptions:[ar[1],values[1],values[3],values[5]],extra:card.dataset.search||''}));
+ const defaultOrder=new Map(groups.map(group=>[group,[...group.querySelectorAll('[data-tool]')]]));
  const expanded=new Set();let cat='all',showAll=false;
  function filter(){
-  const q=normalize(search.value),terms=q.split(' ').filter(Boolean);let matched=0,shown=0;
+  const q=normalizeToolQuery(search.value);let matched=0,shown=0;
   for(const group of groups){
-   const id=group.dataset.catalogGroup,cards=[...group.querySelectorAll('[data-tool]')];
-   const matching=cards.filter(c=>(cat==='all'||cat===id)&&terms.every(t=>index.get(c).includes(t)));
+   const id=group.dataset.catalogGroup,cards=defaultOrder.get(group);
+   const matching=cards.filter(c=>(cat==='all'||cat===id)&&toolSearchScore(index.get(c),q)>=0);
+   if(q)matching.sort((a,b)=>toolSearchScore(index.get(b),q)-toolSearchScore(index.get(a),q));
+   const grid=group.querySelector('.dm-catalog-grid');
+   // Reorder DOM rather than CSS order so keyboard and visual order agree.
+   const ordered=q?[...matching,...cards.filter(c=>!matching.includes(c))]:cards;
+   if(ordered.some((c,i)=>grid.children[i]!==c))grid.append(...ordered);
    const reveal=showAll||expanded.has(id)||cat!=='all'||!!q;
    const visible=new Set(reveal?matching:matching.slice(0,3));
    for(const card of cards)card.hidden=!visible.has(card);
@@ -62,6 +68,7 @@ if(root?.querySelector('[data-catalog="1"]')){
   filter();
  }
  search.addEventListener('input',()=>{cat='all';showAll=false;expanded.clear();filter()});
+ search.addEventListener('keydown',e=>{if(e.key==='Escape'&&search.value){e.preventDefault();search.value='';cat='all';showAll=false;expanded.clear();filter()}});
  for(const chip of chips)chip.addEventListener('click',()=>{cat=chip.dataset.cat;search.value='';showAll=false;expanded.clear();filter()});
  for(const group of groups)group.querySelector('.dm-group-more').addEventListener('click',()=>{const id=group.dataset.catalogGroup;if(expanded.has(id))expanded.delete(id);else expanded.add(id);filter()});
  all.addEventListener('click',()=>{showAll=!showAll;expanded.clear();filter()});
