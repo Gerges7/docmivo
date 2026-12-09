@@ -65,3 +65,38 @@ for(const [key,values] of [
  ['Empty output.',['الناتج فارغ.','Résultat vide.','Resultado vacío.']],
  ['PDF processing error. Check the file and try again.',['تعذرت معالجة PDF. راجع الملف وحاول مرة أخرى.','Erreur de traitement PDF. Vérifiez le fichier et réessayez.','Error al procesar PDF. Revisa el archivo e inténtalo de nuevo.']]
 ])localPdfLocales.set(key,values);
+
+for(const [key,values] of [
+ ['Visual PDF Comparison (beta)',['مقارنة PDF بصريًا (تجريبي)','Comparaison visuelle de PDF (bêta)','Comparación visual de PDF (beta)']],
+ ['Compare one corresponding page from each PDF with pixel-level highlighting. Equal page dimensions required; layout shifts and rendering differences can affect results.',['قارن صفحة متناظرة من كل PDF مع تمييز اختلافات البكسل. يجب تطابق أبعاد الصفحتين؛ قد تؤثر تغيرات التنسيق والعرض على النتائج.','Comparez une page correspondante de chaque PDF en mettant en évidence les différences de pixels. Dimensions identiques requises ; la mise en page et le rendu peuvent affecter les résultats.','Compara una página correspondiente de cada PDF resaltando diferencias de píxeles. Se requieren dimensiones iguales; el diseño y el renderizado pueden afectar los resultados.']],
+ ['Original PDF',['PDF الأصلي','PDF original','PDF original']],['Revised PDF',['PDF المعدل','PDF révisé','PDF revisado']],
+ ['Page number (1–100)',['رقم الصفحة (1–100)','Numéro de page (1–100)','Número de página (1–100)']],
+ ['Pixel threshold (0–255)',['عتبة اختلاف البكسل (0–255)','Seuil de différence (0–255)','Umbral de diferencia (0–255)']],
+ ['Compare',['مقارنة','Comparer','Comparar']],['Download difference PNG',['تنزيل صورة الاختلاف PNG','Télécharger les différences PNG','Descargar diferencias PNG']],
+ ['Results',['النتائج','Résultats','Resultados']],['Original',['الأصل','Original','Original']],['Revised',['المعدل','Révisé','Revisado']],['Difference',['الاختلاف','Différence','Diferencia']],
+ ['Rendering locally…',['جارٍ العرض محليًا…','Rendu local…','Renderizando localmente…']],
+ ['Choose both PDFs, up to 15 MB each.',['اختر الملفين، حتى 15 ميجابايت لكل ملف.','Choisissez les deux PDF, 15 Mo maximum chacun.','Elige ambos PDF, hasta 15 MB cada uno.']],
+ ['Use page numbers 1–100.',['استخدم أرقام الصفحات من 1 إلى 100.','Utilisez les numéros de page 1 à 100.','Usa números de página del 1 al 100.']],
+ ['The selected page is missing from one document.',['الصفحة المحددة غير موجودة في أحد المستندين.','La page sélectionnée manque dans un document.','La página seleccionada falta en uno de los documentos.']],
+ ['Page dimensions differ; align dimensions before a pixel comparison.',['أبعاد الصفحتين مختلفة؛ وحّد الأبعاد قبل مقارنة البكسل.','Les dimensions diffèrent ; alignez-les avant la comparaison.','Las dimensiones difieren; iguálalas antes de comparar píxeles.']],
+ ['Invalid threshold.',['عتبة غير صالحة.','Seuil invalide.','Umbral inválido.']],
+ ['Red pixels represent differences above the threshold. This is visual comparison, not proof of text equivalence.',['تمثل البكسلات الحمراء اختلافات تتجاوز العتبة. هذه مقارنة بصرية وليست إثباتًا لتطابق النص.','Les pixels rouges représentent les différences au-dessus du seuil. Cette comparaison visuelle ne prouve pas l’équivalence textuelle.','Los píxeles rojos indican diferencias superiores al umbral. Esta comparación visual no demuestra equivalencia textual.']],
+ ['Comparison failed.',['تعذرت المقارنة.','Échec de la comparaison.','Error de comparación.']],
+ ['Plagiarism Checker (Wikipedia scope)',['فحص المصادر (نطاق ويكيبيديا)','Vérification des sources (Wikipédia)','Verificación de fuentes (Wikipedia)']],
+ ['Check up to three sampled eight-word phrases against retrieved Wikipedia article text. No search of the wider web, academic databases or student submissions. No overall plagiarism percentage.',['افحص حتى ثلاث عبارات من ثماني كلمات في نصوص مقالات ويكيبيديا المسترجعة. لا يبحث في الويب الأوسع أو قواعد البيانات الأكاديمية أو أعمال الطلاب. لا يقدم نسبة انتحال إجمالية.','Vérifiez jusqu’à trois extraits de huit mots dans les articles Wikipédia récupérés. Aucune recherche sur le Web général, les bases académiques ou les travaux étudiants. Aucun pourcentage global de plagiat.','Comprueba hasta tres frases de ocho palabras en artículos de Wikipedia recuperados. Sin búsqueda en la web general, bases académicas o entregas estudiantiles. Sin porcentaje global de plagio.']],
+ ['Limited beta • No account required.',['نسخة تجريبية محدودة • لا يتطلب حسابًا.','Bêta limitée • Sans compte.','Beta limitada • Sin cuenta.']],
+ ['Selected excerpts are sent to Wikipedia only with consent; a missing match does not establish originality.',['تُرسل المقتطفات المحددة إلى ويكيبيديا بعد الموافقة فقط؛ عدم العثور على تطابق لا يثبت الأصالة.','Les extraits sélectionnés sont envoyés à Wikipédia uniquement avec consentement ; l’absence de correspondance ne prouve pas l’originalité.','Los fragmentos seleccionados se envían a Wikipedia solo con consentimiento; la ausencia de coincidencias no demuestra originalidad.']],
+ ['Text (16–1,000 words)',['النص (16–1000 كلمة)','Texte (16 à 1 000 mots)','Texto (16–1000 palabras)']],
+ ['Wikipedia edition',['نسخة ويكيبيديا','Édition de Wikipédia','Edición de Wikipedia']],
+ ['Excerpts to be sent',['المقتطفات التي ستُرسل','Extraits à envoyer','Fragmentos que se enviarán']],
+ ['I consent to sending these excerpts directly to Wikipedia for search. Do not submit confidential text.',['أوافق على إرسال هذه المقتطفات مباشرة إلى ويكيبيديا للبحث. لا ترسل نصوصًا سرية.','J’accepte l’envoi direct de ces extraits à Wikipédia pour la recherche. N’envoyez pas de texte confidentiel.','Acepto enviar estos fragmentos directamente a Wikipedia para buscar. No envíes texto confidencial.']],
+ ['Check sources',['فحص المصادر','Vérifier les sources','Verificar fuentes']],['Download report',['تنزيل التقرير','Télécharger le rapport','Descargar informe']],['Verified results',['النتائج المتحقق منها','Résultats vérifiés','Resultados verificados']],
+ ['Use 16–1,000 words.',['استخدم من 16 إلى 1000 كلمة.','Utilisez de 16 à 1 000 mots.','Usa de 16 a 1000 palabras.']],
+ ['Confirm consent for the selected Wikipedia edition.',['أكد الموافقة على نسخة ويكيبيديا المحددة.','Confirmez votre consentement pour l’édition sélectionnée.','Confirma el consentimiento para la edición seleccionada.']],
+ ['Consent required before sending excerpts.',['الموافقة مطلوبة قبل إرسال المقتطفات.','Consentement requis avant l’envoi des extraits.','Se requiere consentimiento antes de enviar fragmentos.']],
+ ['Searching public Wikipedia articles…',['جارٍ البحث في مقالات ويكيبيديا العامة…','Recherche dans les articles publics de Wikipédia…','Buscando en artículos públicos de Wikipedia…']],
+ ['Partial search: some requests failed. Review scope and results.',['بحث جزئي: فشلت بعض الطلبات. راجع النطاق والنتائج.','Recherche partielle : certaines requêtes ont échoué. Vérifiez la portée et les résultats.','Búsqueda parcial: algunas solicitudes fallaron. Revisa el alcance y los resultados.']],
+ ['Search finished. Matches require human review.',['انتهى البحث. تحتاج التطابقات إلى مراجعة بشرية.','Recherche terminée. Les correspondances nécessitent une vérification humaine.','Búsqueda finalizada. Las coincidencias requieren revisión humana.']],
+ ['Search failed.',['تعذر البحث.','Échec de la recherche.','Error de búsqueda.']],
+ ['Unsupported language.',['لغة غير مدعومة.','Langue non prise en charge.','Idioma no compatible.']]
+])localPdfLocales.set(key,values);
