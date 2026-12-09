@@ -1711,7 +1711,7 @@ await check('V20 OCR diagnostic benchmark records measured CER and WER',async()=
  const {createHash}=await import('node:crypto');
  const results=[];
  for(const c of scanCases){
-  const row={id:c.id,language:c.language,expected:c.text,fontSize:c.fontSize,status:'unmeasured'},start=Date.now();
+  const row={id:c.id,language:c.language,layout:c.layout||'line',expected:c.text,fontSize:c.fontSize,status:'unmeasured'},start=Date.now();
   let p;
   try{
    p=await pageAt('/tools/ocr-pdf');
@@ -1730,7 +1730,7 @@ await check('V20 OCR diagnostic benchmark records measured CER and WER',async()=
    row.inputSha256=createHash('sha256').update(input).digest('hex');
    await p.locator('#fileInput').setInputFiles([{name:c.id+'.pdf',mimeType:'application/pdf',buffer:input}]);
    await p.locator('#ocrLang').selectOption(c.language);await p.locator('#ocrStrategy').selectOption('force');
-   await p.locator('#ocrDetail').selectOption('balanced');await p.locator('#ocrLayout').selectOption('line');
+   await p.locator('#ocrDetail').selectOption('balanced');await p.locator('#ocrLayout').selectOption(row.layout);
    const [download]=await Promise.all([p.waitForEvent('download',{timeout:120000}),p.locator('#runTool').click()]);
    assert.equal(download.suggestedFilename(),'ocr-text.txt');
    const bytes=fs.readFileSync(await download.path()),pages=parseOcrOutput(bytes.toString('utf8'));
@@ -1742,6 +1742,8 @@ await check('V20 OCR diagnostic benchmark records measured CER and WER',async()=
  fs.writeFileSync(path.join(OUT,'ocr-quality-benchmark.json'),JSON.stringify({schema:1,normalization:'NFC + collapsed whitespace; case, letters, punctuation, numbers and order retained',certification:'not-certified',results},null,2)+'\n');
  console.log('OCR DIAGNOSTIC '+JSON.stringify(results.map(r=>({id:r.id,status:r.status,cer:r.metrics?.cer,wer:r.metrics?.wer,error:r.error}))));
  assert.equal(results.length,scanCases.length);
+ const mixed=results.filter(r=>r.language.includes('+')&&r.imageSha256);
+ assert.equal(new Set(mixed.map(r=>r.imageSha256)).size,mixed.length?1:0,'Bilingual configurations must use identical raster input');
  // Keep existing English OCR regression strict; diagnostic rows cannot confer certification.
 });
 

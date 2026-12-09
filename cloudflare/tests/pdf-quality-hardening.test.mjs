@@ -25,6 +25,7 @@ test('OCR language selection supports Arabic, English and both',()=>{
  assert.equal(docmivoOcrLanguages('eng'),'eng');
  assert.equal(docmivoOcrLanguages('ara'),'ara');
  assert.deepEqual(docmivoOcrLanguages('ara+eng'),['ara','eng']);
+ assert.deepEqual(docmivoOcrLanguages('eng+ara'),['eng','ara']);
  assert.throws(()=>docmivoOcrLanguages('xx'));
 });
 test('smart OCR prefers text layer, forced OCR overrides it',()=>{
