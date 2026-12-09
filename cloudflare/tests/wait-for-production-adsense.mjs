@@ -36,20 +36,45 @@ checks.push(['/assets/docmivo-release.json?release='+manifest.release,body=>{
 }]);
 for(const [route,expected] of Object.entries(manifest.pages))checks.push([route,body=>releaseMarker(body)===expected]);
 for(const [route,expected] of Object.entries(manifest.assets))checks.push([route+'?release='+expected,body=>digest(body)===expected]);
-async function get(route){
+// Preserve objective deployment evidence without weakening any release check.
+const report={schema:1,base:BASE,expectedRelease:manifest.release,attempts:[],verified:false};
+const reportPath=path.resolve('production-release-evidence.json');
+function saveReport(){fs.writeFileSync(reportPath,JSON.stringify(report,null,2)+'\n');}
+async function get(route,evidence){
  const response=await fetch(BASE+route,{redirect:'follow',headers:{'User-Agent':'DocMivo-GitHub-Production-QA/1.0','Accept':'text/html,application/json,text/plain,*/*','Cache-Control':'no-cache'},signal:AbortSignal.timeout(20000)});
+ evidence.httpStatus=response.status;
+ evidence.cfRay=response.headers.get('cf-ray');
+ evidence.cfMitigated=response.headers.get('cf-mitigated');
+ evidence.cacheStatus=response.headers.get('cf-cache-status');
  if(response.status!==200)throw new Error(route+' returned HTTP '+response.status);
  return response.text();
 }
 for(let attempt=1;attempt<=24;attempt++){
- const failures=[];
+ const failures=[],details=[];
  for(const [route,validate] of checks){
-  try{const body=await get(route);if(!validate(body))failures.push(route+' does not contain the expected deployed configuration');}
-  catch(e){failures.push(route+': '+e.message);}
+  const evidence={route,passed:false};
+  try{
+   const body=await get(route,evidence);
+   evidence.passed=!!validate(body);
+   if(route.startsWith('/assets/docmivo-release.json?')){
+    evidence.expectedRelease=manifest.release;
+    try{evidence.observedRelease=JSON.parse(body).release??null;}catch{evidence.observedRelease=null;}
+   }else if(route.startsWith('/assets/')&&route.includes('?release=')){
+    evidence.expectedSha256=route.split('?release=')[1];evidence.observedSha256=digest(body);
+   }else if(Object.hasOwn(manifest.pages,route)){
+    evidence.expectedPageMarker=manifest.pages[route];evidence.observedPageMarker=releaseMarker(body);
+   }
+   if(!evidence.passed)failures.push(route+' does not contain the expected deployed configuration');
+  }catch(e){evidence.error=String(e.message||e);failures.push(route+': '+evidence.error);}
+  if(!evidence.passed||route.startsWith('/assets/docmivo-release.json?'))details.push(evidence);
  }
+ report.attempts.push({attempt,checked:checks.length,failed:failures.length,details});
+ report.verified=!failures.length;saveReport();
  if(!failures.length){console.log('PASS production monetization guards and content routes are deployed; consent required, isolated workspaces deployed and nonisolated PDF tools remain ad-free');process.exit(0);}
  console.log('Waiting for Cloudflare deployment ('+attempt+'/24): '+failures.join(' | '));
+ const release=details.find(e=>e.expectedRelease);
+ if(release)console.log('Production release expected='+manifest.release+' observed='+(release.observedRelease??'unavailable')+' HTTP '+(release.httpStatus??'unavailable'));
  if(attempt<24)await new Promise(resolve=>setTimeout(resolve,10000));
 }
-console.error('Production deployment did not publish the expected monetization-safe build within the deployment polling window.');
+console.error('Production deployment did not publish the expected monetization-safe build within the deployment polling window. See production-release-evidence.json.');
 process.exit(1);
