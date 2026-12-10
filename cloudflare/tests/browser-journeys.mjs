@@ -1938,6 +1938,31 @@ await check('V20 Word serializer creates directional paragraphs and preserves mi
   assert.deepEqual(observed,expected.map((text,i)=>({text,direction:i===1?'rtl':'ltr'})));
  }finally{await p.close()}
 });
+await check('V20 hybrid Word includes rendered pages and a separate editable appendix',async()=>{
+ const p=await pageAt('/tools/pdf-to-word');
+ try{
+  const doc=await PDFDocument.create(),font=await doc.embedFont(StandardFonts.Helvetica);
+  const first=doc.addPage([400,600]);first.drawText('INVOICE 00042',{x:20,y:550,font,size:16});
+  const png=Buffer.from(await p.evaluate(()=>{const c=document.createElement('canvas');c.width=32;c.height=24;const ctx=c.getContext('2d');ctx.fillStyle='#345678';ctx.fillRect(0,0,32,24);return c.toDataURL('image/png').split(',')[1]}),'base64');
+  const image=await doc.embedPng(png),second=doc.addPage([600,400]);second.drawImage(image,{x:0,y:0,width:600,height:400});
+  await p.locator('#writing-language').selectOption('en');
+  await p.locator('#file').setInputFiles({name:'hybrid.pdf',mimeType:'application/pdf',buffer:Buffer.from(await doc.save())});
+  await p.locator('#word-mode').selectOption('hybrid');
+  assert.equal(await p.locator('#reading-order').isDisabled(),false);
+  await p.locator('#run').click();await p.waitForFunction(()=>!document.getElementById('download').disabled,{}, {timeout:45000});
+  assert.match(await p.locator('#status').textContent(),/Some pages need OCR/);
+  assert.match(await p.locator('#result').textContent(),/INVOICE 00042/);
+  const [dl]=await Promise.all([p.waitForEvent('download'),p.locator('#download').click()]);
+  const zip=await JSZip.loadAsync(fs.readFileSync(await dl.path()),{checkCRC32:true});
+  const xml=await zip.file('word/document.xml').async('string');
+  assert.equal((xml.match(/<w:drawing>/g)||[]).length,2);
+  assert.ok(zip.file('word/media/page-1.png'));assert.ok(zip.file('word/media/page-2.png'));
+  assert.ok(xml.indexOf('Editable text appendix')>xml.lastIndexOf('</w:drawing>'));
+  assert.match(xml,/INVOICE 00042/);assert.match(xml,/No selectable text on this page\./);
+  await p.locator('#word-mode').selectOption('text');
+  assert.equal(await p.locator('#download').isDisabled(),true);
+ }finally{await p.close()}
+});
 await check('V20 visual Word exports actual page images, including rotated scans, and clears stale output',async()=>{
  const p=await pageAt('/tools/pdf-to-word');
  try{

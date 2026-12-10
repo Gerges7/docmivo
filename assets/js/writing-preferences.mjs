@@ -13,6 +13,17 @@ const dict={
 "Raster images detected on pages: ":"تم اكتشاف صور نقطية في الصفحات: ",
 "Image inspection incomplete on pages: ":"لم يكتمل فحص الصور في الصفحات: ",
 
+"Hybrid: images plus editable appendix":"هجين: صور مع ملحق نص قابل للتحرير",
+"Hybrid mode adds a separate editable text appendix after the page images. Scanned pages need OCR for editable text.":"يضيف الوضع الهجين ملحقًا نصيًا منفصلًا قابلًا للتحرير بعد صور الصفحات. تحتاج الصفحات الممسوحة إلى OCR لتحرير النص.",
+"Editable text appendix":"ملحق النص القابل للتحرير",
+"PDF page: ":"صفحة PDF: ",
+"No selectable text on this page.":"لا يوجد نص قابل للتحديد في هذه الصفحة.",
+"Hybrid editable text exceeds its supported limit.":"يتجاوز النص القابل للتحرير في الوضع الهجين الحد المدعوم.",
+"Hybrid export ready. Some pages need OCR; unsupported layouts retained original order.":"التصدير الهجين جاهز. بعض الصفحات تحتاج OCR؛ احتفظت التخطيطات غير المدعومة بترتيبها الأصلي.",
+"Hybrid export ready. Some pages need OCR for editable text.":"التصدير الهجين جاهز. بعض الصفحات تحتاج OCR لتحرير النص.",
+"Hybrid export ready. Unsupported layouts retained original order.":"التصدير الهجين جاهز. احتفظت التخطيطات غير المدعومة بترتيبها الأصلي.",
+"Hybrid export ready. Page images precede editable text.":"التصدير الهجين جاهز. صور الصفحات تسبق النص القابل للتحرير.",
+
 "Word export mode":"وضع تصدير Word",
 "Editable text (default)":"نص قابل للتحرير (افتراضي)",
 "Visual pages (images only)":"صفحات مرئية (صور فقط)",

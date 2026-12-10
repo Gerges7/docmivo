@@ -4,6 +4,17 @@ export const writingInternational=new Map([
 ["Raster images detected on pages: ",["Images matricielles détectées aux pages : ","Imágenes rasterizadas detectadas en las páginas: "]],
 ["Image inspection incomplete on pages: ",["Inspection des images incomplète aux pages : ","Inspección de imágenes incompleta en las páginas: "]],
 
+["Hybrid: images plus editable appendix",["Hybride : images et annexe modifiable","Híbrido: imágenes y apéndice editable"]],
+["Hybrid mode adds a separate editable text appendix after the page images. Scanned pages need OCR for editable text.",["Le mode hybride ajoute une annexe de texte modifiable après les images. Les pages numérisées nécessitent l’OCR pour le texte modifiable.","El modo híbrido añade un apéndice de texto editable después de las imágenes. Las páginas escaneadas requieren OCR para editar el texto."]],
+["Editable text appendix",["Annexe de texte modifiable","Apéndice de texto editable"]],
+["PDF page: ",["Page PDF : ","Página PDF: "]],
+["No selectable text on this page.",["Aucun texte sélectionnable sur cette page.","No hay texto seleccionable en esta página."]],
+["Hybrid editable text exceeds its supported limit.",["Le texte modifiable hybride dépasse la limite prise en charge.","El texto editable híbrido supera el límite admitido."]],
+["Hybrid export ready. Some pages need OCR; unsupported layouts retained original order.",["Export hybride prêt. Certaines pages nécessitent l’OCR ; ordre original conservé pour les dispositions non prises en charge.","Exportación híbrida lista. Algunas páginas requieren OCR; los diseños no compatibles conservan el orden original."]],
+["Hybrid export ready. Some pages need OCR for editable text.",["Export hybride prêt. Certaines pages nécessitent l’OCR pour le texte modifiable.","Exportación híbrida lista. Algunas páginas requieren OCR para obtener texto editable."]],
+["Hybrid export ready. Unsupported layouts retained original order.",["Export hybride prêt. Ordre original conservé pour les dispositions non prises en charge.","Exportación híbrida lista. Los diseños no compatibles conservan el orden original."]],
+["Hybrid export ready. Page images precede editable text.",["Export hybride prêt. Les images précèdent le texte modifiable.","Exportación híbrida lista. Las imágenes preceden al texto editable."]],
+
 ["Word export mode",["Mode d’export Word","Modo de exportación Word"]],
 ["Editable text (default)",["Texte modifiable (par défaut)","Texto editable (predeterminado)"]],
 ["Visual pages (images only)",["Pages visuelles (images uniquement)","Páginas visuales (solo imágenes)"]],
