@@ -80,9 +80,9 @@ def convert(data,kind):
 
 class Server(ThreadingHTTPServer):
     daemon_threads=True
-    def __init__(self,address,secret):
+    def __init__(self,address,secret,*,converter=convert,admit=None):
         if len(secret)<32 or not secret.isascii(): raise ValueError('Set an ASCII secret of at least 32 characters')
-        self.secret=secret; self.slots=threading.BoundedSemaphore(SLOTS); super().__init__(address,Handler)
+        self.secret=secret; self.converter=converter; self.admit=admit; self.slots=threading.BoundedSemaphore(SLOTS); super().__init__(address,Handler)
     def process_request(self,request,client_address):
         if not self.slots.acquire(blocking=False):
             try: request.settimeout(1); request.sendall(b'HTTP/1.0 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\nCache-Control: no-store\r\nRetry-After: 2\r\n\r\n')
@@ -116,6 +116,7 @@ class Handler(BaseHTTPRequestHandler):
             length=int(lengths[0])
             if not 0<length<=MAX_INPUT: raise Rejected(413,'input_limit')
             if self.headers.get('Content-Type')!='application/octet-stream': raise Rejected(415,'unsupported_media_type')
+            if self.server.admit is not None and not self.server.admit(): raise Rejected(429,'rate_limit')
             data=bytearray();deadline=time.monotonic()+15
             while len(data)<length:
                 remaining=deadline-time.monotonic()
@@ -123,7 +124,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.connection.settimeout(remaining);chunk=self.rfile.read1(min(65536,length-len(data)))
                 if not chunk: raise Rejected(400,'incomplete_upload')
                 data.extend(chunk)
-            self.connection.settimeout(10);pdf=convert(data,kind);self.send_body(200,pdf,'application/pdf')
+            self.connection.settimeout(10);pdf=self.server.converter(data,kind);self.send_body(200,pdf,'application/pdf')
         except Rejected as e:
             try: self.error_json(e.code,e.message)
             except OSError: pass

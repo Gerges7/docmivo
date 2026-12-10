@@ -25,7 +25,7 @@ jobs:
         working-directory: services/office-converter
         run: |
           set -o pipefail
-          python -m unittest -v test_job_queue 2>&1 | tee queue-unit-results.txt
+          python -m unittest -v test_job_queue test_ingress 2>&1 | tee queue-unit-results.txt
       - name: Build isolated laboratory image
         run: docker build -t docmivo-office-job-lab services/office-converter
       - name: Execute actual queued Office jobs
