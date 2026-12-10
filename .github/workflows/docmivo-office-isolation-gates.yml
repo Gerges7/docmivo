@@ -1,0 +1,60 @@
+name: DocMivo Office Isolation Gates
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'services/office-converter/**'
+      - '.github/workflows/docmivo-office-isolation-gates.yml'
+permissions:
+  contents: read
+jobs:
+  isolated-container:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build laboratory container
+        run: docker build -t docmivo-office-isolation-lab services/office-converter
+      - name: Verify offline conversion and runtime limits
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p qa-artifacts
+          export OFFICE_CONVERTER_SECRET="$(python3 -c 'import secrets;print(secrets.token_hex(32))')"
+          container_id="$(docker run -d --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,size=384m --memory 1g --memory-swap 1g --cpus 1 --pids-limit 128 --cap-drop ALL --security-opt no-new-privileges -e OFFICE_CONVERTER_SECRET docmivo-office-isolation-lab)"
+          trap 'docker rm -f "$container_id" >/dev/null 2>&1 || true' EXIT
+          ready=0
+          for i in $(seq 1 20); do
+            if docker exec "$container_id" python3 -c 'import urllib.request;assert urllib.request.urlopen("http://127.0.0.1:8788/health",timeout=2).status==200'; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" -eq 1
+          docker exec -i "$container_id" python3 - < services/office-converter/container_smoke.py | tee qa-artifacts/container-isolation.json
+          docker stats --no-stream --format '{{json .}}' "$container_id" > qa-artifacts/container-stats.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: office-container-isolation
+          path: qa-artifacts/
+          if-no-files-found: warn
+  bounded-load:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install local engine
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress poppler-utils fonts-dejavu-core fonts-liberation util-linux
+          python -m pip install -r services/office-converter/requirements-test.txt psutil==7.2.2
+      - name: Verify 12 conversions and temporary-directory cleanup
+        run: python services/office-converter/load_probe.py --report qa-artifacts/office-load-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: office-bounded-load
+          path: qa-artifacts/office-load-report.json
+          if-no-files-found: warn
