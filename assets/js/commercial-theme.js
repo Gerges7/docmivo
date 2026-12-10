@@ -2,6 +2,12 @@
 (function(){
  'use strict';
  const root=document.documentElement,key='docmivo.theme',mq=matchMedia('(prefers-color-scheme: dark)');
+ // Restore an existing interface preference on direct public account/pricing visits.
+ // Private finance POST responses must not be redirected automatically.
+ const initial=new URL(location.href);
+ if(/^\/(account|pricing)\/?$/.test(initial.pathname)&&!initial.searchParams.has('lang')){
+  try{const saved=localStorage.getItem('docmivo.language');if(['ar','en','fr','es'].includes(saved)&&saved!==root.lang){initial.searchParams.set('lang',saved);location.replace(initial.href);}}catch{}
+ }
  let preference='system';
  try{const saved=localStorage.getItem(key);if(['system','light','dark'].includes(saved))preference=saved;}catch{}
  function apply(){root.dataset.theme=preference==='system'?(mq.matches?'dark':'light'):preference;root.dataset.themePreference=preference;}
@@ -18,6 +24,11 @@
    if(!allowed.includes(control.value))return;
    try{localStorage.setItem(key,control.value);}catch{}
    const next=new URL(location.href);next.searchParams.set('lang',control.value);
+   // The finance page may have just rendered a POST; use the server's current period.
+   if(next.pathname==='/admin/commercial/finance'){
+    const fallback=document.querySelector('main>nav a[hreflang="'+control.value+'"]');
+    if(fallback){const selected=new URL(fallback.href);for(const k of ['month','currency'])if(selected.searchParams.has(k))next.searchParams.set(k,selected.searchParams.get(k));}
+   }
    location.assign(next.href);
   });
  }
