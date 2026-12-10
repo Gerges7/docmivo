@@ -20,9 +20,35 @@ export function wordParagraph(line){
  const content=String(line).split('\t').map((part,i)=>(i?'<w:tab/>':'')+'<w:t xml:space="preserve">'+xml(part)+'</w:t>').join('');
  return '<w:p><w:pPr>'+properties+'</w:pPr><w:r>'+content+'</w:r></w:p>';
 }
-export function docxParts(pages){
+// Opt-in whole-page table reconstruction. This is deliberately narrower
+// than Excel extraction: no inferred table in mixed text or irregular layouts.
+export function wordTableCandidate(items){
+ const nonempty=items.filter(i=>typeof i?.str==='string'&&i.str.trim());
+ if(nonempty.length<6||nonempty.length>2000)return null;
+ if(nonempty.some(i=>{const t=i.transform;return !Array.isArray(t)||t.length<6||!t.every(Number.isFinite)||t[0]<=0||t[3]<=0||Math.abs(t[1])>.01||Math.abs(t[2])>.01||!Number.isFinite(i.width)||i.width<=0||i.dir==='rtl'||paragraphDirection(i.str)==='rtl'}))return null;
+ const geometry=groupTableGeometry(nonempty),grouped=geometry.grouped;
+ if(grouped.length<3||grouped.length>200||grouped.some(r=>r.length<2))return null;
+ const cols=Math.max(...grouped.map(r=>r.length));
+ if(cols<2||cols>12||grouped.filter(r=>r.length===cols).length<3)return null;
+ const grid=alignGrid(grouped);
+ if(!grid)return null;
+ // A page of prose in columns can look like a grid. User must explicitly
+ // select table mode; require regular row spacing and clear column gaps.
+ const gaps=geometry.rows.slice(1).map((r,i)=>geometry.rows[i].y-r.y);
+ if(Math.min(...gaps)<=0||Math.max(...gaps)>2*Math.min(...gaps))return null;
+ if(grouped.some(row=>row.some((cell,i)=>i>0&&cell.x-row[i-1].right<Math.max(12,cell.height))))return null;
+ return grid;
+}
+function wordTable(rows){
+ const width=Math.floor(9026/rows[0].length);
+ const grid=rows[0].map(()=>'<w:gridCol w:w="'+width+'"/>').join('');
+ const borders=['top','left','bottom','right','insideH','insideV'].map(side=>'<w:'+side+' w:val="single" w:sz="4" w:color="B0B0B0"/>').join('');
+ return '<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>'+borders+'</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>'+grid+'</w:tblGrid>'+rows.map(row=>'<w:tr>'+row.map(cell=>'<w:tc><w:tcPr><w:tcW w:w="'+width+'" w:type="dxa"/></w:tcPr>'+wordParagraph(cell)+'</w:tc>').join('')+'</w:tr>').join('')+'</w:tbl>';
+}
+export function docxParts(pages,tables=null){
  if(!Array.isArray(pages)||!pages.length||pages.length>100||!pages.some(p=>String(p).trim()))throw Error('No extractable PDF text.');
  const body=pages.map((page,index)=>{
+  if(tables?.[index])return (index?'<w:p><w:r><w:br w:type="page"/></w:r></w:p>':'')+wordTable(tables[index]);
   const lines=String(page).split(/\r\n?|\n/);
   return (index?'<w:p><w:r><w:br w:type="page"/></w:r></w:p>':'')+lines.map(wordParagraph).join('');
  }).join('');
@@ -32,13 +58,13 @@ export function docxParts(pages){
  'word/document.xml':header+'<w:document xmlns:w="'+w+'"><w:body>'+body+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr></w:body></w:document>'
  };
 }
-export async function makeDocx(pages,Zip){
- const zip=new Zip();for(const [name,content] of Object.entries(docxParts(pages)))zip.file(name,content);
+export async function makeDocx(pages,Zip,tables=null){
+ const zip=new Zip();for(const [name,content] of Object.entries(docxParts(pages,tables)))zip.file(name,content);
  return zip.generateAsync({type:'uint8array',compression:'DEFLATE'});
 }
 
 const x='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
-export function tableRows(items){
+function groupTableGeometry(items){
  const entries=items.filter(i=>typeof i.str==='string'&&i.str.trim()&&Array.isArray(i.transform)&&Number.isFinite(i.transform[4])&&Number.isFinite(i.transform[5])).map(i=>({text:i.str.trim(),x:i.transform[4],y:i.transform[5],width:Number(i.width)||0,height:Math.max(2,Math.abs(i.height||i.transform[3]||10))})).sort((a,b)=>b.y-a.y||a.x-b.x);
  const rows=[];
  for(const e of entries){
@@ -55,6 +81,10 @@ export function tableRows(items){
   }
   return cells;
  });
+ return {grouped,rows};
+}
+export function tableRows(items){
+ const {grouped,rows}=groupTableGeometry(items);
  const compact=()=>grouped.map(row=>row.map(c=>c.text));
  const whole=alignGrid(grouped);
  if(whole)return whole;
