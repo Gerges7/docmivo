@@ -9,6 +9,10 @@ let theme=read('docmivo.theme','system');if(!['system','light','dark'].includes(
 const languageControl=document.getElementById('writing-language'),themeControl=document.getElementById('writing-theme');
 const localized=Boolean(languageControl);
 const dict={
+"Text export does not include images or other visual elements.":"تصدير النص لا يتضمن الصور أو العناصر البصرية الأخرى.",
+"Raster images detected on pages: ":"تم اكتشاف صور نقطية في الصفحات: ",
+"Image inspection incomplete on pages: ":"لم يكتمل فحص الصور في الصفحات: ",
+
 "Word export mode":"وضع تصدير Word",
 "Editable text (default)":"نص قابل للتحرير (افتراضي)",
 "Visual pages (images only)":"صفحات مرئية (صور فقط)",
