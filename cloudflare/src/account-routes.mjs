@@ -1,0 +1,79 @@
+import {PLANS} from './saas-plans.mjs';
+const ORIGIN='https://getdocmivo.com',CALLBACK=ORIGIN+'/api/account/callback';
+const SESSION='__Host-dm-session',FLOW='__Host-dm-oauth';
+const encoder=new TextEncoder();
+const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
+const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(s))),b=>b.toString(16).padStart(2,'0')).join('');
+const challenge=async s=>btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(s))))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const cookie=(name,value,age)=>name+'='+value+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+age;
+function cookies(req,name){
+ const matches=(req.headers.get('Cookie')||'').split(';').map(s=>s.trim()).filter(s=>s.startsWith(name+'='));
+ return matches.length===1?matches[0].slice(name.length+1):'';
+}
+const tokenOk=v=>/^[a-f0-9]{64}$/.test(v);
+const headers=()=>new Headers({'Cache-Control':'no-store, private','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"});
+function json(body,status=200){const h=headers();h.set('Content-Type','application/json; charset=utf-8');return new Response(JSON.stringify(body),{status,headers:h});}
+function redirect(path,values=[]){const h=headers();h.set('Location',path);for(const value of values)h.append('Set-Cookie',value);return new Response(null,{status:303,headers:h});}
+export function accountReady(env){return env.ACCOUNTS_ENABLED==='true'&&typeof env.GOOGLE_OAUTH_CLIENT_ID==='string'&&env.GOOGLE_OAUTH_CLIENT_ID.endsWith('.apps.googleusercontent.com')&&typeof env.GOOGLE_OAUTH_CLIENT_SECRET==='string'&&env.GOOGLE_OAUTH_CLIENT_SECRET.length>=16&&!!env.ACCOUNT_STORE;}
+const sameOrigin=req=>req.headers.get('Origin')===ORIGIN&&req.headers.get('Sec-Fetch-Site')!=='cross-site';
+async function store(env,path,data){
+ const stub=env.ACCOUNT_STORE.get(env.ACCOUNT_STORE.idFromName('accounts-v1'));
+ const r=await stub.fetch('https://internal'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ if(!r.ok)throw Error('store unavailable');return r.json();
+}
+async function current(req,env){
+ const token=cookies(req,SESSION);
+ if(!tokenOk(token))return null;
+ return (await store(env,'/session',{hash:await hash(token)})).user||null;
+}
+const langs=['en','ar','fr','es'];
+const words={
+ en:['Account','Create a free account or sign in with Google. Basic tools remain free without an account.','Continue with Google','Accounts are not enabled yet.','Signed in as','Sign out','Delete account and all sessions','Pricing','Guest','Free account','Pro (planned)','No payment is collected yet. Premium features and limits are not active.','Back to tools','Monthly','Yearly','Free','Sign-in could not be completed. Please try again.','Google sign-in uses your verified email and account identifier. Documents are not stored by this account system.'],
+ ar:['الحساب','أنشئ حسابًا مجانيًا أو سجّل الدخول باستخدام Google. تظل الأدوات الأساسية مجانية دون حساب.','المتابعة باستخدام Google','الحسابات غير مفعّلة بعد.','تم تسجيل الدخول باسم','تسجيل الخروج','حذف الحساب وكل جلساته','الأسعار','زائر','حساب مجاني','Pro (مخطط له)','لا يتم تحصيل أي مدفوعات الآن. المزايا المدفوعة وحدودها غير مفعّلة.','العودة للأدوات','شهريًا','سنويًا','مجاني','تعذر تسجيل الدخول. حاول مرة أخرى.','يستخدم تسجيل Google بريدك المؤكد ومعرّف حسابك. لا يخزن نظام الحسابات مستنداتك.'],
+ fr:['Compte','Créez un compte gratuit ou connectez-vous avec Google. Les outils de base restent gratuits sans compte.','Continuer avec Google','Les comptes ne sont pas encore activés.','Connecté en tant que','Se déconnecter','Supprimer le compte et toutes ses sessions','Tarifs','Invité','Compte gratuit','Pro (prévu)','Aucun paiement pour le moment. Les fonctions payantes et leurs limites ne sont pas actives.','Retour aux outils','Par mois','Par an','Gratuit','Connexion impossible. Réessayez.','Google utilise votre adresse vérifiée et votre identifiant. Les documents ne sont pas stockés par ce système de compte.'],
+ es:['Cuenta','Crea una cuenta gratis o inicia sesión con Google. Las herramientas básicas siguen siendo gratuitas sin cuenta.','Continuar con Google','Las cuentas todavía no están activadas.','Sesión iniciada como','Cerrar sesión','Eliminar cuenta y todas sus sesiones','Precios','Invitado','Cuenta gratuita','Pro (previsto)','Todavía no se cobran pagos. Las funciones de pago y sus límites no están activos.','Volver a las herramientas','Al mes','Al año','Gratis','No se pudo iniciar sesión. Inténtalo de nuevo.','Google utiliza tu correo verificado y tu identificador. Este sistema de cuentas no almacena documentos.']
+};
+const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function language(req){const u=new URL(req.url),v=u.searchParams.get('lang');if(langs.includes(v))return v;const first=(req.headers.get('Accept-Language')||'').slice(0,2).toLowerCase();return langs.includes(first)?first:'en';}
+function page(req,env,user,pricing=false){
+ const lang=language(req),t=words[lang],url=new URL(req.url),p=pricing?'/pricing':'/account';
+ const form=(path,label)=>'<form method="post" action="'+path+'"><button type="submit">'+escape(label)+'</button></form>';
+ const content=pricing?'<div class="plans"><article><h2>'+t[8]+'</h2><strong>'+t[15]+'</strong></article><article><h2>'+t[9]+'</h2><strong>'+t[15]+'</strong></article><article><h2>'+t[10]+'</h2><strong>$'+(PLANS.pro.monthlyCents/100).toFixed(2)+' / '+t[13]+'</strong><p>$'+(PLANS.pro.annualCents/100).toFixed(2)+' / '+t[14]+'</p></article></div><p>'+t[11]+'</p>':user?'<p>'+t[4]+' <b>'+escape(user.email)+'</b></p><p>'+t[9]+'</p>'+form('/api/account/logout',t[5])+form('/api/account/delete',t[6]):'<p>'+t[1]+'</p>'+(accountReady(env)?form('/api/account/start',t[2]):'<p role="status">'+t[3]+'</p>')+'<p>'+t[17]+'</p>';
+ const title=pricing?t[7]:t[0];const h=headers();h.set('Content-Type','text/html; charset=utf-8');
+ return new Response('<!doctype html><html lang="'+lang+'" dir="'+(lang==='ar'?'rtl':'ltr')+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+title+' | DocMivo</title><style>:root{color-scheme:light dark}body{font:16px/1.6 system-ui,sans-serif;margin:0;background:Canvas;color:CanvasText}main{max-width:900px;margin:auto;padding:24px}nav{display:flex;gap:14px;flex-wrap:wrap}a{color:LinkText}button{font:inherit;min-height:44px;padding:10px 18px;border:1px solid ButtonText;border-radius:8px;cursor:pointer}form{margin:12px 0}.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}article{padding:18px;border:1px solid GrayText;border-radius:12px}</style></head><body><main><nav><a href="/">'+t[12]+'</a><a href="/account?lang='+lang+'">'+t[0]+'</a><a href="/pricing?lang='+lang+'">'+t[7]+'</a>'+langs.map(l=>'<a href="'+p+'?lang='+l+'" hreflang="'+l+'">'+l.toUpperCase()+'</a>').join('')+'</nav><h1>'+title+'</h1>'+(url.searchParams.has('error')?'<p role="alert">'+t[16]+'</p>':'')+content+'</main></body></html>',{headers:h});
+}
+export async function accountRoute(req,env,fetcher=fetch){
+ const u=new URL(req.url),p=u.pathname.replace(/\/$/,'');
+ if(u.origin!==ORIGIN)return json({ok:false,error:'canonical_origin_required'},403);
+ try{
+  if((p==='/account'||p==='/pricing')&&req.method==='GET')return page(req,env,accountReady(env)?await current(req,env):null,p==='/pricing');
+  if(p==='/api/account/status'&&req.method==='GET')return json({ok:true,configured:accountReady(env),user:accountReady(env)?await current(req,env):null,billing:false,plans:PLANS});
+  if(!accountReady(env))return json({ok:false,error:'accounts_disabled'},503);
+  if(p==='/api/account/start'&&req.method==='POST'){
+   if(!sameOrigin(req))return json({ok:false,error:'origin_denied'},403);
+   const state=random(),verifier=random(),url=new URL('https://accounts.google.com/o/oauth2/v2/auth');
+   for(const [k,v] of Object.entries({client_id:env.GOOGLE_OAUTH_CLIENT_ID,redirect_uri:CALLBACK,response_type:'code',scope:'openid email',state,code_challenge:await challenge(verifier),code_challenge_method:'S256'}))url.searchParams.set(k,v);
+   return redirect(url.toString(),[cookie(FLOW,state+'.'+verifier,600)]);
+  }
+  if(p==='/api/account/callback'&&req.method==='GET'){
+   const [state,verifier,extra]=cookies(req,FLOW).split('.'),code=u.searchParams.get('code');
+   const bad=()=>redirect('/account?error=signin',[cookie(FLOW,'',0)]);
+   if(extra!==undefined||!tokenOk(state||'')||!tokenOk(verifier||'')||u.searchParams.getAll('state').length!==1||state!==u.searchParams.get('state')||!code||code.length>2048||u.searchParams.has('error'))return bad();
+   const result=await fetcher('https://oauth2.googleapis.com/token',{method:'POST',redirect:'manual',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:env.GOOGLE_OAUTH_CLIENT_ID,client_secret:env.GOOGLE_OAUTH_CLIENT_SECRET,code,code_verifier:verifier,redirect_uri:CALLBACK,grant_type:'authorization_code'})});
+   if(!result.ok)return bad();const {access_token}=await result.json();
+   if(typeof access_token!=='string'||access_token.length>4096||!/^[A-Za-z0-9._~+\/=-]+$/.test(access_token))return bad();
+   const profile=await fetcher('https://openidconnect.googleapis.com/v1/userinfo',{redirect:'manual',headers:{Authorization:'Bearer '+access_token}});
+   if(!profile.ok)return bad();const user=await profile.json();
+   if(user.email_verified!==true||typeof user.sub!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(user.sub)||typeof user.email!=='string'||user.email.length>254||!user.email.includes('@'))return bad();
+   const token=random();await store(env,'/login',{hash:await hash(token),sub:user.sub,email:user.email});
+   const previous=cookies(req,SESSION);if(tokenOk(previous))await store(env,'/logout',{hash:await hash(previous)});
+   return redirect('/account',[cookie(FLOW,'',0),cookie(SESSION,token,604800)]);
+  }
+  if((p==='/api/account/logout'||p==='/api/account/delete')&&req.method==='POST'){
+   if(!sameOrigin(req))return json({ok:false,error:'origin_denied'},403);
+   const token=cookies(req,SESSION);if(tokenOk(token))await store(env,p.endsWith('/delete')?'/delete':'/logout',{hash:await hash(token)});
+   return redirect('/account',[cookie(SESSION,'',0)]);
+  }
+  return json({ok:false,error:'not_found'},404);
+ }catch{return json({ok:false,error:'account_unavailable'},503);}
+}
