@@ -34,3 +34,22 @@ test('SQL store refuses expired sessions, limits concurrent sessions and alarm r
   await store.alarm();assert.equal(db.prepare('SELECT COUNT(*) AS n FROM sessions').get().n,0);
  }finally{db.close();}
 });
+
+test('workspace is private to each live session identity; revision conflicts and clear are atomic',async()=>{
+ const {db,call}=setup();try{
+  await call('/login',{hash:h(1),sub:'one',email:'one@example.test'});
+  await call('/login',{hash:h(2),sub:'two',email:'two@example.test'});
+  const workspace={favorites:['merge-pdf','ocr-pdf'],language:'ar',theme:'dark'};
+  assert.deepEqual(await call('/workspace',{hash:h(1)}),{ok:true,revision:0,workspace:null});
+  assert.deepEqual(await call('/workspace-save',{hash:h(1),revision:0,workspace}),{ok:true,revision:1,workspace});
+  assert.deepEqual(await call('/workspace',{hash:h(2)}),{ok:true,revision:0,workspace:null});
+  assert.equal((await call('/workspace-save',{hash:h(1),revision:0,workspace})).error,'workspace_conflict');
+  assert.equal((await call('/workspace-save',{hash:h(1),revision:1,workspace:{...workspace,recent:['pdf-to-word']}})).error,'invalid_workspace');
+  assert.equal((await call('/workspace',{hash:h(3)})).error,'not_signed_in');
+  assert.deepEqual(await call('/workspace-clear',{hash:h(1),revision:1}),{ok:true,revision:2,workspace:null});
+  assert.equal((await call('/workspace-save',{hash:h(1),revision:0,workspace})).error,'workspace_conflict');
+  await call('/workspace-save',{hash:h(1),revision:2,workspace});
+  await call('/delete',{hash:h(1)});
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM workspaces').get().n,0);
+ }finally{db.close();}
+});
