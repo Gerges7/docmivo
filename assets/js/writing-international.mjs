@@ -1,5 +1,17 @@
 // Authored interface strings only; never translate document content or form values.
 export const writingInternational=new Map([
+["Word export mode",["Mode d’export Word","Modo de exportación Word"]],
+["Editable text (default)",["Texte modifiable (par défaut)","Texto editable (predeterminado)"]],
+["Visual pages (images only)",["Pages visuelles (images uniquement)","Páginas visuales (solo imágenes)"]],
+["Visual mode fits page images to Word pages, including scans, up to 20 pages and 24 MB of images. Text is not editable.",["Le mode visuel ajuste les images aux pages Word, y compris les scans, jusqu’à 20 pages et 24 Mo d’images. Le texte n’est pas modifiable.","El modo visual ajusta las imágenes a las páginas de Word, incluidos los escaneos, hasta 20 páginas y 24 MB de imágenes. El texto no es editable."]],
+["Rendering PDF pages locally…",["Rendu local des pages PDF…","Renderizando páginas PDF localmente…"]],
+["Image-only Word document. Pages: ",["Document Word composé d’images. Pages : ","Documento Word de imágenes. Páginas: "]],
+["Visual export ready. Text is not editable. Review all pages.",["Export visuel prêt. Texte non modifiable. Vérifiez toutes les pages.","Exportación visual lista. El texto no es editable. Revisa todas las páginas."]],
+["Visual mode supports up to 20 pages.",["Le mode visuel accepte jusqu’à 20 pages.","El modo visual admite hasta 20 páginas."]],
+["Visual export exceeds 24 MB of page images.",["L’export visuel dépasse 24 Mo d’images.","La exportación visual supera 24 MB de imágenes."]],
+["Invalid rendered page image.",["Image de page rendue non valide.","Imagen de página renderizada no válida."]],
+["Invalid PDF page dimensions.",["Dimensions de page PDF non valides.","Dimensiones de página PDF no válidas."]],
+
 ["Reading order (experimental)",["Ordre de lecture (expérimental)","Orden de lectura (experimental)"]],
 ["Original PDF order",["Ordre original du PDF","Orden original del PDF"]],
 ["Top to bottom, left to right",["De haut en bas, de gauche à droite","De arriba abajo, de izquierda a derecha"]],

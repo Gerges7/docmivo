@@ -1,3 +1,4 @@
+import {makeVisualDocx,visualPageScale,VISUAL_MAX_PAGES,VISUAL_MAX_BYTES} from './pdf-visual-docx.mjs';
 import {readPdfText} from './pdf-text-lines.mjs';
 import {writingMessage as tr} from './writing-preferences.mjs';
 import {makeDocx,makeXlsx,tableRows} from './pdf-office-core.mjs';
@@ -12,8 +13,9 @@ let officeBytes=null,busy=false,lastStatus='',renderResult=null,fileRevision=0;
 function invalidateOutput(){fileRevision++;officeBytes=null;renderResult=null;setOutput('');show('');}
 $('file')?.addEventListener('change',invalidateOutput);
 $('reading-order')?.addEventListener('change',invalidateOutput);
+$('word-mode')?.addEventListener('change',()=>{invalidateOutput();$('reading-order').disabled=value('word-mode')==='visual';});
 function show(s){lastStatus=s;status.textContent=tr(s)}
-document.addEventListener('writing:languagechange',()=>{show(lastStatus);if(renderResult)setOutput(renderResult())});
+document.addEventListener('writing:languagechange',()=>{show(lastStatus);if(renderResult)setOutput(renderResult());if(mode==='pdf-to-word'&&value('word-mode')==='visual')$('copy').disabled=true});
 async function extractPdfPages(asTable=false,file=$('file').files[0],readingOrder='stream'){
  if(!file||!file.size||file.size>15*1024*1024)throw Error('Choose a PDF up to 15 MB.');
  const pdfjs=await import('./vendor/pdfjs.mjs');
@@ -36,6 +38,33 @@ async function extractPdfPages(asTable=false,file=$('file').files[0],readingOrde
   return {pages,blankPages,fallbackPages};
  }finally{await loading.destroy()}
 }
+async function renderVisualPages(file,revision){
+ if(!file||!file.size||file.size>15*1024*1024)throw Error('Choose a PDF up to 15 MB.');
+ const pdfjs=await import('./vendor/pdfjs.mjs');
+ pdfjs.GlobalWorkerOptions.workerSrc='/assets/js/vendor/pdfjs-worker.mjs';
+ const loading=pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false});
+ try{
+  const doc=await loading.promise;
+  if(doc.numPages>VISUAL_MAX_PAGES)throw Error('Visual mode supports up to 20 pages.');
+  let total=0;const pages=[];
+  for(let n=1;n<=doc.numPages;n++){
+   if(revision!==fileRevision)return null;
+   const page=await doc.getPage(n),base=page.getViewport({scale:1}),viewport=page.getViewport({scale:visualPageScale(base.width,base.height)});
+   const canvas=document.createElement('canvas');
+   try{
+    canvas.width=Math.max(1,Math.ceil(viewport.width));canvas.height=Math.max(1,Math.ceil(viewport.height));
+    const ctx=canvas.getContext('2d',{alpha:false});
+    if(!ctx)throw Error('Invalid rendered page image.');
+    await page.render({canvasContext:ctx,viewport,background:'rgb(255,255,255)'}).promise;
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+    if(!blob)throw Error('Invalid rendered page image.');
+    total+=blob.size;if(total>VISUAL_MAX_BYTES)throw Error('Visual export exceeds 24 MB of page images.');
+    pages.push({width:canvas.width,height:canvas.height,bytes:new Uint8Array(await blob.arrayBuffer())});
+   }finally{canvas.width=0;canvas.height=0;page.cleanup()}
+  }
+  return pages;
+ }finally{await loading.destroy()}
+}
 run?.addEventListener('click',async()=>{
  if(busy)return;busy=true;run.disabled=true;show('');officeBytes=null;renderResult=null;setOutput('');
  const revision=fileRevision,selectedFile=$('file')?.files[0];
@@ -43,7 +72,7 @@ run?.addEventListener('click',async()=>{
  try{
   const source=value('source'), reference=value('reference');
   if(source.length>100000||reference.length>100000)throw Error('Maximum 100,000 characters per input.');
-  let output,blankPages=0,fallbackPages=0;const readingOrder=value('reading-order')||'stream';
+  let output,blankPages=0,fallbackPages=0,visual=false;const readingOrder=value('reading-order')||'stream';
   if(mode==='word-counter'||mode==='readability-checker'){
    if(!source.trim())throw Error('Enter text first.');
    const s=stats(source);
@@ -54,6 +83,13 @@ run?.addEventListener('click',async()=>{
   }else if(mode==='citation-generator'){
    const draft=citation({author:value('author'),title:value('title'),year:value('year'),publisher:value('publisher'),url:value('url'),style:value('style')});renderResult=()=>draft+'\n\n'+tr('Draft citation only; verify against the source and the required style guide.');output=renderResult();
   }else if(mode==='pdf-to-markdown'){show("Extracting text locally…");const extracted=await extractPdfPages(false,selectedFile,readingOrder);blankPages=extracted.blankPages;fallbackPages=extracted.fallbackPages;output=extracted.pages.map((p,i)=>markdownPage(p,i+1)).join('\n');}
+  else if(mode==='pdf-to-word'&&value('word-mode')==='visual'){
+   visual=true;show('Rendering PDF pages locally…');
+   if(!globalThis.JSZip)throw Error('Word export engine unavailable. Reload the page.');
+   const pages=await renderVisualPages(selectedFile,revision);if(!pages||revision!==fileRevision)return;
+   nextOfficeBytes=await makeVisualDocx(pages,globalThis.JSZip);
+   renderResult=()=>tr('Image-only Word document. Pages: ')+pages.length;output=renderResult();
+  }
   else if(mode==='pdf-to-word'){
    show("Extracting editable text locally…");
    const extracted=await extractPdfPages(false,selectedFile,readingOrder),pages=extracted.pages;blankPages=extracted.blankPages;fallbackPages=extracted.fallbackPages;
@@ -68,7 +104,7 @@ run?.addEventListener('click',async()=>{
   }
   else throw Error('Unknown tool.');
   if(revision!==fileRevision)return;
-  officeBytes=nextOfficeBytes;setOutput(output);show(blankPages&&fallbackPages?"Some pages need OCR; unsupported layouts retained original order. Review the output.":blankPages?"Some pages contain no selectable text. Run OCR for those pages and review the output.":fallbackPages?"Unsupported layouts retained original order. Review the output.":"Done. Review the output before use.");
+  officeBytes=nextOfficeBytes;setOutput(output);if(visual)$('copy').disabled=true;show(visual?'Visual export ready. Text is not editable. Review all pages.':blankPages&&fallbackPages?"Some pages need OCR; unsupported layouts retained original order. Review the output.":blankPages?"Some pages contain no selectable text. Run OCR for those pages and review the output.":fallbackPages?"Unsupported layouts retained original order. Review the output.":"Done. Review the output before use.");
  }catch(e){if(revision===fileRevision)show(e.message||'Processing failed.')}finally{busy=false;run.disabled=false}
 });
 $('copy')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(result.textContent);show("Copied.")}catch{show("Copy unavailable. Select the result manually.")}});

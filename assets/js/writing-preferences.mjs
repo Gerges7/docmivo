@@ -9,6 +9,18 @@ let theme=read('docmivo.theme','system');if(!['system','light','dark'].includes(
 const languageControl=document.getElementById('writing-language'),themeControl=document.getElementById('writing-theme');
 const localized=Boolean(languageControl);
 const dict={
+"Word export mode":"وضع تصدير Word",
+"Editable text (default)":"نص قابل للتحرير (افتراضي)",
+"Visual pages (images only)":"صفحات مرئية (صور فقط)",
+"Visual mode fits page images to Word pages, including scans, up to 20 pages and 24 MB of images. Text is not editable.":"يلائم الوضع المرئي صور الصفحات مع صفحات Word، بما فيها المستندات الممسوحة، حتى 20 صفحة و24 ميجابايت من الصور. النص غير قابل للتحرير.",
+"Rendering PDF pages locally…":"يتم رسم صفحات PDF محليًا…",
+"Image-only Word document. Pages: ":"مستند Word من صور فقط. الصفحات: ",
+"Visual export ready. Text is not editable. Review all pages.":"التصدير المرئي جاهز. النص غير قابل للتحرير. راجع كل الصفحات.",
+"Visual mode supports up to 20 pages.":"يدعم الوضع المرئي حتى 20 صفحة.",
+"Visual export exceeds 24 MB of page images.":"يتجاوز التصدير المرئي 24 ميجابايت من صور الصفحات.",
+"Invalid rendered page image.":"صورة الصفحة الناتجة غير صالحة.",
+"Invalid PDF page dimensions.":"أبعاد صفحة PDF غير صالحة.",
+
 "Reading order (experimental)":"ترتيب القراءة (تجريبي)",
 "Original PDF order":"ترتيب PDF الأصلي",
 "Top to bottom, left to right":"من أعلى لأسفل، ومن اليسار لليمين",
