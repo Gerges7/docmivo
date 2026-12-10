@@ -1972,6 +1972,40 @@ await check('V20 visual Word exports actual page images, including rotated scans
   assert.equal(await p.locator('#download').isDisabled(),true);
  }finally{await p.close()}
 });
+await check('V20 Office exports report detected raster images and invalidate inspection on file change',async()=>{
+ const p=await pageAt('/tools/pdf-to-word');
+ try{
+  const png=Buffer.from(await p.evaluate(()=>{const c=document.createElement('canvas');c.width=32;c.height=24;const ctx=c.getContext('2d');ctx.fillStyle='#345678';ctx.fillRect(0,0,32,24);return c.toDataURL('image/png').split(',')[1]}),'base64');
+  const doc=await PDFDocument.create(),font=await doc.embedFont(StandardFonts.Helvetica),im=await doc.embedPng(png);
+  for(let n=1;n<=2;n++){
+   const pg=doc.addPage([595,842]);pg.drawText('PAGE '+n+' SELECTABLE TEXT',{x:40,y:780,font,size:12});
+   if(n===2)pg.drawImage(im,{x:40,y:600,width:160,height:120});
+  }
+  const bytes=Buffer.from(await doc.save());
+  await p.locator('#writing-language').selectOption('en');
+  await p.locator('#file').setInputFiles({name:'image-and-text.pdf',mimeType:'application/pdf',buffer:bytes});
+  await p.locator('#run').click();await p.waitForFunction(()=>!document.getElementById('download').disabled);
+  assert.match(await p.locator('#conversion-image-notice').textContent(),/Text export does not include images or other visual elements\./);
+  assert.match(await p.locator('#conversion-image-notice').textContent(),/Raster images detected on pages: 2$/);
+  await p.locator('#writing-language').selectOption('fr');
+  assert.match(await p.locator('#conversion-image-notice').textContent(),/Images matricielles détectées aux pages : 2/);
+  const [dl]=await Promise.all([p.waitForEvent('download'),p.locator('#download').click()]);
+  const zip=await JSZip.loadAsync(fs.readFileSync(await dl.path()),{checkCRC32:true});
+  const xml=await zip.file('word/document.xml').async('string');
+  assert.match(xml,/PAGE 1 SELECTABLE TEXT/);assert.match(xml,/PAGE 2 SELECTABLE TEXT/);
+  assert.equal(Object.keys(zip.files).some(n=>n.startsWith('word/media/')),false);
+  await p.locator('#word-mode').selectOption('visual');
+  assert.equal(await p.locator('#conversion-image-notice').isVisible(),false);
+  assert.equal(await p.locator('#download').isDisabled(),true);
+  await p.locator('#run').click();await p.waitForFunction(()=>!document.getElementById('download').disabled);
+  assert.equal(await p.locator('#conversion-image-notice').isVisible(),false);
+  assert.equal(await p.locator('#copy').isDisabled(),true);
+  await p.locator('#word-mode').selectOption('text');
+  await p.locator('#file').setInputFiles({name:'replacement.pdf',mimeType:'application/pdf',buffer:bytes});
+  assert.equal(await p.locator('#conversion-image-notice').isVisible(),false);
+  assert.equal(await p.locator('#download').isDisabled(),true);
+ }finally{await p.close()}
+});
 await check('V20 partial PDF text extraction warns about pages without selectable text',async()=>{
  const doc=await PDFDocument.create(),font=await doc.embedFont(StandardFonts.Helvetica);
  const a=doc.addPage([595,842]);a.drawText('First line',{x:40,y:780,font,size:12});a.drawText('Second line',{x:40,y:740,font,size:12});
