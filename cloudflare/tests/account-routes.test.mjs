@@ -108,3 +108,18 @@ test('sandbox billing page and portal require configured tester; no browser-supp
  assert.equal(portal.status,303);assert.equal(portal.headers.get('Location'),url);
  assert.match(portal.headers.get('Cache-Control'),/no-store/);
 });
+
+test('sandbox credit balance is read-only and guarded by the configured tester session',async()=>{
+ const p='/api/account/billing/sandbox/credits',cookie='__Host-dm-session='+'a'.repeat(64);
+ const e={...env,BILLING_SANDBOX_ENABLED:'true',PADDLE_SANDBOX_API_KEY:'synthetic-key-not-real-123456',PADDLE_SANDBOX_WEBHOOK_SECRET:'synthetic-secret-not-real',PADDLE_SANDBOX_MONTHLY_PRICE:'pri_'+'m'.repeat(26),PADDLE_SANDBOX_ANNUAL_PRICE:'pri_'+'a'.repeat(26),PADDLE_SANDBOX_TEST_EMAIL:'test@example.test',ACCOUNT_STORE:{idFromName:x=>x,get:()=>({fetch:async(url,init)=>{
+  assert.equal(url,'https://internal/test-credits');
+  assert.deepEqual(Object.keys(JSON.parse(init.body)).sort(),['hash','testEmail']);
+  return Response.json({ok:true,environment:'sandbox',plan:'free',limit:20,spent:0,reserved:0,remaining:20});
+ }})}};
+ assert.equal((await accountRoute(make(p),env)).status,503);
+ assert.equal((await accountRoute(make(p),e)).status,401);
+ const r=await accountRoute(make(p+'?plan=pro&limit=9999',{headers:{Cookie:cookie}}),e);
+ assert.equal(r.status,200);assert.equal((await r.json()).remaining,20);
+ assert.equal((await accountRoute(make(p,{method:'POST',headers:{Cookie:cookie,Origin:base},body:'{}'}),e)).status,404);
+ assert.equal((await accountRoute(make('/api/account/billing/sandbox/test-credit-reserve',{method:'POST',headers:{Cookie:cookie,Origin:base},body:'{}'}),e)).status,404);
+});
