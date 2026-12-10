@@ -1,3 +1,4 @@
+import {initCreditLedger,creditSummary,mutateCredit,expireCreditJobs} from './credit-ledger.mjs';
 import {validPrice,validTransaction,validSubscription,validCustomer,validEvent} from './paddle-sandbox.mjs';
 import {validateWorkspace,validRevision} from './account-workspace.mjs';
 // Private SQLite-backed Durable Object; reachable only through the Worker binding.
@@ -15,6 +16,7 @@ export class AccountStore{
   this.sql.exec('CREATE TABLE IF NOT EXISTS sandbox_checkouts (sub TEXT PRIMARY KEY REFERENCES accounts(sub), price TEXT NOT NULL, reservation TEXT NOT NULL UNIQUE, transaction_id TEXT UNIQUE, created_at INTEGER NOT NULL)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS sandbox_subscriptions (id TEXT PRIMARY KEY, sub TEXT NOT NULL UNIQUE REFERENCES accounts(sub), customer TEXT NOT NULL, price TEXT, status TEXT NOT NULL, expires_at INTEGER NOT NULL, occurred_at INTEGER NOT NULL, event_id TEXT NOT NULL)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS sandbox_events (id TEXT PRIMARY KEY, occurred_at INTEGER NOT NULL)');
+  initCreditLedger(this.sql);
  }
  async fetch(req){
   if(req.method!=='POST')return json({ok:false},405);
@@ -94,6 +96,17 @@ export class AccountStore{
     return json({ok:true});
    });
   }
+  // Internal sandbox accounting; no public operation mutation route.
+  if(path==='/test-credits'||path==='/test-credit-reserve'||path==='/test-credit-dispatch'||path==='/test-credit-commit'||path==='/test-credit-release'){
+   return this.ctx.storage.transactionSync(()=>{
+    const owner=this.sql.exec('SELECT a.sub,a.email FROM sessions s JOIN accounts a ON a.sub=s.sub WHERE s.hash=? AND s.expires_at>?',x.hash,now).toArray()[0];
+    if(!owner)return json({ok:false,error:'not_signed_in'});
+    if(typeof x.testEmail!=='string'||owner.email!==x.testEmail)return json({ok:false,error:'sandbox_test_only'});
+    expireCreditJobs(this.sql,now);
+    if(path==='/test-credits')return json({ok:true,...creditSummary(this.sql,owner.sub,now)});
+    return json(mutateCredit(this.sql,owner.sub,now,path.slice('/test-credit-'.length),x));
+   });
+  }
   if(path==='/workspace'||path==='/workspace-save'||path==='/workspace-clear'){
    // Resolve the account from the live session inside the transaction; never
    // accept a user identifier supplied by the browser.
@@ -116,12 +129,13 @@ export class AccountStore{
   if(path==='/delete'){
    this.ctx.storage.transactionSync(()=>{
     const row=this.sql.exec('SELECT sub FROM sessions WHERE hash=? AND expires_at>?',x.hash,now).toArray()[0];
-    if(row){this.sql.exec('DELETE FROM sandbox_subscriptions WHERE sub=?',row.sub);this.sql.exec('DELETE FROM sandbox_checkouts WHERE sub=?',row.sub);this.sql.exec('DELETE FROM workspaces WHERE sub=?',row.sub);this.sql.exec('DELETE FROM sessions WHERE sub=?',row.sub);this.sql.exec('DELETE FROM accounts WHERE sub=?',row.sub);}
+    if(row){this.sql.exec('DELETE FROM test_credit_jobs WHERE sub=?',row.sub);this.sql.exec('DELETE FROM sandbox_subscriptions WHERE sub=?',row.sub);this.sql.exec('DELETE FROM sandbox_checkouts WHERE sub=?',row.sub);this.sql.exec('DELETE FROM workspaces WHERE sub=?',row.sub);this.sql.exec('DELETE FROM sessions WHERE sub=?',row.sub);this.sql.exec('DELETE FROM accounts WHERE sub=?',row.sub);}
    });return json({ok:true});
   }
   return json({ok:false},404);
  }
  async alarm(){
+  expireCreditJobs(this.sql,Date.now());
   this.sql.exec('DELETE FROM sessions WHERE expires_at<=?',Date.now());
   const row=this.sql.exec('SELECT MIN(expires_at) AS next FROM sessions').toArray()[0];
   if(row?.next!=null)await this.ctx.storage.setAlarm(Math.max(Date.now()+1000,row.next));
