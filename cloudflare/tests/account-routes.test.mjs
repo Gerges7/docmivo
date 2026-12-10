@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {accountRoute,accountReady} from '../src/account-routes.mjs';
+import {PLANS,effectivePlan,billingAvailable} from '../src/saas-plans.mjs';
+const base='https://getdocmivo.com';
+const make=(path,init={})=>new Request(base+path,init);
+const env={ACCOUNTS_ENABLED:'true',GOOGLE_OAUTH_CLIENT_ID:'test.apps.googleusercontent.com',GOOGLE_OAUTH_CLIENT_SECRET:'synthetic-secret-not-for-deployment',ACCOUNT_STORE:{idFromName:x=>x,get:()=>({fetch:async(url,init)=>{const data=JSON.parse(init.body);assert.match(data.hash,/^[a-f0-9]{64}$/);return Response.json({ok:true,user:null});}})}};
+const post={method:'POST',headers:{Origin:base}};
+test('plans are server-owned and billing is inactive',()=>{
+ assert.equal(PLANS.pro.monthlyCents,499);assert.equal(PLANS.pro.annualCents,3999);
+ assert.equal(effectivePlan({status:'active',expiresAt:Date.now()+10000}), 'free');
+ assert.equal(effectivePlan({verified:true,status:'active',expiresAt:Date.now()-1}), 'free');
+ assert.equal(billingAvailable(),false);
+});
+test('disabled state has no active signup or payment and keeps tools accessible',async()=>{
+ assert.equal(accountReady({}),false);
+ const r=await accountRoute(make('/api/account/status'),{});assert.deepEqual((await r.json()).configured,false);
+ assert.equal((await accountRoute(make('/api/account/start',post),{})).status,503);
+ for(const lang of ['ar','en','fr','es']){
+  const p=await accountRoute(make('/pricing?lang='+lang),{});
+  const text=await p.text();assert.match(text,new RegExp('lang="'+lang+'"'));assert.match(text,/\$4\.99/);assert.match(text,/\$39\.99/);assert.doesNotMatch(text,/checkout/i);
+  assert.match(p.headers.get('Cache-Control'),/no-store/);
+ }
+});
+test('Google flow uses state, PKCE and secure host-only cookie; rejects CSRF',async()=>{
+ assert.equal((await accountRoute(make('/api/account/start',{method:'POST',headers:{Origin:'https://evil.test'}}),env)).status,403);
+ const r=await accountRoute(make('/api/account/start',post),env);assert.equal(r.status,303);
+ const target=new URL(r.headers.get('Location'));assert.equal(target.origin,'https://accounts.google.com');assert.equal(target.searchParams.get('code_challenge_method'),'S256');assert.equal(target.searchParams.get('scope'),'openid email');
+ assert.match(r.headers.get('Set-Cookie'),/__Host-dm-oauth=[a-f0-9]{64}\.[a-f0-9]{64}; Path=\/; Secure; HttpOnly; SameSite=Lax; Max-Age=600/);
+ const fail=await accountRoute(make('/api/account/callback?code=x&state=wrong'),env,()=>{throw Error('must not call provider')});assert.equal(fail.headers.get('Location'),'/account?error=signin');
+});
+test('verified provider callback creates hashed session, rejects unverified email',async()=>{
+ const flow=await accountRoute(make('/api/account/start',post),env),state=new URL(flow.headers.get('Location')).searchParams.get('state'),cookie=flow.headers.get('Set-Cookie').split(';')[0];
+ let calls=0,stored;
+ const e={...env,ACCOUNT_STORE:{idFromName:x=>x,get:()=>({fetch:async(url,init)=>{stored=JSON.parse(init.body);assert.equal(url,'https://internal/login');return Response.json({ok:true});}})}};
+ const provider=async(url,init)=>{
+  calls++;assert.equal(init.redirect,'manual');
+  if(url.includes('/token')){assert.equal(init.body.get('code_verifier'),cookie.split('.')[1]);return Response.json({access_token:'synthetic-access-token'});}
+  assert.equal(init.headers.Authorization,'Bearer synthetic-access-token');return Response.json({sub:'12345',email:'test@example.test',email_verified:true});
+ };
+ const r=await accountRoute(make('/api/account/callback?code=synthetic&state='+state,{headers:{Cookie:cookie}}),e,provider);
+ assert.equal(calls,2);assert.equal(r.status,303);assert.equal(r.headers.get('Location'),'/account');
+ const session=r.headers.get('Set-Cookie').match(/__Host-dm-session=([a-f0-9]{64})/)[1];
+ assert.notEqual(session,stored.hash);assert.equal(stored.sub,'12345');assert.equal(stored.email,'test@example.test');
+ const bad=await accountRoute(make('/api/account/callback?code=synthetic&state='+state,{headers:{Cookie:cookie}}),e,async url=>Response.json(url.includes('/token')?{access_token:'synthetic-access-token'}:{sub:'12345',email:'test@example.test',email_verified:false}));
+ assert.equal(bad.headers.get('Location'),'/account?error=signin');
+});
+test('logout/delete require same-origin POST; noncanonical preview cannot authenticate',async()=>{
+ for(const route of ['logout','delete']){
+  assert.equal((await accountRoute(make('/api/account/'+route,{method:'POST'}),env)).status,403);
+  assert.equal((await accountRoute(make('/api/account/'+route,post),env)).status,303);
+ }
+ assert.equal((await accountRoute(new Request('https://preview.example.test/api/account/start',post),env)).status,403);
+ const preview=await accountRoute(new Request('https://preview.example.test/account'),env);assert.match(await preview.text(),/Accounts are not enabled yet/);
+});
