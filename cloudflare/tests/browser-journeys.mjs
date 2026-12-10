@@ -2242,6 +2242,24 @@ await check('Legal, support and about articles are fully localized without chang
   }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
  }
 });
+await check('Isolated PDF and image workspaces honor theme while retaining sandbox',async()=>{
+ const p=await context.newPage();
+ try{
+  for(const route of ['/isolated-tools/merge-pdf','/isolated-tools/image-resize','/isolated-tools/qr-code','/isolated-tools/extract-text','/isolated-tools/images-to-pdf','/isolated-tools/split-pdf']){
+   await p.emulateMedia({colorScheme:'dark'});
+   const response=await p.goto(BASE+route,{waitUntil:'domcontentloaded'});
+   assert.equal(response.status(),200);
+   const csp=response.headers()['content-security-policy']||'';
+   assert.match(csp,/sandbox allow-scripts allow-forms allow-downloads/);
+   assert.match(csp,/connect-src 'none'/);assert.doesNotMatch(csp,/allow-same-origin/);
+   await p.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
+   assert.equal(await p.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(12, 19, 35)');
+   if(route.includes('image-resize')||route.includes('qr-code'))assert.equal(await p.locator('.v17-panel').first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(23, 34, 56)');
+   await p.emulateMedia({colorScheme:'light'});
+   await p.waitForFunction(()=>document.documentElement.dataset.theme==='light');
+  }
+ }finally{await p.close();}
+});
 await browser.close();
 console.log('BROWSER QA RESULT '+passed+' passed, '+failed+' failed');
 if(failed)process.exit(1);
