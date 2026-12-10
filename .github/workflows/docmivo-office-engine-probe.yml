@@ -1,0 +1,32 @@
+name: DocMivo Office Engine Probe
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'cloudflare/tests/office-engine-probe.py'
+      - '.github/workflows/docmivo-office-engine-probe.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic-office-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install local test engine
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress poppler-utils fonts-liberation
+          python -m pip install python-docx==1.2.0 openpyxl==3.1.5 python-pptx==1.0.2
+      - name: Convert synthetic Office fixtures and verify page text
+        run: python cloudflare/tests/office-engine-probe.py --report qa-artifacts/office-engine-probe.json
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: office-engine-probe
+          path: qa-artifacts/office-engine-probe.json
+          if-no-files-found: warn
