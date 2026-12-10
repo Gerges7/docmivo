@@ -19,7 +19,8 @@
     "GEMINI_MODEL": "gemini-3.5-flash-lite",
     "CONVERTER_MAX_UPLOAD_BYTES": "26214400",
     "WRITING_AI_ENABLED": "true",
-    "WRITING_AI_GATEWAY": "docmivo-writing"
+    "WRITING_AI_GATEWAY": "docmivo-writing",
+    "ACCOUNTS_ENABLED": "false"
   },
   "kv_namespaces": [
     {
@@ -35,6 +36,10 @@
       {
         "name": "WRITING_BUDGET",
         "class_name": "WritingBudget"
+      },
+      {
+        "name": "ACCOUNT_STORE",
+        "class_name": "AccountStore"
       }
     ]
   },
@@ -43,6 +48,12 @@
       "tag": "writing-budget-v1",
       "new_sqlite_classes": [
         "WritingBudget"
+      ]
+    },
+    {
+      "tag": "accounts-v1",
+      "new_sqlite_classes": [
+        "AccountStore"
       ]
     }
   ]
