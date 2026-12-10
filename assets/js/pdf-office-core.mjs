@@ -56,25 +56,47 @@ export function tableRows(items){
   return cells;
  });
  const compact=()=>grouped.map(row=>row.map(c=>c.text));
- if(grouped.length<2)return compact();
+ const whole=alignGrid(grouped);
+ if(whole)return whole;
+ // Only try independent grids when there is a clear vertical separation.
+ // Every proposed block must independently pass the same strict grid rules.
+ // Keep row order, never invent rows or cells, and retain the existing fallback.
+ if(grouped.length<4)return compact();
+ const gaps=rows.slice(1).map((r,i)=>rows[i].y-r.y);
+ const positive=gaps.filter(n=>Number.isFinite(n)&&n>0).sort((a,b)=>a-b);
+ if(!positive.length)return compact();
+ const typical=positive[Math.floor((positive.length-1)/2)];
+ const blocks=[];let first=0;
+ for(let i=0;i<gaps.length;i++){
+  const height=Math.max(2,...grouped[i].map(c=>c.height),...grouped[i+1].map(c=>c.height));
+  if(gaps[i]>=Math.max(typical*2.5,height*4)){blocks.push(grouped.slice(first,i+1));first=i+1;}
+ }
+ blocks.push(grouped.slice(first));
+ if(blocks.length<2||blocks.length>32)return compact();
+ const aligned=blocks.map(alignGrid);
+ if(aligned.some(a=>!a))return compact();
+ return aligned.flat();
+}
+function alignGrid(grouped){
+ if(grouped.length<2)return null;
  // Use the longest observed row as a candidate grid. Require corroboration by
  // a second complete row, distinct anchors and unambiguous alignment of every
  // cell. Otherwise keep the existing approximate per-row extraction.
  const seed=grouped.reduce((a,b)=>b.length>a.length?b:a,[]);
- if(seed.length<2||seed.length>256)return compact();
+ if(seed.length<2||seed.length>256)return null;
  const tolerance=Math.min(12,Math.max(3,...seed.map(c=>c.height*.7)));
- if(seed.some((cell,i)=>i>0&&cell.x-seed[i-1].x<=2*tolerance))return compact();
+ if(seed.some((cell,i)=>i>0&&cell.x-seed[i-1].x<=2*tolerance))return null;
  // Each seed cell supplies a left and right anchor. Numeric columns often
  // share right edges rather than left edges. Require one consistent alignment
  // per column across at least two complete rows; never use nearest guesses.
  const full=grouped.filter(row=>row.length===seed.length);
- if(full.length<2)return compact();
+ if(full.length<2)return null;
  const modes=seed.map((cell,i)=>{
   const left=full.every(row=>Math.abs(row[i].x-cell.x)<=tolerance);
   const right=Number.isFinite(cell.right)&&full.every(row=>Math.abs(row[i].right-cell.right)<=tolerance);
   return {left,right};
  });
- if(modes.some(m=>!m.left&&!m.right))return compact();
+ if(modes.some(m=>!m.left&&!m.right))return null;
  const aligned=[];
  for(const row of grouped){
   const result=Array(seed.length).fill('');
@@ -84,7 +106,7 @@ export function tableRows(items){
     const m=modes[i];
     return (m.left&&Math.abs(anchor.x-cell.x)<=tolerance)||(m.right&&Math.abs(anchor.right-cell.right)<=tolerance)?[i]:[];
    });
-   if(matches.length!==1||matches[0]<=previous)return compact();
+   if(matches.length!==1||matches[0]<=previous)return null;
    previous=matches[0];result[previous]=cell.text;
   }
   aligned.push(result);
