@@ -1,3 +1,5 @@
+import {writingAI} from './writing-ai.mjs';
+import {withTestCredit} from './test-credit-operation.mjs';
 import {fields as financeFields,validPeriod,parseMoney,financeCsv} from './commercial-finance.mjs';
 import {financePage} from './commercial-finance-page.mjs';
 import {adminConfigured} from './commercial-admin-core.mjs';
@@ -126,6 +128,28 @@ async function sandboxRoute(req,env,p,fetcher){
   if(!owner.ok)return json(owner,status(owner));
   if(!await sandboxCheckoutResumable(env,owner.transactionId,owner.price,fetcher))return json({ok:false,error:'checkout_unavailable'},409);
   return json({ok:true,environment:'sandbox',transactionId:owner.transactionId});
+ }
+ if(p==='/api/account/billing/sandbox/writing'&&req.method==='POST'){
+  // Separate, disabled-by-default pilot; existing anonymous writing route is unchanged.
+  if(env.SANDBOX_WRITING_METERING_ENABLED!=='true')return json({ok:false,error:'sandbox_writing_disabled'},503);
+  if(!sameOrigin(req))return json({ok:false,error:'origin_denied'},403);
+  const summary=await store(env,'/test-credits',data);
+  if(!summary.ok)return json(summary,status(summary));
+  if(summary.remaining<1)return json({ok:false,error:'insufficient_credits'},429);
+  const id=random();
+  let accountingError=null;
+  const result=await writingAI(req,env,async perform=>{
+   try{return await withTestCredit({id,feature:'writing_ai',call:async(path,params)=>{
+    const r=await store(env,path,{...data,...params});
+    if(!r.ok)accountingError=r.error||'credit_unavailable';
+    return r;
+   },perform});}
+   catch(e){throw e;}
+  });
+  if(accountingError==='insufficient_credits'||accountingError==='operation_limit')return json({ok:false,error:accountingError},429);
+  if(accountingError==='not_signed_in'||accountingError==='sandbox_test_only')return json({ok:false,error:accountingError},status({error:accountingError}));
+  if(accountingError)return json({ok:false,error:'credit_unavailable'},503);
+  return result;
  }
  if(p==='/api/account/billing/sandbox/credits'&&req.method==='GET'){
   const result=await store(env,'/test-credits',data);return json(result,result.ok?200:status(result));
