@@ -1,0 +1,51 @@
+name: DocMivo Office Bounded Queue
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'services/office-converter/**'
+      - '.github/workflows/docmivo-office-bounded-queue.yml'
+permissions:
+  contents: read
+jobs:
+  queue-admission:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install synthetic fixture dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils
+          python -m pip install -r services/office-converter/requirements-test.txt
+      - name: Verify scheduler limits and expiry
+        working-directory: services/office-converter
+        run: |
+          set -o pipefail
+          python -m unittest -v test_job_queue 2>&1 | tee queue-unit-results.txt
+      - name: Build isolated laboratory image
+        run: docker build -t docmivo-office-job-lab services/office-converter
+      - name: Execute actual queued Office jobs
+        working-directory: services/office-converter
+        run: |
+          set -o pipefail
+          python -m unittest -v test_job_queue_docker 2>&1 | tee queue-docker-results.txt
+      - name: Check orphaned laboratory containers
+        if: always()
+        run: |
+          set -eu
+          remaining="$(docker ps -aq --filter label=docmivo.office.lab=true)"
+          if [ -n "$remaining" ]; then
+            docker rm -f $remaining
+            echo 'Orphaned job containers were found.'
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: office-queue-evidence
+          path: services/office-converter/queue-*-results.txt
+          if-no-files-found: warn
