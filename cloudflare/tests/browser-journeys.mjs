@@ -1943,7 +1943,9 @@ await check('V20 editable Word tables preserve sparse cells and fallback pages',
  try{
   const doc=await PDFDocument.create(),font=await doc.embedFont(StandardFonts.Helvetica),first=doc.addPage([595,842]),second=doc.addPage([595,842]);
   const expected=[['Item','Quantity','Price'],['Pencil','','2.50'],['Folder','00342','8.00'],['Notebook','3','10.00']];
+  first.drawText('Invoice summary',{x:40,y:835,font,size:12});
   expected.forEach((row,i)=>row.forEach((v,j)=>{if(v)first.drawText(v,{x:40+j*175,y:780-i*36,font,size:12})}));
+  first.drawText('Payment due next week',{x:40,y:580,font,size:12});
   second.drawText('Original paragraph only',{x:40,y:780,font,size:12});
   await p.locator('#writing-language').selectOption('en');
   await p.locator('#file').setInputFiles({name:'table-and-text.pdf',mimeType:'application/pdf',buffer:Buffer.from(await doc.save())});
@@ -1962,6 +1964,7 @@ await check('V20 editable Word tables preserve sparse cells and fallback pages',
    return tables.map(t=>[...t.getElementsByTagNameNS(ns,'tr')].map(r=>[...r.getElementsByTagNameNS(ns,'tc')].map(c=>[...c.getElementsByTagNameNS(ns,'t')].map(t=>t.textContent).join(''))));
   },xml);
   assert.deepEqual(actual,[expected]);assert.match(xml,/Original paragraph only/);
+  assert.ok(xml.indexOf('Invoice summary')<xml.indexOf('<w:tbl>'));assert.ok(xml.indexOf('Payment due next week')>xml.indexOf('</w:tbl>'));
   await p.locator('#word-mode').selectOption('text');assert.equal(await p.locator('#download').isDisabled(),true);
   assert.equal(await p.locator('#conversion-image-notice').isVisible(),false);
  }finally{await p.close()}
