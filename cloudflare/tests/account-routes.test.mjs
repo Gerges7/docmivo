@@ -189,3 +189,35 @@ test('monthly finance CSV is owner-only attachment with no cache and strict form
  assert.match(await r.text(),/^month_utc,currency,revision,/);
  deny=true;assert.equal((await accountRoute(make(path,{headers}),e)).status,403);
 });
+
+test('sandbox writing requires separate flag, authorized tester, consent and both budgets',async()=>{
+ const path='/api/account/billing/sandbox/writing',cookie='__Host-dm-session='+'a'.repeat(64);
+ const order=[];let denial='',remaining=20,budget=200,providerFails=false,id;
+ const e={...env,BILLING_SANDBOX_ENABLED:'true',PADDLE_SANDBOX_API_KEY:'synthetic-sandbox-key-not-real',PADDLE_SANDBOX_WEBHOOK_SECRET:'synthetic-signing-secret',PADDLE_SANDBOX_MONTHLY_PRICE:'pri_'+'a'.repeat(26),PADDLE_SANDBOX_ANNUAL_PRICE:'pri_'+'b'.repeat(26),PADDLE_SANDBOX_TEST_EMAIL:'tester@example.test',SANDBOX_WRITING_METERING_ENABLED:'true',WRITING_AI_ENABLED:'true',WRITING_AI_GATEWAY:'docmivo-writing',
+ ACCOUNT_STORE:{idFromName:x=>x,get:()=>({fetch:async(url,init)=>{
+  const p=new URL(url).pathname,x=JSON.parse(init.body);order.push(p);
+  assert.match(x.hash,/^[a-f0-9]{64}$/);assert.equal(x.testEmail,'tester@example.test');
+  if(p==='/test-credits')return Response.json(denial==='owner'?{ok:false,error:'sandbox_test_only'}:{ok:true,remaining});
+  if(p==='/test-credit-reserve'){assert.equal(x.feature,'writing_ai');assert.match(x.id,/^[a-f0-9]{64}$/);assert.notEqual(x.id,'b'.repeat(64));id=x.id;return Response.json(denial==='reserve'?{ok:false,error:'insufficient_credits'}:{ok:true,result:'created'});}
+  assert.equal(x.id,id);
+  if(p==='/test-credit-dispatch'&&denial==='dispatch')return Response.json({ok:false,error:'insufficient_credits'});
+  return Response.json({ok:true,result:'updated'});
+ }})},
+ WRITING_BUDGET:{idFromName:x=>x,get:()=>({fetch:async()=>{order.push('budget');return new Response(null,{status:budget});}})},
+ AI:{run:async()=>{order.push('provider');if(providerFails)throw Error('synthetic timeout');return {choices:[{finish_reason:'stop',message:{content:'Edited sentence.'}}]};}}};
+ const body={task:'grammar',text:'Sample.',consent:true,id:'b'.repeat(64),plan:'pro',cost:0};
+ const req=(payload=body,headers={})=>make(path,{method:'POST',headers:{Cookie:cookie,Origin:base,'Content-Type':'application/json','CF-Connecting-IP':'192.0.2.1',...headers},body:JSON.stringify(payload)});
+ assert.equal((await accountRoute(req(),{...e,SANDBOX_WRITING_METERING_ENABLED:'false'})).status,503);
+ assert.equal((await accountRoute(req(body,{Cookie:''}),e)).status,401);
+ assert.equal((await accountRoute(req(body,{Origin:'https://evil.test'}),e)).status,403);
+ assert.deepEqual(order,[]);
+ denial='owner';assert.equal((await accountRoute(req(),e)).status,403);assert.deepEqual(order.splice(0),['/test-credits']);
+ denial='';remaining=0;assert.equal((await accountRoute(req(),e)).status,429);assert.deepEqual(order.splice(0),['/test-credits']);
+ remaining=20;assert.equal((await accountRoute(req({...body,consent:false}),e)).status,400);assert.deepEqual(order.splice(0),['/test-credits']);
+ budget=429;assert.equal((await accountRoute(req(),e)).status,429);assert.deepEqual(order.splice(0),['/test-credits','budget']);
+ budget=200;denial='reserve';assert.equal((await accountRoute(req(),e)).status,429);assert.deepEqual(order.splice(0),['/test-credits','budget','/test-credit-reserve']);
+ denial='dispatch';assert.equal((await accountRoute(req(),e)).status,429);assert.deepEqual(order.splice(0),['/test-credits','budget','/test-credit-reserve','/test-credit-dispatch','/test-credit-release']);
+ denial='';const r=await accountRoute(req(),e);assert.equal(r.status,200);assert.equal((await r.json()).result,'Edited sentence.');
+ const expected=['/test-credits','budget','/test-credit-reserve','/test-credit-dispatch','provider','/test-credit-commit'];assert.deepEqual(order.splice(0),expected);
+ providerFails=true;assert.equal((await accountRoute(req(),e)).status,502);assert.deepEqual(order.splice(0),expected);
+});
