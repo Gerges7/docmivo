@@ -169,10 +169,14 @@ test('cash snapshots are accessible and mutable only to configured live admin',a
   assert.equal((await call('/commercial-finance-save',{...input,hash:h(2)})).error,'admin_denied');
   assert.equal((await call('/commercial-finance-save',input)).snapshot.revision,1);
   assert.equal((await call('/commercial-finance-read',{...input,hash:h(2)})).error,'admin_denied');
+  assert.equal((await call('/commercial-finance-export',{...input,hash:h(2)})).error,'admin_denied');
+  assert.equal((await call('/commercial-finance-export',input)).snapshot.history.length,1);
+  assert.equal((await call('/commercial-finance-export',{...input,currency:'EGP'})).snapshot.history.length,0);
   assert.equal((await call('/commercial-finance-read',{...input,currency:'EGP'})).snapshot.revision,0);
   assert.equal((await call('/commercial-finance-save',input)).error,'finance_conflict');
   await call('/logout',{hash:h(1)});
   assert.equal((await call('/commercial-finance-save',{...input,revision:1})).error,'admin_denied');
+  assert.equal((await call('/commercial-finance-export',input)).error,'admin_denied');
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM commercial_cash_snapshots').get().n,1);
  }finally{db.close();}
 });
