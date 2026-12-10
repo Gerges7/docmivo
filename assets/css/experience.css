@@ -92,3 +92,15 @@ html[dir=ltr] :is(.content-block,.prose,article) pre{max-width:100%;overflow:aut
 @media(max-width:720px){html[dir=ltr] :is(main,.container,.content-block,.prose,article){min-width:0;max-width:100%}}
 
 .dm-standalone-preferences{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-block:0 12px}
+
+/* Consistent readable UI for legacy static cards and standalone tool pages.
+   Keep isolated tool execution and media untouched. */
+html:not([data-theme=dark]) :is(.tool-card p,.guide-card p,.ai-card p,.tool-meta,.ai-meta,.guide-content small,.crumbs,.muted){color:#475569}
+html[data-theme=dark] :is(.tool-meta,.ai-meta,.crumbs,.muted,.ai-card p,.ai-meta small,.feature-list li,.article-meta){color:var(--muted)!important}
+html[data-theme=dark] :is(.ai-section,.dm-quick-start,.writing-wrap,.v17-wrap){background:var(--bg);color:var(--text);border-color:var(--border)}
+html[data-theme=dark] :is(.ai-kicker,.ai-beta,.ai-card .ai-icon,.guide-hero-icon){background:#302958;color:#e9e4ff}
+html[data-theme=dark] :is(.mobile-nav,.quick-search-panel,.guide-card,.tool-card) a:focus-visible{outline:3px solid var(--dm-dark-focus);outline-offset:3px}
+:where(.nav,.mobile-nav,.tool-card,.guide-card,.workspace,.writing-wrap) :where(a,button,input,select,textarea):focus-visible{outline:3px solid #635bff;outline-offset:3px}
+:where(.tool-card,.guide-card,.ai-card,.feature,.workspace,.content-block){min-width:0;overflow-wrap:anywhere}
+@media(max-width:520px){:where(.workspace,.content-block,.writing-wrap){max-width:100%;min-width:0} .row-actions{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto} .tool-card,.guide-card,.ai-card,.btn{transition:none} .tool-card:hover,.ai-card:hover,.btn:hover{transform:none}}

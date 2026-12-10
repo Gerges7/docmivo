@@ -141,7 +141,7 @@ test('commercial admin is private, read-only and uses configured subject rather 
  for(const lang of ['ar','en','fr','es']){
   const page=await accountRoute(make('/admin/commercial?lang='+lang,{headers:{Cookie:cookie}}),e);
   assert.equal(page.status,200);assert.match(page.headers.get('X-Robots-Tag'),/noindex/);assert.equal(page.headers.get('X-Frame-Options'),'DENY');
-  const html=await page.text();assert.match(html,new RegExp('lang="'+lang+'"'));assert.doesNotMatch(html,/<script|owner-sub|googleusercontent/);
+  const html=await page.text();assert.match(html,new RegExp('lang="'+lang+'"'));assert.match(html,/<script src="\/assets\/js\/commercial-theme\.js"><\/script>/);assert.doesNotMatch(html.replace('<script src="/assets/js/commercial-theme.js"></script>',''),/<script|owner-sub|googleusercontent/);
  }
  deny=true;assert.equal((await accountRoute(make(path,{headers:{Cookie:cookie}}),e)).status,403);
 });
