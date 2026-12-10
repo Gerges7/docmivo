@@ -1,3 +1,5 @@
+import {adminConfigured} from './commercial-admin-core.mjs';
+import {commercialAdminPage} from './commercial-admin-page.mjs';
 import {sandboxBillingPage} from './sandbox-billing-page.mjs';
 import {sandboxReady,sandboxPrice,verifyPaddleSignature,subscriptionEvent,readLimited,maxEventBytes,createSandboxTransaction,sandboxUiReady,createSandboxPortal,sandboxCheckoutResumable} from './paddle-sandbox.mjs';
 import {validateWorkspace,validRevision} from './account-workspace.mjs';
@@ -147,6 +149,15 @@ async function sandboxRoute(req,env,p,fetcher){
  }
  return json({ok:false,error:'not_found'},404);
 }
+async function commercialAdminRoute(req,env,p){
+ if(req.method!=='GET')return json({ok:false,error:'method_not_allowed'},405);
+ if(!accountReady(env)||!adminConfigured(env))return json({ok:false,error:'not_found'},404);
+ const token=cookies(req,SESSION);
+ if(!tokenOk(token))return json({ok:false,error:'not_signed_in'},401);
+ const result=await store(env,'/commercial-admin-metrics',{hash:await hash(token),adminSub:env.COMMERCIAL_ADMIN_GOOGLE_SUB});
+ if(!result.ok)return json({ok:false,error:'admin_denied'},403);
+ return p==='/admin/commercial'?commercialAdminPage(language(req),result.metrics,headers()):json(result);
+}
 export async function accountRoute(req,env,fetcher=fetch){
  const u=new URL(req.url),p=u.pathname.replace(/\/$/,'');
  if(u.origin!==ORIGIN){
@@ -154,6 +165,7 @@ export async function accountRoute(req,env,fetcher=fetch){
   return json({ok:false,error:'canonical_origin_required'},403);
  }
  try{
+  if(p==='/admin/commercial'||p==='/api/account/admin/metrics')return await commercialAdminRoute(req,env,p);
   if((p==='/account'||p==='/pricing')&&req.method==='GET')return page(req,env,accountReady(env)?await current(req,env):null,p==='/pricing');
   if(p==='/api/account/status'&&req.method==='GET')return json({ok:true,configured:accountReady(env),user:accountReady(env)?await current(req,env):null,billing:false,plans:PLANS});
   if(p.startsWith('/api/account/billing/sandbox/'))return await sandboxRoute(req,env,p,fetcher);
