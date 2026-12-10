@@ -36,3 +36,17 @@ export function saveFinance(sql,owner,now,input){
  sql.exec('INSERT INTO commercial_cash_snapshots(month,currency,revision,recorded_at,actor,payload) VALUES(?,?,?,?,?,?)',input.month,input.currency,current.revision+1,now,owner,payload);
  return {ok:true,result:'saved',snapshot:financeSnapshot(sql,input.month,input.currency)};
 }
+
+ // Private, bounded export of every stored revision for one month and currency.
+ export function financeExport(sql,month,currency){
+  return {month,currency,history:sql.exec('SELECT revision,recorded_at,payload FROM commercial_cash_snapshots WHERE month=? AND currency=? ORDER BY revision ASC LIMIT 100',month,currency).toArray().map(decode)};
+ }
+ export function financeCsv(snapshot){
+  const header=['month_utc','currency','revision','recorded_at_utc',...fields,'cash_result','source'];
+  const money=n=>n===null?'':(n/100).toFixed(2);
+  const rows=snapshot.history.map(r=>{
+   if(!validPeriod(snapshot.month,snapshot.currency)||!Number.isSafeInteger(r.revision)||r.revision<1||r.revision>100||!Number.isSafeInteger(r.recordedAt)||!validAmounts(r.amounts))throw Error('invalid_finance_export');
+   return [snapshot.month,snapshot.currency,r.revision,new Date(r.recordedAt).toISOString(),...fields.map(k=>money(r.amounts[k])),money(cashResult(r.amounts)),'manual_unverified'].join(',');
+  });
+  return [header.join(','),...rows].join('\r\n')+'\r\n';
+ }
