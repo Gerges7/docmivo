@@ -1,3 +1,4 @@
+import {commercialMetrics} from './commercial-admin-core.mjs';
 import {initCreditLedger,creditSummary,mutateCredit,expireCreditJobs} from './credit-ledger.mjs';
 import {validPrice,validTransaction,validSubscription,validCustomer,validEvent} from './paddle-sandbox.mjs';
 import {validateWorkspace,validRevision} from './account-workspace.mjs';
@@ -51,6 +52,16 @@ export class AccountStore{
    });
   }
   if(!keyOk(x?.hash))return json({ok:false},400);
+  if(path==='/commercial-admin-metrics'){
+   // Admin identity is a configured immutable Google subject, not an email,
+   // a client role, or a requested account. Check live session inside DO.
+   if(!subOk(x.adminSub))return json({ok:false,error:'admin_denied'});
+   return this.ctx.storage.transactionSync(()=>{
+    const owner=this.sql.exec('SELECT sub FROM sessions WHERE hash=? AND expires_at>?',x.hash,now).toArray()[0];
+    if(!owner||owner.sub!==x.adminSub)return json({ok:false,error:'admin_denied'});
+    return json({ok:true,metrics:commercialMetrics(this.sql,now)});
+   });
+  }
   if(path==='/login'){
    if(!subOk(x.sub)||typeof x.email!=='string'||x.email.length>254||!x.email.includes('@'))return json({ok:false},400);
    this.ctx.storage.transactionSync(()=>{

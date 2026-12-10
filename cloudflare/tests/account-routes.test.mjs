@@ -123,3 +123,25 @@ test('sandbox credit balance is read-only and guarded by the configured tester s
  assert.equal((await accountRoute(make(p,{method:'POST',headers:{Cookie:cookie,Origin:base},body:'{}'}),e)).status,404);
  assert.equal((await accountRoute(make('/api/account/billing/sandbox/test-credit-reserve',{method:'POST',headers:{Cookie:cookie,Origin:base},body:'{}'}),e)).status,404);
 });
+
+test('commercial admin is private, read-only and uses configured subject rather than browser claims',async()=>{
+ const path='/api/account/admin/metrics',cookie='__Host-dm-session='+'a'.repeat(64);
+ const metrics={asOf:Date.now(),month:'2026-12',accounts:{total:2,newThisMonth:1,withLiveSession:1,withCloudWorkspace:0},sandbox:{checkouts:1,pendingReservations:0,activeSubscriptions:1,subscriptionStates:[{status:'active',count:1}],creditsByFeature:[{feature:'office_conversion',operations:1,spent:3,reserved:0,released:0}]},production:{billingEnabled:false,paidSubscribers:0,subscriptionRevenue:null,advertisingRevenue:null,providerCost:null,profit:null}};
+ let deny=false;
+ const e={...env,COMMERCIAL_ADMIN_ENABLED:'true',COMMERCIAL_ADMIN_GOOGLE_SUB:'owner-sub',ACCOUNT_STORE:{idFromName:x=>x,get:()=>({fetch:async(url,init)=>{
+  assert.equal(url,'https://internal/commercial-admin-metrics');
+  const data=JSON.parse(init.body);assert.deepEqual(Object.keys(data).sort(),['adminSub','hash']);assert.equal(data.adminSub,'owner-sub');assert.match(data.hash,/^[a-f0-9]{64}$/);
+  return Response.json(deny?{ok:false,error:'admin_denied'}:{ok:true,metrics});
+ }})}};
+ assert.equal((await accountRoute(make(path,{headers:{Cookie:cookie}}),env)).status,404);
+ assert.equal((await accountRoute(make(path),e)).status,401);
+ assert.equal((await accountRoute(make(path,{method:'POST',headers:{Cookie:cookie,Origin:base},body:'{}'}),e)).status,405);
+ assert.equal((await accountRoute(new Request('https://preview.example.test'+path,{headers:{Cookie:cookie}}),e)).status,403);
+ const r=await accountRoute(make(path+'?adminSub=attacker&role=admin',{headers:{Cookie:cookie}}),e);assert.equal(r.status,200);assert.equal((await r.json()).metrics.production.subscriptionRevenue,null);assert.match(r.headers.get('Cache-Control'),/no-store/);
+ for(const lang of ['ar','en','fr','es']){
+  const page=await accountRoute(make('/admin/commercial?lang='+lang,{headers:{Cookie:cookie}}),e);
+  assert.equal(page.status,200);assert.match(page.headers.get('X-Robots-Tag'),/noindex/);assert.equal(page.headers.get('X-Frame-Options'),'DENY');
+  const html=await page.text();assert.match(html,new RegExp('lang="'+lang+'"'));assert.doesNotMatch(html,/<script|owner-sub|googleusercontent/);
+ }
+ deny=true;assert.equal((await accountRoute(make(path,{headers:{Cookie:cookie}}),e)).status,403);
+});
