@@ -20,9 +20,14 @@ const fixtures=[
  {id:'word-two-columns-row-major',slug:'pdf-to-word',diagnostic:true,pages:[[['LEFT ONE'],['LEFT TWO'],['LEFT THREE'],['RIGHT ONE'],['RIGHT TWO'],['RIGHT THREE']]],positions:[[['LEFT ONE',40,760],['RIGHT ONE',330,760],['LEFT TWO',40,720],['RIGHT TWO',330,720],['LEFT THREE',40,680],['RIGHT THREE',330,680]]]},
  {id:'word-columns-heading-footer',slug:'pdf-to-word',diagnostic:true,pages:[[['REPORT HEADING'],['LEFT ONE'],['LEFT TWO'],['RIGHT ONE'],['RIGHT TWO'],['REPORT FOOTER']]],positions:[[['REPORT HEADING',40,810],['LEFT ONE',40,760],['RIGHT ONE',330,760],['LEFT TWO',40,720],['RIGHT TWO',330,720],['REPORT FOOTER',40,620]]]},
  {id:'word-single-column-out-of-order',slug:'pdf-to-word',diagnostic:true,pages:[[['FIRST LINE'],['SECOND LINE'],['THIRD LINE']]],positions:[[['THIRD LINE',40,680],['FIRST LINE',40,760],['SECOND LINE',40,720]]]},
- {id:'excel-distinct-tables-sparse',slug:'pdf-to-excel',diagnostic:true,pages:[[['Item','Quantity','Price'],['Pencil','','2.50'],['Notebook','3','10.00'],['Code','Amount'],['00123','1250.75']]],positions:[[['Item',40,780],['Quantity',215,780],['Price',390,780],['Pencil',40,744],['2.50',390,744],['Notebook',40,708],['3',215,708],['10.00',390,708],['Code',40,600],['Amount',300,600],['00123',40,564],['1250.75',300,564]]]}
+ {id:'excel-distinct-tables-sparse',slug:'pdf-to-excel',pages:[[['Item','Quantity','Price'],['Pencil','','2.50'],['Notebook','3','10.00'],['Code','Amount'],['00123','1250.75']]],positions:[[['Item',40,780],['Quantity',215,780],['Price',390,780],['Pencil',40,744],['2.50',390,744],['Notebook',40,708],['3',215,708],['10.00',390,708],['Code',40,600],['Amount',300,600],['00123',40,564],['1250.75',300,564]]]}
 
 ];
+// Separate opt-in tests retain the default-order diagnostic baseline.
+for(const [id,mode] of [['word-two-columns-row-major','columns-ltr'],['word-columns-heading-footer','columns-ltr'],['word-single-column-out-of-order','top-down']]){
+ const original=fixtures.find(f=>f.id===id);if(!original)throw Error('Missing layout reference '+id);
+ fixtures.push({...original,id:id+'-explicit',diagnostic:false,readingOrder:mode});
+}
 async function makeInput(c){
  const doc=await PDFDocument.create(),font=await doc.embedFont(StandardFonts.Helvetica);
  doc.setCreationDate(new Date('2020-01-01T00:00:00Z'));doc.setModificationDate(new Date('2020-01-01T00:00:00Z'));
@@ -61,11 +66,12 @@ export async function runOfficeBenchmark({check,pageAt,OUT}){
  const results=[];
  for(const c of fixtures){
   await check('V20 Office reference '+c.id,async()=>{
-   const row={id:c.id,slug:c.slug,status:'unmeasured',diagnostic:!!c.diagnostic},start=Date.now();let p;
+   const row={id:c.id,slug:c.slug,readingOrder:c.readingOrder||'stream',status:'unmeasured',diagnostic:!!c.diagnostic},start=Date.now();let p;
    try{
     const bytes=await makeInput(c);row.inputSha256=hash(bytes);
     p=await pageAt('/tools/'+c.slug);
     await p.locator('#file').setInputFiles({name:c.id+'.pdf',mimeType:'application/pdf',buffer:bytes});
+    if(c.readingOrder)await p.locator('#reading-order').selectOption(c.readingOrder);
     await p.locator('#run').click();
     await p.waitForFunction(()=>!document.getElementById('download').disabled,{},{timeout:30000});
     const [dl]=await Promise.all([p.waitForEvent('download',{timeout:30000}),p.locator('#download').click()]);
