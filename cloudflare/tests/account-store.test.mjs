@@ -134,3 +134,28 @@ test('expired holds release, dispatched timeouts charge, sandbox activation neve
   assert.equal((await op('/test-credit-dispatch',{id:h(210)})).error,'reservation_expired');
  }finally{db.close();}
 });
+
+test('commercial metrics require immutable administrator subject and live session; no individual identities or fake revenue',async()=>{
+ const {db,call}=setup(),a={hash:h(1),testEmail:'admin@example.test'},now=Date.now();
+ try{
+  await call('/login',{hash:h(1),sub:'owner-sub',email:a.testEmail});
+  await call('/login',{hash:h(2),sub:'different-sub',email:a.testEmail});
+  await call('/workspace-save',{hash:h(2),revision:0,workspace:{favorites:['merge-pdf'],language:'en',theme:'dark'}});
+  await call('/test-credit-reserve',{...a,id:h(99),feature:'office_conversion'});
+  await call('/test-credit-dispatch',{...a,id:h(99)});
+  await call('/test-credit-commit',{...a,id:h(99)});
+  assert.equal((await call('/commercial-admin-metrics',{hash:h(2),adminSub:'owner-sub'})).error,'admin_denied');
+  assert.equal((await call('/commercial-admin-metrics',{hash:h(3),adminSub:'owner-sub'})).error,'admin_denied');
+  const r=await call('/commercial-admin-metrics',{hash:h(1),adminSub:'owner-sub'});
+  assert.equal(r.ok,true);
+  assert.equal(r.metrics.accounts.total,2);assert.equal(r.metrics.accounts.withLiveSession,2);
+  assert.equal(r.metrics.accounts.withCloudWorkspace,1);
+  assert.equal(r.metrics.sandbox.creditsByFeature[0].spent,3);
+  assert.equal(r.metrics.production.subscriptionRevenue,null);
+  assert.equal(r.metrics.production.advertisingRevenue,null);
+  assert.equal(r.metrics.production.paidSubscribers,0);
+  assert.doesNotMatch(JSON.stringify(r),/admin@example|owner-sub|different-sub/);
+  db.prepare('UPDATE sessions SET expires_at=? WHERE hash=?').run(now-1000,h(1));
+  assert.equal((await call('/commercial-admin-metrics',{hash:h(1),adminSub:'owner-sub'})).error,'admin_denied');
+ }finally{db.close();}
+});
