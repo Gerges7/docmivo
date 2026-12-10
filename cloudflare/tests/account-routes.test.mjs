@@ -169,3 +169,23 @@ test('cash register writes require same origin, explicit confirmation, strict fi
  const read=await accountRoute(make(p+'?month='+month+'&currency=USD&lang=en',{headers:{Cookie:cookie}}),e);
  assert.equal(read.status,200);assert.match(await read.text(),/Incomplete figures/);
 });
+
+test('monthly finance CSV is owner-only attachment with no cache and strict format',async()=>{
+ const p='/admin/commercial/finance',cookie='__Host-dm-session='+'a'.repeat(64),month=new Date().toISOString().slice(0,7);
+ let deny=false,calls=0;
+ const e={...env,COMMERCIAL_ADMIN_ENABLED:'true',COMMERCIAL_ADMIN_GOOGLE_SUB:'owner-sub',ACCOUNT_STORE:{idFromName:x=>x,get:()=>({fetch:async(url,init)=>{
+  calls++;assert.match(url,/commercial-finance-export$/);const data=JSON.parse(init.body);
+  assert.equal(data.adminSub,'owner-sub');assert.equal(data.month,month);assert.equal(data.currency,'EGP');
+  return Response.json(deny?{ok:false,error:'admin_denied'}:{ok:true,snapshot:{month,currency:'EGP',history:[]}});
+ }})}};
+ const path=p+'?format=csv&month='+month+'&currency=EGP',headers={Cookie:cookie};
+ assert.equal((await accountRoute(make(path),e)).status,401);
+ assert.equal((await accountRoute(make(path+'&format=csv',{headers}),e)).status,400);
+ assert.equal(calls,0);
+ const r=await accountRoute(make(path,{headers}),e);
+ assert.equal(r.status,200);assert.match(r.headers.get('Content-Type'),/^text\/csv/);
+ assert.match(r.headers.get('Content-Disposition'),/attachment; filename="docmivo-cash-\d{4}-\d{2}-EGP.csv"/);
+ assert.match(r.headers.get('Cache-Control'),/no-store/);assert.match(r.headers.get('X-Robots-Tag'),/noindex/);
+ assert.match(await r.text(),/^month_utc,currency,revision,/);
+ deny=true;assert.equal((await accountRoute(make(path,{headers}),e)).status,403);
+});

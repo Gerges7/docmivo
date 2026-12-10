@@ -1,4 +1,4 @@
-import {fields as financeFields,validPeriod,parseMoney} from './commercial-finance.mjs';
+import {fields as financeFields,validPeriod,parseMoney,financeCsv} from './commercial-finance.mjs';
 import {financePage} from './commercial-finance-page.mjs';
 import {adminConfigured} from './commercial-admin-core.mjs';
 import {commercialAdminPage} from './commercial-admin-page.mjs';
@@ -161,6 +161,14 @@ async function commercialFinanceRoute(req,env){
  let month=u.searchParams.get('month')??new Date(now).toISOString().slice(0,7),currency=u.searchParams.get('currency')??'USD',lang=language(req);
  if(req.method==='GET'){
   if(!validPeriod(month,currency,now))return json({ok:false,error:'invalid_finance'},400);
+  const format=u.searchParams.get('format');
+  if(u.searchParams.getAll('format').length>1||(format!==null&&format!=='csv'))return json({ok:false,error:'invalid_finance'},400);
+  if(format==='csv'){
+   const r=await store(env,'/commercial-finance-export',{...auth,month,currency});
+   if(!r.ok)return json({ok:false,error:'admin_denied'},403);
+   const h=headers();h.set('Content-Type','text/csv; charset=utf-8');h.set('Content-Disposition','attachment; filename="docmivo-cash-'+month+'-'+currency+'.csv"');
+   return new Response(financeCsv(r.snapshot),{headers:h});
+  }
   const r=await store(env,'/commercial-finance-read',{...auth,month,currency});
   return r.ok?financePage(lang,r.snapshot,headers(),{now}):json({ok:false,error:'admin_denied'},403);
  }
