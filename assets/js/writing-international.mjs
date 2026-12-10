@@ -1,5 +1,9 @@
 // Authored interface strings only; never translate document content or form values.
 export const writingInternational=new Map([
+["Text export does not include images or other visual elements.",["L’export de texte n’inclut pas les images ni les autres éléments visuels.","La exportación de texto no incluye imágenes ni otros elementos visuales."]],
+["Raster images detected on pages: ",["Images matricielles détectées aux pages : ","Imágenes rasterizadas detectadas en las páginas: "]],
+["Image inspection incomplete on pages: ",["Inspection des images incomplète aux pages : ","Inspección de imágenes incompleta en las páginas: "]],
+
 ["Word export mode",["Mode d’export Word","Modo de exportación Word"]],
 ["Editable text (default)",["Texte modifiable (par défaut)","Texto editable (predeterminado)"]],
 ["Visual pages (images only)",["Pages visuelles (images uniquement)","Páginas visuales (solo imágenes)"]],
