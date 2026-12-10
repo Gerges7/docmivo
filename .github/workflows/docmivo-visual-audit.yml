@@ -1,0 +1,62 @@
+name: DocMivo Visual Audit
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'cloudflare/**'
+      - 'assets/**'
+      - 'tools/**'
+      - 'guides/**'
+      - '*.html'
+      - '.github/workflows/docmivo-visual-audit.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'cloudflare/**'
+      - 'assets/**'
+      - 'tools/**'
+      - 'guides/**'
+      - '*.html'
+      - '.github/workflows/docmivo-visual-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      DOCMIVO_BROWSER_CHANNEL: chrome
+      DOCMIVO_BASE: http://127.0.0.1:8787
+    defaults:
+      run:
+        working-directory: cloudflare
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - run: npm install --no-save --no-audit --no-fund playwright@1.57.0
+      - run: google-chrome --version
+      - name: Start local Worker
+        run: |
+          (npx wrangler dev --local --var WRITING_AI_ENABLED:false --ip 127.0.0.1 --port 8787 > visual-worker.log 2>&1) &
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:8787/api/health >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat visual-worker.log
+          exit 1
+      - name: Inspect public and isolated page layouts
+        run: node tests/visual-audit.mjs
+      - name: Preserve page screenshots and diagnostic report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docmivo-visual-audit
+          path: |
+            cloudflare/qa-artifacts/visual/
+            cloudflare/visual-worker.log
+          retention-days: 7
