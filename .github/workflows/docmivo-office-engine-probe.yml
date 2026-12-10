@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'cloudflare/tests/office-engine-probe.py'
+      - 'cloudflare/tests/office-engine-extended-probe.py'
       - '.github/workflows/docmivo-office-engine-probe.yml'
 permissions:
   contents: read
@@ -19,10 +20,10 @@ jobs:
       - name: Install local test engine
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress poppler-utils fonts-liberation
-          python -m pip install python-docx==1.2.0 openpyxl==3.1.5 python-pptx==1.0.2
+          sudo apt-get install -y --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress poppler-utils fonts-liberation fonts-dejavu-core fontconfig
+          python -m pip install python-docx==1.2.0 openpyxl==3.1.5 python-pptx==1.0.2 Pillow==11.3.0
       - name: Convert synthetic Office fixtures and verify page text
-        run: python cloudflare/tests/office-engine-probe.py --report qa-artifacts/office-engine-probe.json
+        run: python cloudflare/tests/office-engine-extended-probe.py --report qa-artifacts/office-engine-probe.json
       - name: Preserve evidence
         if: always()
         uses: actions/upload-artifact@v4
