@@ -2263,6 +2263,22 @@ await check('Commercial pages preserve shared language and dark theme on mobile'
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  }finally{await p.evaluate(()=>{localStorage.removeItem('docmivo.language');localStorage.removeItem('docmivo.theme');});await p.close();}
 });
+await check('Writing tool branded header and saved theme work on mobile',async()=>{
+ const p=await pageAt('/tools/word-counter',390);
+ try{
+  await p.locator('.writing-header .writing-brand').waitFor({state:'visible'});
+  await p.locator('#writing-theme').selectOption('dark');
+  await p.locator('#writing-language').selectOption('ar');
+  await p.reload({waitUntil:'domcontentloaded'});
+  assert.equal(await p.locator('html').getAttribute('data-theme'),'dark');
+  await p.waitForFunction(()=>document.documentElement.dir==='rtl');
+  assert.equal(await p.locator('.writing-brand').getAttribute('href'),'/');
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  await p.locator('#writing-language').selectOption('en');
+  assert.equal(await p.locator('html').getAttribute('dir'),'ltr');
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ }finally{await p.evaluate(()=>{localStorage.removeItem('docmivo.language');localStorage.removeItem('docmivo.theme');});await p.close();}
+});
 await browser.close();
 console.log('BROWSER QA RESULT '+passed+' passed, '+failed+' failed');
 if(failed)process.exit(1);
