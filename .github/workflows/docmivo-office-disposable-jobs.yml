@@ -1,0 +1,46 @@
+name: DocMivo Office Disposable Jobs
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'services/office-converter/**'
+      - '.github/workflows/docmivo-office-disposable-jobs.yml'
+permissions:
+  contents: read
+jobs:
+  disposable-jobs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install synthetic fixture dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils
+          python -m pip install -r services/office-converter/requirements-test.txt
+      - name: Build isolated converter image
+        run: docker build -t docmivo-office-job-lab services/office-converter
+      - name: Convert synthetic files using disposable offline jobs
+        working-directory: services/office-converter
+        run: |
+          set -o pipefail
+          python -m unittest -v test_disposable_runner 2>&1 | tee disposable-job-results.txt
+      - name: Check for orphaned laboratory containers
+        if: always()
+        run: |
+          set -eu
+          remaining="$(docker ps -aq --filter label=docmivo.office.lab=true)"
+          if [ -n "$remaining" ]; then
+            docker rm -f $remaining
+            echo 'Orphaned job containers were found.'
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: office-disposable-job-results
+          path: services/office-converter/disposable-job-results.txt
+          if-no-files-found: warn
