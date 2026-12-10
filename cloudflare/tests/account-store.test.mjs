@@ -159,3 +159,20 @@ test('commercial metrics require immutable administrator subject and live sessio
   assert.equal((await call('/commercial-admin-metrics',{hash:h(1),adminSub:'owner-sub'})).error,'admin_denied');
  }finally{db.close();}
 });
+
+test('cash snapshots are accessible and mutable only to configured live admin',async()=>{
+ const {db,call}=setup(),owner={hash:h(1),adminSub:'owner'},month=new Date().toISOString().slice(0,7);
+ try{
+  await call('/login',{hash:h(1),sub:'owner',email:'admin@example.test'});
+  await call('/login',{hash:h(2),sub:'other',email:'admin@example.test'});
+  const input={...owner,month,currency:'USD',revision:0,amounts:{subscriptions:0,advertising:20000,infrastructure:500,providers:1000,other:null}};
+  assert.equal((await call('/commercial-finance-save',{...input,hash:h(2)})).error,'admin_denied');
+  assert.equal((await call('/commercial-finance-save',input)).snapshot.revision,1);
+  assert.equal((await call('/commercial-finance-read',{...input,hash:h(2)})).error,'admin_denied');
+  assert.equal((await call('/commercial-finance-read',{...input,currency:'EGP'})).snapshot.revision,0);
+  assert.equal((await call('/commercial-finance-save',input)).error,'finance_conflict');
+  await call('/logout',{hash:h(1)});
+  assert.equal((await call('/commercial-finance-save',{...input,revision:1})).error,'admin_denied');
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM commercial_cash_snapshots').get().n,1);
+ }finally{db.close();}
+});
