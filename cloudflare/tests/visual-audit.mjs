@@ -55,9 +55,10 @@ try{
        const large=parseFloat(s.fontSize)>=24||(parseFloat(s.fontSize)>=18.67&&parseInt(s.fontWeight)>=700);
        if(ratio<(large?3:4.5))lowContrast.push({element:name(e),text:e.textContent.trim().slice(0,70),ratio:+ratio.toFixed(2)});
       }
-      return {viewportWidth:w,scrollWidth:document.documentElement.scrollWidth,theme:document.documentElement.dataset.theme||null,h1:document.querySelectorAll('h1').length,clipped,navOverlaps:overlaps.slice(0,20),lowContrast};
+      return {viewportWidth:w,scrollWidth:document.documentElement.scrollWidth,observedTheme:document.documentElement.dataset.theme||null,h1:document.querySelectorAll('h1').length,clipped,navOverlaps:overlaps.slice(0,20),lowContrast};
      });
      Object.assign(row,metrics);
+     if(metrics.observedTheme!==cfg.theme)row.findings.push('theme_not_confirmed');
      if(metrics.scrollWidth>metrics.viewportWidth+2)row.findings.push('horizontal_overflow');
      if(metrics.clipped.length)row.findings.push('offscreen_controls');
      if(metrics.navOverlaps.length)row.findings.push('navigation_overlap');
