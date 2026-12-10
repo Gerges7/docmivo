@@ -9,6 +9,10 @@ let theme=read('docmivo.theme','system');if(!['system','light','dark'].includes(
 const languageControl=document.getElementById('writing-language'),themeControl=document.getElementById('writing-theme');
 const localized=Boolean(languageControl);
 const dict={
+"Text export does not include images or other visual elements.":"تصدير النص لا يتضمن الصور أو العناصر البصرية الأخرى.",
+"Raster images detected on pages: ":"تم اكتشاف صور نقطية في الصفحات: ",
+"Image inspection incomplete on pages: ":"لم يكتمل فحص الصور في الصفحات: ",
+
  'Word Counter':'عداد الكلمات','Readability Checker':'مؤشرات قابلية القراءة','Text Similarity Checker':'مقارنة تشابه النصوص','Citation Generator':'إنشاء مسودة مرجع',
  'PDF to Excel (approximate rows)':'تحويل PDF إلى Excel (صفوف تقريبية)','PDF to Word (text only)':'تحويل PDF إلى Word (النص فقط)','PDF to Markdown':'تحويل PDF إلى Markdown',
  'Count words, characters, sentences and paragraphs in pasted text. Reading time assumes 200 words per minute.':'احسب الكلمات والحروف والجمل والفقرات. تقدير وقت القراءة على أساس ٢٠٠ كلمة في الدقيقة.',

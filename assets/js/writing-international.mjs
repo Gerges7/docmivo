@@ -1,5 +1,9 @@
 // Authored interface strings only; never translate document content or form values.
 export const writingInternational=new Map([
+["Text export does not include images or other visual elements.",["L’export de texte n’inclut pas les images ni les autres éléments visuels.","La exportación de texto no incluye imágenes ni otros elementos visuales."]],
+["Raster images detected on pages: ",["Images matricielles détectées aux pages : ","Imágenes rasterizadas detectadas en las páginas: "]],
+["Image inspection incomplete on pages: ",["Inspection des images incomplète aux pages : ","Inspección de imágenes incompleta en las páginas: "]],
+
  ['Some pages contain no selectable text. Run OCR for those pages and review the output.',['Certaines pages ne contiennent pas de texte sélectionnable. Utilisez l’OCR pour ces pages et vérifiez le résultat.','Algunas páginas no contienen texto seleccionable. Usa OCR en esas páginas y revisa el resultado.']],
  ['Word Counter',['Compteur de mots','Contador de palabras']],
  ['Readability Checker',['Indicateurs de lisibilité','Indicadores de legibilidad']],
