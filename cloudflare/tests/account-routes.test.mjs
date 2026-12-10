@@ -69,3 +69,15 @@ test('workspace rejects anonymous, cross-origin, oversized and non-preference pa
  }})}};
  assert.equal((await accountRoute(req(body),e)).status,409);
 });
+
+test('billing sandbox disabled by default and only signed webhook or same-origin test account may proceed',async()=>{
+ const path='/api/account/billing/sandbox/';
+ const auth='__Host-dm-session='+'a'.repeat(64),headers={Cookie:auth,Origin:base,'Content-Type':'application/json'};
+ const body=JSON.stringify({interval:'monthly'});
+ assert.equal((await accountRoute(make(path+'checkout',{method:'POST',headers,body}),env)).status,503);
+ const e={...env,BILLING_SANDBOX_ENABLED:'true',PADDLE_SANDBOX_API_KEY:'synthetic-key-not-real-123456',PADDLE_SANDBOX_WEBHOOK_SECRET:'synthetic-secret-not-real',PADDLE_SANDBOX_MONTHLY_PRICE:'pri_'+'m'.repeat(26),PADDLE_SANDBOX_ANNUAL_PRICE:'pri_'+'a'.repeat(26),PADDLE_SANDBOX_TEST_EMAIL:'test@example.test'};
+ assert.equal((await accountRoute(make(path+'webhook',{method:'POST',body:'{}'}),e)).status,401);
+ assert.equal((await accountRoute(make(path+'status'),e)).status,401);
+ assert.equal((await accountRoute(make(path+'checkout',{method:'POST',headers:{...headers,Origin:'https://evil.test'},body}),e)).status,403);
+ assert.equal((await accountRoute(make(path+'checkout',{method:'POST',headers,body:JSON.stringify({interval:'monthly',price:'forged'})}),e)).status,400);
+});
