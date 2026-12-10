@@ -121,6 +121,8 @@ class OfficeJobQueue:
                     entry.state='failed' if error else 'ready'
                     entry.error=error;entry.result=result;entry.expires=time.monotonic()+self.result_ttl
                 self.cv.notify_all()
+            # Release worker-local references before waiting for more work.
+            del entry,result
 
     def close(self):
         # Stop admitting and discard queued/unread jobs. Running jobs finish
