@@ -1,4 +1,4 @@
-import {initFinance,validPeriod,financeSnapshot,saveFinance} from './commercial-finance.mjs';
+import {initFinance,validPeriod,financeSnapshot,saveFinance,financeExport} from './commercial-finance.mjs';
 import {commercialMetrics} from './commercial-admin-core.mjs';
 import {initCreditLedger,creditSummary,mutateCredit,expireCreditJobs} from './credit-ledger.mjs';
 import {validPrice,validTransaction,validSubscription,validCustomer,validEvent} from './paddle-sandbox.mjs';
@@ -54,12 +54,13 @@ export class AccountStore{
    });
   }
   if(!keyOk(x?.hash))return json({ok:false},400);
-  if(path==='/commercial-finance-read'||path==='/commercial-finance-save'){
+  if(path==='/commercial-finance-read'||path==='/commercial-finance-save'||path==='/commercial-finance-export'){
    if(!subOk(x.adminSub))return json({ok:false,error:'admin_denied'});
    return this.ctx.storage.transactionSync(()=>{
     const owner=this.sql.exec('SELECT sub FROM sessions WHERE hash=? AND expires_at>?',x.hash,now).toArray()[0];
     if(!owner||owner.sub!==x.adminSub)return json({ok:false,error:'admin_denied'});
     if(!validPeriod(x.month,x.currency,now))return json({ok:false,error:'invalid_finance'});
+    if(path.endsWith('-export'))return json({ok:true,snapshot:financeExport(this.sql,x.month,x.currency)});
     return json(path.endsWith('-read')?{ok:true,snapshot:financeSnapshot(this.sql,x.month,x.currency)}:saveFinance(this.sql,owner.sub,now,x));
    });
   }
