@@ -46,7 +46,8 @@ export function reserveNeurons(messages){
  const inputBytes=new TextEncoder().encode(JSON.stringify(messages)).byteLength+512;
  return Math.ceil(inputBytes*9091/1000000+OUTPUT_TOKEN_LIMIT*27273/1000000)+10;
 }
-export async function writingAI(req,env){
+// The optional server-owned invocation wrapper is never populated from request data.
+export async function writingAI(req,env,invoke=perform=>perform()){
  if(req.method==='GET')return response({ok:true,configured:ready(env),configuration:configuration(env),maxCharacters:3000,dailyNeuronBudget:DAILY_NEURON_BUDGET,tasks:Object.keys(tasks)});
  if(req.method!=='POST')return error('Method not allowed.',405);
  if(req.headers.get('Origin')!==new URL(req.url).origin||req.headers.get('Sec-Fetch-Site')==='cross-site')return error('Same-origin requests only.',403);
@@ -66,7 +67,7 @@ export async function writingAI(req,env){
  if(reserved.status===429)return error('Daily usage limit reached.',429);
  if(reserved.status!==200)return error('Usage budget unavailable.',503);
  try{
-  const result=await env.AI.run(MODEL,{messages,max_completion_tokens:OUTPUT_TOKEN_LIMIT,temperature:0.2,store:false},{gateway:{id:env.WRITING_AI_GATEWAY,skipCache:true,collectLog:false}});
+  const result=await invoke(()=>env.AI.run(MODEL,{messages,max_completion_tokens:OUTPUT_TOKEN_LIMIT,temperature:0.2,store:false},{gateway:{id:env.WRITING_AI_GATEWAY,skipCache:true,collectLog:false}}));
   const choice=result?.choices?.[0];
   if(choice?.finish_reason && choice.finish_reason!=='stop')return error('Incomplete AI result. Try a shorter input.',502);
   const content=choice?.message?.content;
