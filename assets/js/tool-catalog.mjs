@@ -53,6 +53,7 @@ if(root?.querySelector('[data-catalog="1"]')){
  }
  function localize(){
   const l=li();
+  for(const link of document.querySelectorAll('[data-account-page]')){const p=link.dataset.accountPage;if(['/account','/pricing'].includes(p))link.href=p+'?lang='+lang();}
   for(const [node,original,values] of translations)node.nodeValue=original.replace(original.trim(),l?values[l-1]:original.trim());
   for(const {h,p,ar,values,badges} of cards){
    h.textContent=l?(values[(l-1)*2]||values[0]||ar[0]):ar[0];
