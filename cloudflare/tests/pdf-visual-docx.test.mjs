@@ -22,3 +22,15 @@ test('limits invalid dimensions and image payloads',()=>{
  assert.throws(()=>visualDocxParts(Array.from({length:21},()=>fakeHeader(8,8))),/20 pages/);
  assert.throws(()=>visualDocxParts([{...fakeHeader(8,8),width:9}]),/Invalid rendered/);
 });
+
+test('hybrid retains page image relationships and follows them with editable text',()=>{
+ const parts=visualDocxParts([fakeHeader(800,1200),fakeHeader(1200,800)],['Editable text appendix\nPDF page: 1\nرقم INV 2026','PDF page: 2\nNo selectable text on this page.']);
+ const xml=parts['word/document.xml'];
+ assert.equal((xml.match(/<w:drawing>/g)||[]).length,2);
+ assert.equal((xml.match(/<w:sectPr>/g)||[]).length,3);
+ assert.ok(xml.indexOf('Editable text appendix')>xml.lastIndexOf('</w:drawing>'));
+ assert.match(xml,/رقم INV 2026/);
+ assert.match(xml,/No selectable text on this page\./);
+ assert.throws(()=>visualDocxParts([fakeHeader(8,8)],[]),/supported limit/);
+ assert.throws(()=>visualDocxParts([fakeHeader(8,8)],['a'.repeat(500001)]),/supported limit/);
+});
