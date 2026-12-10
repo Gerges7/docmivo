@@ -145,3 +145,27 @@ test('commercial admin is private, read-only and uses configured subject rather 
  }
  deny=true;assert.equal((await accountRoute(make(path,{headers:{Cookie:cookie}}),e)).status,403);
 });
+
+test('cash register writes require same origin, explicit confirmation, strict fields and verified admin',async()=>{
+ const p='/admin/commercial/finance',cookie='__Host-dm-session='+'a'.repeat(64),month=new Date().toISOString().slice(0,7),headers={Cookie:cookie,Origin:base,'Content-Type':'application/x-www-form-urlencoded'};
+ const amounts={subscriptions:0,advertising:12345,infrastructure:500,providers:1000,other:null};
+ const snapshot={month,currency:'USD',revision:1,amounts,history:[]};
+ let calls=0;
+ const e={...env,COMMERCIAL_ADMIN_ENABLED:'true',COMMERCIAL_ADMIN_GOOGLE_SUB:'owner-sub',ACCOUNT_STORE:{idFromName:x=>x,get:()=>({fetch:async(url,init)=>{
+  calls++;const data=JSON.parse(init.body);assert.equal(data.adminSub,'owner-sub');assert.equal(data.month,month);assert.equal(data.currency,'USD');
+  if(url.endsWith('-save')){assert.equal(data.revision,0);assert.deepEqual(data.amounts,amounts);}
+  return Response.json({ok:true,snapshot});
+ }})}};
+ const form={lang:'ar',month,currency:'USD',revision:'0',confirmed:'yes',subscriptions:'0',advertising:'123.45',infrastructure:'5',providers:'10',other:''};
+ const post=(body,h=headers)=>make(p,{method:'POST',headers:h,body:new URLSearchParams(body)});
+ assert.equal((await accountRoute(make(p),e)).status,401);
+ assert.equal((await accountRoute(post(form,{...headers,Origin:'https://evil.test'}),e)).status,403);
+ assert.equal((await accountRoute(post({...form,confirmed:'no'}),e)).status,400);
+ assert.equal((await accountRoute(post({...form,role:'admin'}),e)).status,400);
+ assert.equal((await accountRoute(post({...form,advertising:'1e6'}),e)).status,400);
+ assert.equal(calls,0);
+ const r=await accountRoute(post(form),e);assert.equal(r.status,200);assert.match(r.headers.get('Cache-Control'),/no-store/);
+ assert.match(await r.text(),/lang="ar"/);assert.equal(calls,1);
+ const read=await accountRoute(make(p+'?month='+month+'&currency=USD&lang=en',{headers:{Cookie:cookie}}),e);
+ assert.equal(read.status,200);assert.match(await read.text(),/Incomplete figures/);
+});

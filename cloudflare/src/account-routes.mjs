@@ -1,3 +1,5 @@
+import {fields as financeFields,validPeriod,parseMoney} from './commercial-finance.mjs';
+import {financePage} from './commercial-finance-page.mjs';
 import {adminConfigured} from './commercial-admin-core.mjs';
 import {commercialAdminPage} from './commercial-admin-page.mjs';
 import {sandboxBillingPage} from './sandbox-billing-page.mjs';
@@ -149,6 +151,37 @@ async function sandboxRoute(req,env,p,fetcher){
  }
  return json({ok:false,error:'not_found'},404);
 }
+async function commercialFinanceRoute(req,env){
+ if(!['GET','POST'].includes(req.method))return json({ok:false,error:'method_not_allowed'},405);
+ if(!accountReady(env)||!adminConfigured(env))return json({ok:false,error:'not_found'},404);
+ const token=cookies(req,SESSION);
+ if(!tokenOk(token))return json({ok:false,error:'not_signed_in'},401);
+ const auth={hash:await hash(token),adminSub:env.COMMERCIAL_ADMIN_GOOGLE_SUB};
+ const u=new URL(req.url),now=Date.now();
+ let month=u.searchParams.get('month')??new Date(now).toISOString().slice(0,7),currency=u.searchParams.get('currency')??'USD',lang=language(req);
+ if(req.method==='GET'){
+  if(!validPeriod(month,currency,now))return json({ok:false,error:'invalid_finance'},400);
+  const r=await store(env,'/commercial-finance-read',{...auth,month,currency});
+  return r.ok?financePage(lang,r.snapshot,headers(),{now}):json({ok:false,error:'admin_denied'},403);
+ }
+ if(!sameOrigin(req))return json({ok:false,error:'origin_denied'},403);
+ if((req.headers.get('Content-Type')||'').split(';')[0].trim()!=='application/x-www-form-urlencoded')return json({ok:false,error:'invalid_content_type'},415);
+ const raw=await readLimited(req,2048);if(!raw)return json({ok:false,error:'input_limit'},413);
+ const form=new URLSearchParams(new TextDecoder().decode(raw));
+ const keys=['lang','month','currency','revision','confirmed',...financeFields];
+ if([...form.keys()].length!==keys.length||keys.some(k=>form.getAll(k).length!==1)||form.get('confirmed')!=='yes')return json({ok:false,error:'invalid_finance'},400);
+ month=form.get('month');currency=form.get('currency');lang=langs.includes(form.get('lang'))?form.get('lang'):'en';
+ const revision=form.get('revision');
+ if(!validPeriod(month,currency,now)||!/^\d{1,3}$/.test(revision))return json({ok:false,error:'invalid_finance'},400);
+ let amounts;try{amounts=Object.fromEntries(financeFields.map(k=>[k,parseMoney(form.get(k))]));}catch{return json({ok:false,error:'invalid_amount'},400);}
+ const r=await store(env,'/commercial-finance-save',{...auth,month,currency,revision:Number(revision),amounts});
+ if(r.ok)return financePage(lang,r.snapshot,headers(),{saved:true,now});
+ if(r.error==='finance_conflict'){
+  const latest=await store(env,'/commercial-finance-read',{...auth,month,currency});
+  if(latest.ok)return financePage(lang,latest.snapshot,headers(),{conflict:true,now});
+ }
+ return json({ok:false,error:r.error==='admin_denied'?'admin_denied':r.error},r.error==='admin_denied'?403:400);
+}
 async function commercialAdminRoute(req,env,p){
  if(req.method!=='GET')return json({ok:false,error:'method_not_allowed'},405);
  if(!accountReady(env)||!adminConfigured(env))return json({ok:false,error:'not_found'},404);
@@ -165,6 +198,7 @@ export async function accountRoute(req,env,fetcher=fetch){
   return json({ok:false,error:'canonical_origin_required'},403);
  }
  try{
+  if(p==='/admin/commercial/finance')return await commercialFinanceRoute(req,env);
   if(p==='/admin/commercial'||p==='/api/account/admin/metrics')return await commercialAdminRoute(req,env,p);
   if((p==='/account'||p==='/pricing')&&req.method==='GET')return page(req,env,accountReady(env)?await current(req,env):null,p==='/pricing');
   if(p==='/api/account/status'&&req.method==='GET')return json({ok:true,configured:accountReady(env),user:accountReady(env)?await current(req,env):null,billing:false,plans:PLANS});

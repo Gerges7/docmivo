@@ -1,3 +1,4 @@
+import {initFinance,validPeriod,financeSnapshot,saveFinance} from './commercial-finance.mjs';
 import {commercialMetrics} from './commercial-admin-core.mjs';
 import {initCreditLedger,creditSummary,mutateCredit,expireCreditJobs} from './credit-ledger.mjs';
 import {validPrice,validTransaction,validSubscription,validCustomer,validEvent} from './paddle-sandbox.mjs';
@@ -18,6 +19,7 @@ export class AccountStore{
   this.sql.exec('CREATE TABLE IF NOT EXISTS sandbox_subscriptions (id TEXT PRIMARY KEY, sub TEXT NOT NULL UNIQUE REFERENCES accounts(sub), customer TEXT NOT NULL, price TEXT, status TEXT NOT NULL, expires_at INTEGER NOT NULL, occurred_at INTEGER NOT NULL, event_id TEXT NOT NULL)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS sandbox_events (id TEXT PRIMARY KEY, occurred_at INTEGER NOT NULL)');
   initCreditLedger(this.sql);
+  initFinance(this.sql);
  }
  async fetch(req){
   if(req.method!=='POST')return json({ok:false},405);
@@ -52,6 +54,15 @@ export class AccountStore{
    });
   }
   if(!keyOk(x?.hash))return json({ok:false},400);
+  if(path==='/commercial-finance-read'||path==='/commercial-finance-save'){
+   if(!subOk(x.adminSub))return json({ok:false,error:'admin_denied'});
+   return this.ctx.storage.transactionSync(()=>{
+    const owner=this.sql.exec('SELECT sub FROM sessions WHERE hash=? AND expires_at>?',x.hash,now).toArray()[0];
+    if(!owner||owner.sub!==x.adminSub)return json({ok:false,error:'admin_denied'});
+    if(!validPeriod(x.month,x.currency,now))return json({ok:false,error:'invalid_finance'});
+    return json(path.endsWith('-read')?{ok:true,snapshot:financeSnapshot(this.sql,x.month,x.currency)}:saveFinance(this.sql,owner.sub,now,x));
+   });
+  }
   if(path==='/commercial-admin-metrics'){
    // Admin identity is a configured immutable Google subject, not an email,
    // a client role, or a requested account. Check live session inside DO.
