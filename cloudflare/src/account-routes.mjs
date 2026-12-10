@@ -123,6 +123,9 @@ async function sandboxRoute(req,env,p,fetcher){
   if(!await sandboxCheckoutResumable(env,owner.transactionId,owner.price,fetcher))return json({ok:false,error:'checkout_unavailable'},409);
   return json({ok:true,environment:'sandbox',transactionId:owner.transactionId});
  }
+ if(p==='/api/account/billing/sandbox/credits'&&req.method==='GET'){
+  const result=await store(env,'/test-credits',data);return json(result,result.ok?200:status(result));
+ }
  if(p==='/api/account/billing/sandbox/status'&&req.method==='GET'){
   const result=await store(env,'/sandbox-status',data);return json(result,result.ok?200:status(result));
  }
