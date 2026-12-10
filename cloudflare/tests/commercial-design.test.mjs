@@ -1,3 +1,5 @@
+import {financePage} from '../src/commercial-finance-page.mjs';
+import {sandboxBillingPage} from '../src/sandbox-billing-page.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {accountRoute} from '../src/account-routes.mjs';
@@ -35,4 +37,17 @@ test('shared palette supports dark mode, focus, mobile cards and reduced overflo
  assert.match(commercialCss,/:focus-visible/);
  assert.match(commercialCss,/@media\(max-width:600px\)/);
  assert.match(commercialCss,/overflow-wrap:anywhere/);
+});
+
+test('finance and sandbox use same shell while retaining functional controls',async()=>{
+ const snapshot={month:'2026-12',currency:'USD',revision:0,amounts:{subscriptions:null,advertising:null,infrastructure:null,providers:null,other:null},history:[]};
+ for(const lang of ['ar','en','fr','es']){
+  const finance=financePage(lang,snapshot,new Headers());
+  const billing=sandboxBillingPage(lang,'test_synthetic',new Headers());
+  const f=await finance.text(),b=await billing.text();
+  for(const html of [f,b]){assert.ok(html.includes(commercialCss));assert.match(html,/id="dm-commercial-theme"/);assert.match(html,/class="dm-commercial-brand"/);}
+  assert.match(f,/name="confirmed"/);assert.match(f,/format=csv/);
+  assert.match(b,/id="dm-monthly"/);assert.match(b,/id="dm-test-credits"/);
+  assert.match(billing.headers.get('Content-Security-Policy'),/frame-ancestors 'none'/);
+ }
 });
