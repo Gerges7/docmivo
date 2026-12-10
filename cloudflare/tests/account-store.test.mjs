@@ -83,3 +83,54 @@ test('sandbox subscription binds only recorded transaction, deduplicates and rej
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM sandbox_subscriptions').get().n,0);
  }finally{db.close();}
 });
+
+test('test credits enforce account ownership, plan-derived quotas and state transitions',async()=>{
+ const {db,call}=setup(),a={hash:h(1),testEmail:'one@example.test'};
+ const op=(path,x={})=>call(path,{...a,...x});
+ try{
+  await call('/login',{hash:h(1),sub:'one',email:a.testEmail});
+  await call('/login',{hash:h(2),sub:'two',email:'two@example.test'});
+  assert.equal((await op('/test-credits')).remaining,20);
+  assert.equal((await op('/test-credit-reserve',{id:h(100),feature:'office_conversion',cost:0,plan:'pro'})).cost,3);
+  assert.equal((await op('/test-credit-reserve',{id:h(100),feature:'office_conversion'})).result,'existing');
+  assert.equal((await op('/test-credit-reserve',{id:h(100),feature:'writing_ai'})).error,'job_conflict');
+  assert.equal((await op('/test-credits')).reserved,3);
+  assert.equal((await op('/test-credit-release',{id:h(100)})).state,'released');
+  assert.equal((await op('/test-credit-release',{id:h(100)})).result,'existing');
+  assert.equal((await op('/test-credits')).remaining,20);
+  for(let i=101;i<=106;i++)assert.equal((await op('/test-credit-reserve',{id:h(i),feature:'office_conversion'})).ok,true);
+  assert.equal((await op('/test-credit-reserve',{id:h(107),feature:'office_conversion'})).error,'insufficient_credits');
+  assert.equal((await op('/test-credit-dispatch',{id:h(101)})).state,'dispatched');
+  assert.equal((await op('/test-credit-release',{id:h(101)})).error,'invalid_transition');
+  assert.equal((await op('/test-credit-commit',{id:h(101)})).state,'spent');
+  assert.equal((await op('/test-credit-commit',{id:h(101)})).result,'existing');
+  assert.equal((await op('/test-credits')).spent,3);
+  assert.equal((await call('/test-credits',{hash:h(2),testEmail:a.testEmail})).error,'sandbox_test_only');
+  assert.equal((await call('/test-credit-commit',{hash:h(2),testEmail:'two@example.test',id:h(101)})).error,'job_missing');
+  await call('/delete',{hash:h(1)});
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM test_credit_jobs').get().n,0);
+ }finally{db.close();}
+});
+test('expired holds release, dispatched timeouts charge, sandbox activation never grants production Pro',async()=>{
+ const {db,call}=setup(),a={hash:h(1),testEmail:'one@example.test'},op=(path,x={})=>call(path,{...a,...x}),now=Date.now();
+ try{
+  await call('/login',{hash:h(1),sub:'one',email:a.testEmail});
+  await op('/test-credit-reserve',{id:h(200),feature:'office_conversion'});
+  await op('/test-credit-reserve',{id:h(201),feature:'writing_ai'});
+  await op('/test-credit-dispatch',{id:h(201)});
+  db.prepare('UPDATE test_credit_jobs SET created_at=?').run(now-400000);
+  const expired=await op('/test-credits');
+  assert.equal(expired.reserved,0);assert.equal(expired.spent,1);assert.equal(expired.remaining,19);
+  db.prepare('INSERT INTO sandbox_subscriptions(id,sub,customer,price,status,expires_at,occurred_at,event_id) VALUES(?,?,?,?,?,?,?,?)').run('sub_test','one','ctm_test','pri_test','active',now+86400000,now,'evt_test');
+  assert.equal((await op('/test-credits')).limit,200);
+  assert.equal((await call('/session',{hash:h(1)})).user.plan,'free');
+  for(let i=210;i<218;i++)await op('/test-credit-reserve',{id:h(i),feature:'office_conversion'});
+  db.prepare("UPDATE sandbox_subscriptions SET status='canceled'").run();
+  assert.equal((await op('/test-credits')).remaining,0);
+  assert.equal((await op('/test-credit-dispatch',{id:h(210)})).error,'insufficient_credits');
+  // Previous-month reservations do not reduce a fresh month's balance.
+  db.prepare("UPDATE test_credit_jobs SET month='2000-01'").run();
+  assert.equal((await op('/test-credits')).remaining,20);
+  assert.equal((await op('/test-credit-dispatch',{id:h(210)})).error,'reservation_expired');
+ }finally{db.close();}
+});
