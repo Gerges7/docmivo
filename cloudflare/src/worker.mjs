@@ -225,7 +225,7 @@ export default {
       u.hostname='getdocmivo.com';return Response.redirect(u.toString(),301);
     }
     let response;
-    if(/^\/(?:account|pricing)\/?$/.test(u.pathname)||/^\/admin\/commercial\/?$/.test(u.pathname)||u.pathname.startsWith('/api/account/'))response=await accountRoute(request,env);
+    if(/^\/(?:account|pricing)\/?$/.test(u.pathname)||/^\/admin\/commercial(?:\/finance)?\/?$/.test(u.pathname)||u.pathname.startsWith('/api/account/'))response=await accountRoute(request,env);
     else if(u.pathname==='/api/converter_token')response=await converterToken(request,env);
     else if(u.pathname==='/api/convert')response=await convertProxy(request,env);
     else if(u.pathname==='/api/ai')response=await ai(request,env);
