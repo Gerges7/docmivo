@@ -11,7 +11,7 @@ function cookies(req,name){
  return matches.length===1?matches[0].slice(name.length+1):'';
 }
 const tokenOk=v=>/^[a-f0-9]{64}$/.test(v);
-const headers=()=>new Headers({'Cache-Control':'no-store, private','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"});
+const headers=()=>new Headers({'Cache-Control':'no-store, private','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"});
 function json(body,status=200){const h=headers();h.set('Content-Type','application/json; charset=utf-8');return new Response(JSON.stringify(body),{status,headers:h});}
 function redirect(path,values=[]){const h=headers();h.set('Location',path);for(const value of values)h.append('Set-Cookie',value);return new Response(null,{status:303,headers:h});}
 export function accountReady(env){return env.ACCOUNTS_ENABLED==='true'&&typeof env.GOOGLE_OAUTH_CLIENT_ID==='string'&&env.GOOGLE_OAUTH_CLIENT_ID.endsWith('.apps.googleusercontent.com')&&typeof env.GOOGLE_OAUTH_CLIENT_SECRET==='string'&&env.GOOGLE_OAUTH_CLIENT_SECRET.length>=16&&!!env.ACCOUNT_STORE;}
@@ -38,13 +38,16 @@ function language(req){const u=new URL(req.url),v=u.searchParams.get('lang');if(
 function page(req,env,user,pricing=false){
  const lang=language(req),t=words[lang],url=new URL(req.url),p=pricing?'/pricing':'/account';
  const form=(path,label)=>'<form method="post" action="'+path+'"><button type="submit">'+escape(label)+'</button></form>';
- const content=pricing?'<div class="plans"><article><h2>'+t[8]+'</h2><strong>'+t[15]+'</strong></article><article><h2>'+t[9]+'</h2><strong>'+t[15]+'</strong></article><article><h2>'+t[10]+'</h2><strong>$'+(PLANS.pro.monthlyCents/100).toFixed(2)+' / '+t[13]+'</strong><p>$'+(PLANS.pro.annualCents/100).toFixed(2)+' / '+t[14]+'</p></article></div><p>'+t[11]+'</p>':user?'<p>'+t[4]+' <b>'+escape(user.email)+'</b></p><p>'+t[9]+'</p>'+form('/api/account/logout',t[5])+form('/api/account/delete',t[6]):'<p>'+t[1]+'</p>'+(accountReady(env)?form('/api/account/start',t[2]):'<p role="status">'+t[3]+'</p>')+'<p>'+t[17]+'</p>';
+ const content=pricing?'<div class="plans"><article><h2>'+t[8]+'</h2><strong>'+t[15]+'</strong></article><article><h2>'+t[9]+'</h2><strong>'+t[15]+'</strong></article><article><h2>'+t[10]+'</h2><strong>$'+(PLANS.pro.monthlyCents/100).toFixed(2)+' / '+t[13]+'</strong><p>$'+(PLANS.pro.annualCents/100).toFixed(2)+' / '+t[14]+'</p></article></div><p>'+t[11]+'</p>':user?'<p>'+t[4]+' <b>'+escape(user.email)+'</b></p><p>'+t[9]+'</p>'+form('/api/account/logout',t[5])+(url.searchParams.get('confirm')==='delete'?form('/api/account/delete',t[6]):'<p><a href="/account?lang='+lang+'&amp;confirm=delete">'+t[6]+'</a></p>'):'<p>'+t[1]+'</p>'+(accountReady(env)?form('/api/account/start',t[2]):'<p role="status">'+t[3]+'</p>')+'<p>'+t[17]+'</p>';
  const title=pricing?t[7]:t[0];const h=headers();h.set('Content-Type','text/html; charset=utf-8');
  return new Response('<!doctype html><html lang="'+lang+'" dir="'+(lang==='ar'?'rtl':'ltr')+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+title+' | DocMivo</title><style>:root{color-scheme:light dark}body{font:16px/1.6 system-ui,sans-serif;margin:0;background:Canvas;color:CanvasText}main{max-width:900px;margin:auto;padding:24px}nav{display:flex;gap:14px;flex-wrap:wrap}a{color:LinkText}button{font:inherit;min-height:44px;padding:10px 18px;border:1px solid ButtonText;border-radius:8px;cursor:pointer}form{margin:12px 0}.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}article{padding:18px;border:1px solid GrayText;border-radius:12px}</style></head><body><main><nav><a href="/">'+t[12]+'</a><a href="/account?lang='+lang+'">'+t[0]+'</a><a href="/pricing?lang='+lang+'">'+t[7]+'</a>'+langs.map(l=>'<a href="'+p+'?lang='+l+'" hreflang="'+l+'">'+l.toUpperCase()+'</a>').join('')+'</nav><h1>'+title+'</h1>'+(url.searchParams.has('error')?'<p role="alert">'+t[16]+'</p>':'')+content+'</main></body></html>',{headers:h});
 }
 export async function accountRoute(req,env,fetcher=fetch){
  const u=new URL(req.url),p=u.pathname.replace(/\/$/,'');
- if(u.origin!==ORIGIN)return json({ok:false,error:'canonical_origin_required'},403);
+ if(u.origin!==ORIGIN){
+  if((p==='/account'||p==='/pricing')&&req.method==='GET')return page(req,{ACCOUNTS_ENABLED:'false'},null,p==='/pricing');
+  return json({ok:false,error:'canonical_origin_required'},403);
+ }
  try{
   if((p==='/account'||p==='/pricing')&&req.method==='GET')return page(req,env,accountReady(env)?await current(req,env):null,p==='/pricing');
   if(p==='/api/account/status'&&req.method==='GET')return json({ok:true,configured:accountReady(env),user:accountReady(env)?await current(req,env):null,billing:false,plans:PLANS});
