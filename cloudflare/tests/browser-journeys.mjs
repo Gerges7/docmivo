@@ -1938,6 +1938,40 @@ await check('V20 Word serializer creates directional paragraphs and preserves mi
   assert.deepEqual(observed,expected.map((text,i)=>({text,direction:i===1?'rtl':'ltr'})));
  }finally{await p.close()}
 });
+await check('V20 visual Word exports actual page images, including rotated scans, and clears stale output',async()=>{
+ const p=await pageAt('/tools/pdf-to-word');
+ try{
+  const png=Buffer.from(await p.evaluate(()=>{const c=document.createElement('canvas');c.width=40;c.height=30;const ctx=c.getContext('2d');ctx.fillStyle='#346789';ctx.fillRect(0,0,40,30);return c.toDataURL('image/png').split(',')[1]}),'base64');
+  const doc=await PDFDocument.create(),font=await doc.embedFont(StandardFonts.Helvetica),im=await doc.embedPng(png);
+  const first=doc.addPage([400,600]);first.drawText('VISIBLE TEXT',{x:20,y:550,font,size:16});
+  const second=doc.addPage([600,400]);second.drawImage(im,{x:0,y:0,width:600,height:400});
+  const bytes=Buffer.from(await doc.save());
+  await p.locator('#writing-language').selectOption('en');
+  await p.locator('#file').setInputFiles({name:'visual.pdf',mimeType:'application/pdf',buffer:bytes});
+  assert.equal(await p.locator('#word-mode').inputValue(),'text');
+  await p.locator('#word-mode').selectOption('visual');assert.equal(await p.locator('#reading-order').isDisabled(),true);
+  await p.locator('#run').click();await p.waitForFunction(()=>!document.getElementById('download').disabled,{}, {timeout:45000});
+  assert.match(await p.locator('#status').textContent(),/Text is not editable/);
+  assert.equal(await p.locator('#copy').isDisabled(),true);
+  const [dl]=await Promise.all([p.waitForEvent('download'),p.locator('#download').click()]);
+  const zip=await JSZip.loadAsync(fs.readFileSync(await dl.path()),{checkCRC32:true});
+  const xml=await zip.file('word/document.xml').async('string'),rels=await zip.file('word/_rels/document.xml.rels').async('string');
+  assert.equal((xml.match(/<w:drawing>/g)||[]).length,2);assert.match(xml,/w:orient="landscape"/);
+  assert.match(rels,/media\/page-1.png/);assert.match(rels,/media\/page-2.png/);
+  assert.doesNotMatch(xml,/VISIBLE TEXT/);
+  const images=await Promise.all([1,2].map(n=>zip.file('word/media/page-'+n+'.png').async('base64')));
+  const observed=await p.evaluate(async images=>{
+   const out=[];for(const image of images){const im=new Image();im.src='data:image/png;base64,'+image;await im.decode();const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const ctx=c.getContext('2d');ctx.drawImage(im,0,0);out.push({width:c.width,height:c.height,pixel:[...ctx.getImageData(Math.floor(c.width/2),Math.floor(c.height/2),1,1).data]});}return out;
+  },images);
+  assert.equal(observed[0].height>observed[0].width,true);assert.equal(observed[1].width>observed[1].height,true);
+  assert.deepEqual(observed[1].pixel,[52,103,137,255]);
+  await p.locator('#word-mode').selectOption('text');assert.equal(await p.locator('#download').isDisabled(),true);assert.equal(await p.locator('#reading-order').isDisabled(),false);
+  const tooLong=await PDFDocument.create();for(let i=0;i<21;i++)tooLong.addPage([200,300]);
+  await p.locator('#word-mode').selectOption('visual');await p.locator('#file').setInputFiles({name:'too-long.pdf',mimeType:'application/pdf',buffer:Buffer.from(await tooLong.save())});
+  await p.locator('#run').click();await p.waitForFunction(()=>document.getElementById('status').textContent.includes('20 pages'));
+  assert.equal(await p.locator('#download').isDisabled(),true);
+ }finally{await p.close()}
+});
 await check('V20 partial PDF text extraction warns about pages without selectable text',async()=>{
  const doc=await PDFDocument.create(),font=await doc.embedFont(StandardFonts.Helvetica);
  const a=doc.addPage([595,842]);a.drawText('First line',{x:40,y:780,font,size:12});a.drawText('Second line',{x:40,y:740,font,size:12});
