@@ -2242,6 +2242,27 @@ await check('Legal, support and about articles are fully localized without chang
   }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
  }
 });
+await check('Commercial pages preserve shared language and dark theme on mobile',async()=>{
+ const p=await pageAt('/account?lang=en',390);
+ try{
+  await p.locator('#dm-commercial-language').waitFor({state:'visible'});
+  await p.locator('#dm-commercial-theme').selectOption('dark');
+  assert.equal(await p.locator('html').getAttribute('data-theme'),'dark');
+  await Promise.all([p.waitForURL('**/account?lang=fr'),p.locator('#dm-commercial-language').selectOption('fr')]);
+  assert.equal(await p.locator('html').getAttribute('lang'),'fr');
+  assert.equal(await p.locator('html').getAttribute('data-theme'),'dark');
+  assert.equal(await p.evaluate(()=>localStorage.getItem('docmivo.language')),'fr');
+  await p.goto(BASE+'/pricing',{waitUntil:'domcontentloaded'});
+  await p.waitForURL('**/pricing?lang=fr');
+  await p.locator('#dm-commercial-language').waitFor({state:'visible'});
+  assert.equal(await p.locator('html').getAttribute('lang'),'fr');
+  assert.equal(await p.locator('html').getAttribute('data-theme'),'dark');
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  await Promise.all([p.waitForURL('**/pricing?lang=ar'),p.locator('#dm-commercial-language').selectOption('ar')]);
+  assert.equal(await p.locator('html').getAttribute('dir'),'rtl');
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ }finally{await p.evaluate(()=>{localStorage.removeItem('docmivo.language');localStorage.removeItem('docmivo.theme');});await p.close();}
+});
 await browser.close();
 console.log('BROWSER QA RESULT '+passed+' passed, '+failed+' failed');
 if(failed)process.exit(1);

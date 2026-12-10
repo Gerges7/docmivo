@@ -18,7 +18,7 @@ a{color:var(--link);text-underline-offset:3px}a:hover{text-decoration-thickness:
 .dm-commercial-links,.dm-commercial-languages,.dm-commercial-controls,main>nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .dm-commercial-links a,.dm-commercial-languages a,main>nav a{font-size:14px;font-weight:650;padding:8px 10px;border-radius:10px;text-decoration:none}
 .dm-commercial-links a[aria-current=page],.dm-commercial-languages a[aria-current=true]{background:var(--surface2);color:var(--text);text-decoration:underline}
-.dm-commercial-controls{gap:8px}.dm-commercial-controls label{font-size:13px}
+.dm-commercial-preferences{display:flex;flex-wrap:wrap;align-items:center;gap:10px;min-width:0}.dm-commercial-controls[hidden]{display:none}.dm-commercial-controls{gap:8px}.dm-commercial-controls label{font-size:13px}
 main{width:min(1180px,calc(100% - 32px));margin:0 auto;padding:38px 0 56px;flex:1;min-width:0;overflow-wrap:anywhere}
 main>nav{margin:0 0 20px}h1{font-size:clamp(28px,4vw,42px);line-height:1.2;letter-spacing:-.025em;margin:12px 0 18px}h2{font-size:clamp(20px,2.5vw,25px);line-height:1.35;margin:24px 0 12px}h3{font-size:16px;margin:0 0 8px}p{margin:8px 0 16px;color:var(--muted)}strong,b,label{color:var(--text)}
 section,article{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:clamp(16px,3vw,24px);min-width:0;box-shadow:var(--shadow)}
@@ -36,14 +36,16 @@ dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 16px}d
 [role=status]:not(:empty),[role=alert]:not(:empty){padding:10px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface2);color:var(--text)}
 #dm-sandbox button{margin:4px}#dm-sandbox section{max-width:850px}
 .dm-commercial-footer{background:var(--surface);border-top:1px solid var(--border);color:var(--muted);padding:20px 0}.dm-commercial-footer>div{width:min(1180px,calc(100% - 32px));margin:auto;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
-@media(max-width:600px){.dm-commercial-nav{gap:8px}.dm-commercial-links{order:3;width:100%;gap:4px}.dm-commercial-links a{padding:8px}.dm-commercial-controls label{font-size:12px}main{padding-top:22px}.metrics,.plans{gap:10px}section,article{border-radius:14px}main>nav{gap:4px}}
+.dm-commercial-preferences select{max-width:135px}html[data-commercial-language-ready] main>nav a[hreflang]{display:none}html[data-commercial-language-ready] main>nav.dm-commercial-languages{display:none}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}@media(max-width:600px){.dm-commercial-nav{gap:8px}.dm-commercial-links{order:3;width:100%;gap:4px}.dm-commercial-links a{padding:8px}.dm-commercial-controls label{font-size:12px}main{padding-top:22px}.metrics,.plans{gap:10px}section,article{border-radius:14px}main>nav{gap:4px}}
 `;
 export function commercialShell(html,lang,page){
  if(!Object.hasOwn(labels,lang))lang='en';
  const t=labels[lang],links=[['/#tools',t[0]],['/guides',t[1]],['/account?lang='+lang,t[2]],['/pricing?lang='+lang,t[3]]];
  const nav=links.map(([href,label])=>'<a href="'+href+'"'+(href.startsWith('/'+page+'?')?' aria-current="page"':'')+'>'+label+'</a>').join('');
  const theme='<div class="dm-commercial-controls"><label for="dm-commercial-theme">'+t[4]+'</label><select id="dm-commercial-theme" disabled>'+['system','light','dark'].map((v,i)=>'<option value="'+v+'">'+t[i+5]+'</option>').join('')+'</select></div>';
- const header='<header class="dm-commercial-header"><div class="dm-commercial-nav"><a class="dm-commercial-brand" href="/"><span class="dm-commercial-mark" aria-hidden="true">D</span><span>DocMivo</span></a><nav class="dm-commercial-links" aria-label="DocMivo">'+nav+'</nav>'+theme+'</div></header>';
+ const languageLabel={en:'Language',ar:'اللغة',fr:'Langue',es:'Idioma'}[lang];
+ const language='<div class="dm-commercial-controls" id="dm-commercial-language-wrap" hidden><label for="dm-commercial-language">'+languageLabel+'</label><select id="dm-commercial-language">'+[['ar','العربية'],['en','English'],['fr','Français'],['es','Español']].map(([code,name])=>'<option value="'+code+'"'+(code===lang?' selected':'')+'>'+name+'</option>').join('')+'</select></div>';
+ const header='<header class="dm-commercial-header"><div class="dm-commercial-nav"><a class="dm-commercial-brand" href="/"><span class="dm-commercial-mark" aria-hidden="true">D</span><span>DocMivo</span></a><nav class="dm-commercial-links" aria-label="DocMivo">'+nav+'</nav><div class="dm-commercial-preferences">'+language+theme+'</div></div></header>';
  const footer='<footer class="dm-commercial-footer"><div><strong>DocMivo</strong><span><a href="/privacy">'+t[8]+'</a> · <a href="/contact">'+t[9]+'</a></span></div></footer>';
  if(!/<style>[\s\S]*?<\/style>/.test(html)||!html.includes('<body>')||!html.includes('</body>'))throw Error('commercial_shell_structure');
  return html.replace(/<style>[\s\S]*?<\/style>/,'<meta name="docmivo-design" content="commercial-v1"><script src="/assets/js/commercial-theme.js"></script><style>'+commercialCss+'</style>').replace('<body>','<body>'+header).replace('</body>',footer+'</body>');
