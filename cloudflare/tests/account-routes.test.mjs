@@ -53,3 +53,19 @@ test('logout/delete require same-origin POST; noncanonical preview cannot authen
  assert.equal((await accountRoute(new Request('https://preview.example.test/api/account/start',post),env)).status,403);
  const preview=await accountRoute(new Request('https://preview.example.test/account'),env);assert.match(await preview.text(),/Accounts are not enabled yet/);
 });
+
+test('workspace rejects anonymous, cross-origin, oversized and non-preference payloads',async()=>{
+ const auth='__Host-dm-session='+'a'.repeat(64),headers={Cookie:auth,Origin:base,'Content-Type':'application/json'};
+ assert.equal((await accountRoute(make('/api/account/workspace'),env)).status,401);
+ const body={revision:0,workspace:{favorites:['merge-pdf'],language:'en',theme:'dark'}};
+ const req=(obj,h=headers)=>make('/api/account/workspace',{method:'POST',headers:h,body:JSON.stringify(obj)});
+ assert.equal((await accountRoute(req(body,{...headers,Origin:'https://evil.test'}),env)).status,403);
+ assert.equal((await accountRoute(req({...body,filename:'secret.pdf'}),env)).status,400);
+ assert.equal((await accountRoute(req({...body,workspace:{...body.workspace,history:[]}}),env)).status,400);
+ assert.equal((await accountRoute(req({...body,filename:'x'.repeat(5000)}),env)).status,413);
+ const e={...env,ACCOUNT_STORE:{idFromName:x=>x,get:()=>({fetch:async(url,init)=>{
+  assert.equal(url,'https://internal/workspace-save');const sent=JSON.parse(init.body);
+  assert.deepEqual(sent.workspace,body.workspace);assert.equal(sent.revision,0);return Response.json({ok:false,error:'workspace_conflict'});
+ }})}};
+ assert.equal((await accountRoute(req(body),e)).status,409);
+});
