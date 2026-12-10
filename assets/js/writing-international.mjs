@@ -1,5 +1,7 @@
 // Authored interface strings only; never translate document content or form values.
 export const writingInternational=new Map([
+["Table mode supports simple regular left-to-right tables, including a single clearly separated table with text above or below. Ambiguous pages retain original text order; review all cells.",["Le mode tableau prend en charge les tableaux réguliers de gauche à droite, dont un tableau clairement séparé du texte situé au-dessus ou au-dessous. Les pages ambiguës conservent leur ordre original ; vérifiez toutes les cellules.","El modo de tablas admite tablas regulares de izquierda a derecha, incluida una tabla claramente separada del texto superior o inferior. Las páginas ambiguas conservan el orden original; revisa todas las celdas."]],
+
 ["Editable tables (experimental)",["Tableaux modifiables (expérimental)","Tablas editables (experimental)"]],
 ["Table mode is for pages consisting of simple regular horizontal left-to-right tables. Other pages retain original text order; review all cells.",["Le mode tableau concerne les pages composées de tableaux simples, réguliers et horizontaux de gauche à droite. Les autres pages conservent l’ordre du texte original ; vérifiez toutes les cellules.","El modo de tablas se aplica a páginas con tablas horizontales simples y regulares de izquierda a derecha. Las demás páginas conservan el orden del texto original; revisa todas las celdas."]],
 ["Pages converted to editable tables: ",["Pages converties en tableaux modifiables : ","Páginas convertidas en tablas editables: "]],
