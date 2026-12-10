@@ -19,7 +19,24 @@ if(root){
   if(!res.ok)throw Error('unavailable');
   const result=await res.json();if(!result.ok||result.environment!=='sandbox')throw Error('invalid_response');return result;
  }
- async function update(){snapshot=await request('status');render();}
+ async function updateCredits(){
+  const panel=document.getElementById('dm-test-credits');if(!panel)return;
+  const labels=JSON.parse(panel.dataset.labels),msg=byId('credit-message');
+  try{
+   const c=await request('credits');
+   if(!['free','pro'].includes(c.plan)||!['limit','spent','reserved','remaining','resetAt'].every(k=>Number.isSafeInteger(c[k])&&c[k]>=0))throw Error('invalid credits');
+   const format=new Intl.NumberFormat(document.documentElement.lang);
+   byId('credit-plan').textContent=labels[c.plan==='pro'?2:1];
+   for(const k of ['limit','spent','reserved','remaining'])byId('credit-'+k).textContent=format.format(c[k]);
+   byId('credit-reset').textContent=new Intl.DateTimeFormat(document.documentElement.lang,{dateStyle:'medium',timeZone:'UTC'}).format(new Date(c.resetAt));
+   msg.textContent='';
+  }catch{
+   for(const k of ['plan','limit','spent','reserved','remaining','reset'])byId('credit-'+k).textContent='—';
+   msg.textContent=labels[0];
+  }
+ }
+ async function update(){snapshot=await request('status');render();await updateCredits();}
+
  async function task(fn){
   if(busy||checkoutOpen)return;
   busy=true;message.textContent='';render();
