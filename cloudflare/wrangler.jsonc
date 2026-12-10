@@ -20,7 +20,8 @@
     "CONVERTER_MAX_UPLOAD_BYTES": "26214400",
     "WRITING_AI_ENABLED": "true",
     "WRITING_AI_GATEWAY": "docmivo-writing",
-    "ACCOUNTS_ENABLED": "false"
+    "ACCOUNTS_ENABLED": "false",
+    "BILLING_SANDBOX_ENABLED": "false"
   },
   "kv_namespaces": [
     {

@@ -1,3 +1,4 @@
+import {sandboxReady,sandboxPrice,verifyPaddleSignature,subscriptionEvent,readLimited,maxEventBytes,createSandboxTransaction} from './paddle-sandbox.mjs';
 import {validateWorkspace,validRevision} from './account-workspace.mjs';
 import {PLANS} from './saas-plans.mjs';
 const ORIGIN='https://getdocmivo.com',CALLBACK=ORIGIN+'/api/account/callback';
@@ -81,6 +82,47 @@ function page(req,env,user,pricing=false){
  const title=pricing?t[7]:t[0];const h=headers();h.set('Content-Type','text/html; charset=utf-8');
  return new Response('<!doctype html><html lang="'+lang+'" dir="'+(lang==='ar'?'rtl':'ltr')+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+title+' | DocMivo</title><style>:root{color-scheme:light dark}body{font:16px/1.6 system-ui,sans-serif;margin:0;background:Canvas;color:CanvasText}main{max-width:900px;margin:auto;padding:24px}nav{display:flex;gap:14px;flex-wrap:wrap}a{color:LinkText}button{font:inherit;min-height:44px;padding:10px 18px;border:1px solid ButtonText;border-radius:8px;cursor:pointer}form{margin:12px 0}.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}article{padding:18px;border:1px solid GrayText;border-radius:12px}</style></head><body><main><nav><a href="/">'+t[12]+'</a><a href="/account?lang='+lang+'">'+t[0]+'</a><a href="/pricing?lang='+lang+'">'+t[7]+'</a>'+langs.map(l=>'<a href="'+p+'?lang='+l+'" hreflang="'+l+'">'+l.toUpperCase()+'</a>').join('')+'</nav><h1>'+title+'</h1>'+(url.searchParams.has('error')?'<p role="alert">'+t[16]+'</p>':'')+content+'</main></body></html>',{headers:h});
 }
+async function sandboxRoute(req,env,p,fetcher){
+ if(!sandboxReady(env))return json({ok:false,error:'sandbox_disabled'},503);
+ if(p==='/api/account/billing/sandbox/webhook'){
+  if(req.method!=='POST')return json({ok:false,error:'method_not_allowed'},405);
+  const raw=await readLimited(req,maxEventBytes);
+  if(!raw)return json({ok:false,error:'input_limit'},413);
+  if(!await verifyPaddleSignature(req.headers.get('Paddle-Signature'),raw,env.PADDLE_SANDBOX_WEBHOOK_SECRET))return json({ok:false,error:'invalid_signature'},401);
+  let body;try{body=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw));}catch{return json({ok:false,error:'invalid_event'},400);}
+  const event=subscriptionEvent(body,env);
+  if(!event)return json({ok:false,error:'invalid_event'},400);
+  if(event.ignored)return json({ok:true,result:'ignored'});
+  const result=await store(env,'/sandbox-event',{event});
+  // An out-of-order creation may be delivered later. Ask Paddle to retry.
+  return json(result,result.ok?200:503);
+ }
+ if(!accountReady(env))return json({ok:false,error:'accounts_disabled'},503);
+ const token=cookies(req,SESSION);
+ if(!tokenOk(token))return json({ok:false,error:'not_signed_in'},401);
+ const data={hash:await hash(token),testEmail:env.PADDLE_SANDBOX_TEST_EMAIL};
+ const status=(r)=>r.error==='not_signed_in'?401:r.error==='sandbox_test_only'?403:r.error==='checkout_exists'?409:400;
+ if(p==='/api/account/billing/sandbox/status'&&req.method==='GET'){
+  const result=await store(env,'/sandbox-status',data);return json(result,result.ok?200:status(result));
+ }
+ if(p==='/api/account/billing/sandbox/checkout'&&req.method==='POST'){
+  if(!sameOrigin(req))return json({ok:false,error:'origin_denied'},403);
+  if((req.headers.get('Content-Type')||'').split(';')[0].trim()!=='application/json')return json({ok:false,error:'invalid_content_type'},415);
+  const raw=await readLimited(req,512);if(!raw)return json({ok:false,error:'input_limit'},413);
+  let body;try{body=JSON.parse(new TextDecoder().decode(raw));}catch{return json({ok:false,error:'invalid_request'},400);}
+  if(!body||Object.keys(body).join(',')!=='interval'||!['monthly','annual'].includes(body.interval))return json({ok:false,error:'invalid_request'},400);
+  const price=sandboxPrice(env,body.interval),reservation=random();
+  const reserved=await store(env,'/sandbox-reserve',{...data,price,reservation});
+  if(!reserved.ok)return json(reserved,status(reserved));
+  // Keep ambiguous reservations locked; never automatically create a duplicate
+  // transaction after a timeout or uncertain provider response.
+  const transactionId=await createSandboxTransaction(env,price,fetcher);
+  const recorded=await store(env,'/sandbox-record',{...data,reservation,transactionId});
+  if(!recorded.ok)return json({ok:false,error:'sandbox_reconciliation_required'},503);
+  return json({ok:true,environment:'sandbox',transactionId});
+ }
+ return json({ok:false,error:'not_found'},404);
+}
 export async function accountRoute(req,env,fetcher=fetch){
  const u=new URL(req.url),p=u.pathname.replace(/\/$/,'');
  if(u.origin!==ORIGIN){
@@ -90,6 +132,7 @@ export async function accountRoute(req,env,fetcher=fetch){
  try{
   if((p==='/account'||p==='/pricing')&&req.method==='GET')return page(req,env,accountReady(env)?await current(req,env):null,p==='/pricing');
   if(p==='/api/account/status'&&req.method==='GET')return json({ok:true,configured:accountReady(env),user:accountReady(env)?await current(req,env):null,billing:false,plans:PLANS});
+  if(p.startsWith('/api/account/billing/sandbox/'))return await sandboxRoute(req,env,p,fetcher);
   if(!accountReady(env))return json({ok:false,error:'accounts_disabled'},503);
   if((p==='/api/account/workspace'&&['GET','POST'].includes(req.method))||(p==='/api/account/workspace/clear'&&req.method==='POST'))return await workspaceRoute(req,env,p);
   if(p==='/api/account/start'&&req.method==='POST'){

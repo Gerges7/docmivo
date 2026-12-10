@@ -53,3 +53,28 @@ test('workspace is private to each live session identity; revision conflicts and
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM workspaces').get().n,0);
  }finally{db.close();}
 });
+
+test('sandbox subscription binds only recorded transaction, deduplicates and rejects stale activation',async()=>{
+ const {db,call}=setup();const id=(p,c)=>p+'_'+c.repeat(26),price=id('pri','m'),now=Date.now();
+ const a={hash:h(1),testEmail:'one@example.test'};
+ try{
+  await call('/login',{hash:h(1),sub:'one',email:a.testEmail});
+  await call('/login',{hash:h(2),sub:'two',email:'two@example.test'});
+  const event={eventId:id('evt','a'),occurred:now,subscriptionId:id('sub','s'),customerId:id('ctm','c'),transactionId:id('txn','t'),price,status:'active',expiresAt:now+86400000,active:true,created:true};
+  assert.equal((await call('/sandbox-event',{event})).error,'unbound_subscription');
+  assert.equal((await call('/sandbox-reserve',{hash:h(2),testEmail:a.testEmail,price,reservation:h(5)})).error,'sandbox_test_only');
+  assert.equal((await call('/sandbox-reserve',{...a,price,reservation:h(5)})).ok,true);
+  assert.equal((await call('/sandbox-reserve',{...a,price,reservation:h(6)})).error,'checkout_exists');
+  assert.equal((await call('/sandbox-record',{...a,reservation:h(5),transactionId:event.transactionId})).ok,true);
+  assert.equal((await call('/sandbox-event',{event})).result,'applied');
+  assert.equal((await call('/sandbox-event',{event})).result,'duplicate');
+  assert.equal((await call('/sandbox-status',a)).subscription.testActive,true);
+  assert.equal((await call('/session',{hash:h(1)})).user.plan,'free');
+  const cancel={...event,eventId:id('evt','b'),occurred:now+1,created:false,transactionId:null,status:'canceled',active:false,expiresAt:0};
+  assert.equal((await call('/sandbox-event',{event:cancel})).result,'applied');
+  assert.equal((await call('/sandbox-event',{event:{...event,eventId:id('evt','c')}})).result,'stale');
+  assert.equal((await call('/sandbox-status',a)).subscription.testActive,false);
+  await call('/delete',{hash:h(1)});
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM sandbox_subscriptions').get().n,0);
+ }finally{db.close();}
+});

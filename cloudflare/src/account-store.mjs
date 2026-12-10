@@ -1,3 +1,4 @@
+import {validPrice,validTransaction,validSubscription,validCustomer,validEvent} from './paddle-sandbox.mjs';
 import {validateWorkspace,validRevision} from './account-workspace.mjs';
 // Private SQLite-backed Durable Object; reachable only through the Worker binding.
 const SESSION_TTL=7*24*60*60*1000;
@@ -11,11 +12,42 @@ export class AccountStore{
   this.sql.exec('CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires_at)');
   this.sql.exec('CREATE INDEX IF NOT EXISTS sessions_sub ON sessions(sub)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS workspaces (sub TEXT PRIMARY KEY REFERENCES accounts(sub), revision INTEGER NOT NULL, payload TEXT)');
+  this.sql.exec('CREATE TABLE IF NOT EXISTS sandbox_checkouts (sub TEXT PRIMARY KEY REFERENCES accounts(sub), price TEXT NOT NULL, reservation TEXT NOT NULL UNIQUE, transaction_id TEXT UNIQUE, created_at INTEGER NOT NULL)');
+  this.sql.exec('CREATE TABLE IF NOT EXISTS sandbox_subscriptions (id TEXT PRIMARY KEY, sub TEXT NOT NULL UNIQUE REFERENCES accounts(sub), customer TEXT NOT NULL, price TEXT, status TEXT NOT NULL, expires_at INTEGER NOT NULL, occurred_at INTEGER NOT NULL, event_id TEXT NOT NULL)');
+  this.sql.exec('CREATE TABLE IF NOT EXISTS sandbox_events (id TEXT PRIMARY KEY, occurred_at INTEGER NOT NULL)');
  }
  async fetch(req){
   if(req.method!=='POST')return json({ok:false},405);
   const path=new URL(req.url).pathname;
   const x=await req.json();const now=Date.now();
+  // This path is called only by the Worker after raw webhook verification.
+  if(path==='/sandbox-event'){
+   const e=x.event;
+   if(!validEvent(e?.eventId)||!validSubscription(e.subscriptionId)||!validCustomer(e.customerId)||!Number.isSafeInteger(e.occurred)||!Number.isSafeInteger(e.expiresAt)||!['active','trialing','past_due','paused','canceled'].includes(e.status)||!(e.price===null||validPrice(e.price))||typeof e.created!=='boolean'||typeof e.active!=='boolean'||(e.created&&!validTransaction(e.transactionId)))return json({ok:false,error:'invalid_event'});
+   return this.ctx.storage.transactionSync(()=>{
+    if(this.sql.exec('SELECT id FROM sandbox_events WHERE id=?',e.eventId).toArray().length)return json({ok:true,result:'duplicate'});
+    const existing=this.sql.exec('SELECT * FROM sandbox_subscriptions WHERE id=?',e.subscriptionId).toArray()[0];
+    let owner=existing?.sub;
+    if(existing&&existing.customer!==e.customerId)return json({ok:false,error:'customer_conflict'});
+    if(!existing){
+     // Bind only to a transaction actually created and recorded by this server.
+     if(!e.created)return json({ok:false,error:'unbound_subscription'});
+     const checkout=this.sql.exec('SELECT sub,price FROM sandbox_checkouts WHERE transaction_id=?',e.transactionId).toArray()[0];
+     if(!checkout)return json({ok:false,error:'unbound_subscription'});
+     if(checkout.price!==e.price)return json({ok:false,error:'price_conflict'});
+     owner=checkout.sub;
+     if(this.sql.exec('SELECT id FROM sandbox_subscriptions WHERE sub=?',owner).toArray().length)return json({ok:false,error:'subscription_conflict'});
+    }
+    // Timestamp is rounded to milliseconds by JS. On equal-time conflicting
+    // updates, prefer revoked access; never reactivate on an ambiguous tie.
+    const stale=existing&&(e.occurred<existing.occurred_at||(e.occurred===existing.occurred_at&&e.active));
+    if(!stale)this.sql.exec('INSERT INTO sandbox_subscriptions(id,sub,customer,price,status,expires_at,occurred_at,event_id) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET price=excluded.price,status=excluded.status,expires_at=excluded.expires_at,occurred_at=excluded.occurred_at,event_id=excluded.event_id',e.subscriptionId,owner,e.customerId,e.price,e.status,e.active?e.expiresAt:0,e.occurred,e.eventId);
+    this.sql.exec('INSERT INTO sandbox_events(id,occurred_at) VALUES(?,?)',e.eventId,e.occurred);
+    // Sandbox diagnostics only: bound dedupe history; older events still fail the monotonic timestamp gate.
+    this.sql.exec('DELETE FROM sandbox_events WHERE occurred_at<?',now-7*86400000);
+    return json({ok:true,result:stale?'stale':'applied'});
+   });
+  }
   if(!keyOk(x?.hash))return json({ok:false},400);
   if(path==='/login'){
    if(!subOk(x.sub)||typeof x.email!=='string'||x.email.length>254||!x.email.includes('@'))return json({ok:false},400);
@@ -32,6 +64,27 @@ export class AccountStore{
   if(path==='/session'){
    const row=this.sql.exec('SELECT a.email FROM sessions s JOIN accounts a ON a.sub=s.sub WHERE s.hash=? AND s.expires_at>?',x.hash,now).toArray()[0];
    return json({ok:true,user:row?{email:row.email,plan:'free'}:null});
+  }
+  if(path==='/sandbox-reserve'||path==='/sandbox-record'||path==='/sandbox-status'){
+   return this.ctx.storage.transactionSync(()=>{
+    const owner=this.sql.exec('SELECT a.sub,a.email FROM sessions s JOIN accounts a ON a.sub=s.sub WHERE s.hash=? AND s.expires_at>?',x.hash,now).toArray()[0];
+    if(!owner)return json({ok:false,error:'not_signed_in'});
+    if(typeof x.testEmail!=='string'||owner.email!==x.testEmail)return json({ok:false,error:'sandbox_test_only'});
+    const old=this.sql.exec('SELECT * FROM sandbox_checkouts WHERE sub=?',owner.sub).toArray()[0];
+    if(path==='/sandbox-status'){
+     const sub=this.sql.exec('SELECT status,expires_at,price FROM sandbox_subscriptions WHERE sub=?',owner.sub).toArray()[0];
+     return json({ok:true,environment:'sandbox',transactionId:old?.transaction_id??null,pending:!!old&&!old.transaction_id,subscription:sub?{status:sub.status,expiresAt:sub.expires_at,price:sub.price,testActive:sub.status==='active'&&sub.expires_at>now}:null});
+    }
+    if(path==='/sandbox-reserve'){
+     if(!validPrice(x.price)||!keyOk(x.reservation))return json({ok:false,error:'invalid_request'});
+     if(old)return json({ok:false,error:'checkout_exists'});
+     this.sql.exec('INSERT INTO sandbox_checkouts(sub,price,reservation,created_at) VALUES(?,?,?,?)',owner.sub,x.price,x.reservation,now);
+     return json({ok:true});
+    }
+    if(!old||old.reservation!==x.reservation||old.transaction_id||!validTransaction(x.transactionId))return json({ok:false,error:'invalid_reservation'});
+    this.sql.exec('UPDATE sandbox_checkouts SET transaction_id=? WHERE sub=?',x.transactionId,owner.sub);
+    return json({ok:true});
+   });
   }
   if(path==='/workspace'||path==='/workspace-save'||path==='/workspace-clear'){
    // Resolve the account from the live session inside the transaction; never
@@ -55,7 +108,7 @@ export class AccountStore{
   if(path==='/delete'){
    this.ctx.storage.transactionSync(()=>{
     const row=this.sql.exec('SELECT sub FROM sessions WHERE hash=? AND expires_at>?',x.hash,now).toArray()[0];
-    if(row){this.sql.exec('DELETE FROM workspaces WHERE sub=?',row.sub);this.sql.exec('DELETE FROM sessions WHERE sub=?',row.sub);this.sql.exec('DELETE FROM accounts WHERE sub=?',row.sub);}
+    if(row){this.sql.exec('DELETE FROM sandbox_subscriptions WHERE sub=?',row.sub);this.sql.exec('DELETE FROM sandbox_checkouts WHERE sub=?',row.sub);this.sql.exec('DELETE FROM workspaces WHERE sub=?',row.sub);this.sql.exec('DELETE FROM sessions WHERE sub=?',row.sub);this.sql.exec('DELETE FROM accounts WHERE sub=?',row.sub);}
    });return json({ok:true});
   }
   return json({ok:false},404);
