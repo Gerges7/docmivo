@@ -58,3 +58,27 @@ export async function createSandboxTransaction(env,price,fetcher=fetch){
  // Return only the ID to trusted server code; browser checkout is a later gate.
  return d.id;
 }
+
+export function sandboxUiReady(env){
+ return sandboxReady(env)&&/^test_[A-Za-z0-9_-]{16,200}$/.test(env.PADDLE_SANDBOX_CLIENT_TOKEN||'');
+}
+export function validSandboxPortalUrl(value){
+ if(typeof value!=='string'||value.length>4096)return false;
+ try{const u=new URL(value);return u.origin==='https://sandbox-customer-portal.paddle.com'&&!u.username&&!u.password&&!u.hash&&/^\/cpl_[a-z0-9]{26}\/?$/.test(u.pathname);}catch{return false;}
+}
+export async function createSandboxPortal(env,customerId,subscriptionId,fetcher=fetch){
+ if(!sandboxReady(env)||!validCustomer(customerId)||!validSubscription(subscriptionId))throw Error('sandbox_disabled');
+ const r=await fetcher('https://sandbox-api.paddle.com/customers/'+customerId+'/portal-sessions',{method:'POST',redirect:'manual',headers:{Authorization:'Bearer '+env.PADDLE_SANDBOX_API_KEY,'Content-Type':'application/json','Paddle-Version':'1'},body:JSON.stringify({subscription_ids:[subscriptionId]}),signal:AbortSignal.timeout(15000)});
+ if(!r.ok)throw Error('sandbox_portal_failed');
+ const d=(await r.json()).data;
+ const url=d?.urls?.general?.overview;
+ if(d?.customer_id!==customerId||!validSandboxPortalUrl(url))throw Error('invalid_sandbox_portal');
+ return url;
+}
+export async function sandboxCheckoutResumable(env,transactionId,price,fetcher=fetch){
+ if(!sandboxReady(env)||!validTransaction(transactionId)||![env.PADDLE_SANDBOX_MONTHLY_PRICE,env.PADDLE_SANDBOX_ANNUAL_PRICE].includes(price))return false;
+ const r=await fetcher('https://sandbox-api.paddle.com/transactions/'+transactionId,{redirect:'manual',headers:{Authorization:'Bearer '+env.PADDLE_SANDBOX_API_KEY,'Paddle-Version':'1'},signal:AbortSignal.timeout(15000)});
+ if(!r.ok)throw Error('sandbox_transaction_failed');
+ const d=(await r.json()).data;
+ return d?.id===transactionId&&['draft','ready'].includes(d.status)&&d.collection_mode==='automatic'&&d.items?.length===1&&d.items[0].price?.id===price&&d.items[0].quantity===1;
+}
