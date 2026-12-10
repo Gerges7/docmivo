@@ -11,7 +11,7 @@ export function paragraphDirection(text){
  }
  return 'ltr';
 }
-function wordParagraph(line){
+export function wordParagraph(line){
  const direction=paragraphDirection(line);
  // A single run preserves logical Unicode ordering; do not reverse Latin,
  // Arabic, or numeric substrings. Paragraph bidi sets the base direction.
