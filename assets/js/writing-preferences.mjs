@@ -9,6 +9,14 @@ let theme=read('docmivo.theme','system');if(!['system','light','dark'].includes(
 const languageControl=document.getElementById('writing-language'),themeControl=document.getElementById('writing-theme');
 const localized=Boolean(languageControl);
 const dict={
+"Reading order (experimental)":"ترتيب القراءة (تجريبي)",
+"Original PDF order":"ترتيب PDF الأصلي",
+"Top to bottom, left to right":"من أعلى لأسفل، ومن اليسار لليمين",
+"Two columns: left then right":"عمودان: الأيسر ثم الأيمن",
+"Choose a layout only for horizontal left-to-right text. Unsupported pages retain original order. Review the result.":"اختر تخطيطًا للنص الأفقي من اليسار لليمين فقط. تحتفظ الصفحات غير المدعومة بترتيبها الأصلي. راجع النتيجة.",
+"Some pages need OCR; unsupported layouts retained original order. Review the output.":"بعض الصفحات تحتاج OCR؛ احتفظت التخطيطات غير المدعومة بالترتيب الأصلي. راجع الناتج.",
+"Unsupported layouts retained original order. Review the output.":"احتفظت التخطيطات غير المدعومة بالترتيب الأصلي. راجع الناتج.",
+
  'Word Counter':'عداد الكلمات','Readability Checker':'مؤشرات قابلية القراءة','Text Similarity Checker':'مقارنة تشابه النصوص','Citation Generator':'إنشاء مسودة مرجع',
  'PDF to Excel (approximate rows)':'تحويل PDF إلى Excel (صفوف تقريبية)','PDF to Word (text only)':'تحويل PDF إلى Word (النص فقط)','PDF to Markdown':'تحويل PDF إلى Markdown',
  'Count words, characters, sentences and paragraphs in pasted text. Reading time assumes 200 words per minute.':'احسب الكلمات والحروف والجمل والفقرات. تقدير وقت القراءة على أساس ٢٠٠ كلمة في الدقيقة.',
