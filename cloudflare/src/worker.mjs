@@ -1,3 +1,5 @@
+import {accountRoute} from './account-routes.mjs';
+export {AccountStore} from './account-store.mjs';
 import {writingAI,WritingBudget} from './writing-ai.mjs';
 export {WritingBudget};
 import {handleMonetizationRequest,readMonetizationConfig,hasActivePlacementForPath,isEligibleMonetizationPath,requiresTcfForCountry,isolatedImageTool} from './monetization.mjs';
@@ -199,8 +201,8 @@ async function ai(req, env) {
 function securityHeaders(request,response){
   const headers=new Headers(response.headers);
   headers.set('X-Content-Type-Options','nosniff');
-  headers.set('X-Frame-Options','SAMEORIGIN');
-  headers.set('Referrer-Policy','strict-origin-when-cross-origin');
+  if(!headers.has('X-Frame-Options'))headers.set('X-Frame-Options','SAMEORIGIN');
+  if(!headers.has('Referrer-Policy'))headers.set('Referrer-Policy','strict-origin-when-cross-origin');
   headers.set('Permissions-Policy','camera=(), microphone=(), geolocation=()');
   headers.delete('X-Powered-By');
   const requestUrl=new URL(request.url);
@@ -223,7 +225,8 @@ export default {
       u.hostname='getdocmivo.com';return Response.redirect(u.toString(),301);
     }
     let response;
-    if(u.pathname==='/api/converter_token')response=await converterToken(request,env);
+    if(/^\/(?:account|pricing)\/?$/.test(u.pathname)||u.pathname.startsWith('/api/account/'))response=await accountRoute(request,env);
+    else if(u.pathname==='/api/converter_token')response=await converterToken(request,env);
     else if(u.pathname==='/api/convert')response=await convertProxy(request,env);
     else if(u.pathname==='/api/ai')response=await ai(request,env);
     else if(u.pathname==='/api/writing-ai')response=await writingAI(request,env);
