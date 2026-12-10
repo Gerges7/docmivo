@@ -139,12 +139,13 @@ async function sandboxRoute(req,env,p,fetcher){
   const id=random();
   let accountingError=null;
   const result=await writingAI(req,env,async perform=>{
-   try{return await withTestCredit({id,feature:'writing_ai',call:async(path,params)=>{
-    const r=await store(env,path,{...data,...params});
-    if(!r.ok)accountingError=r.error||'credit_unavailable';
-    return r;
-   },perform});}
-   catch(e){throw e;}
+   return withTestCredit({id,feature:'writing_ai',call:async(path,params)=>{
+    try{
+     const r=await store(env,path,{...data,...params});
+     if(!r.ok)accountingError=r.error||'credit_unavailable';
+     return r;
+    }catch(e){accountingError='credit_unavailable';throw e;}
+   },perform});
   });
   if(accountingError==='insufficient_credits'||accountingError==='operation_limit')return json({ok:false,error:accountingError},429);
   if(accountingError==='not_signed_in'||accountingError==='sandbox_test_only')return json({ok:false,error:accountingError},status({error:accountingError}));
