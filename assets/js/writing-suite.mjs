@@ -2,7 +2,7 @@ import {inspectPdfPageImages} from './pdf-image-inspection.mjs';
 import {makeVisualDocx,visualPageScale,VISUAL_MAX_PAGES,VISUAL_MAX_BYTES} from './pdf-visual-docx.mjs';
 import {readPdfText} from './pdf-text-lines.mjs';
 import {writingMessage as tr} from './writing-preferences.mjs';
-import {makeDocx,makeXlsx,tableRows,wordTableCandidate} from './pdf-office-core.mjs';
+import {makeDocx,makeXlsx,tableRows,wordPageTableCandidate,wordTablePreview} from './pdf-office-core.mjs';
 import {stats,similarity,citation,markdownPage} from './writing-core.mjs';
 const $=id=>document.getElementById(id);
 const mode=document.body.dataset.writingMode;
@@ -39,7 +39,7 @@ async function extractPdfPages(asTable=false,file=$('file').files[0],readingOrde
    if(!asTable&&readingOrder!=='stream'&&text.trim()&&!reading.applied)fallbackPages++;
    if(text.trim())hasText=true;else blankPages++;
    pages.push(asTable?tableRows(content.items):text);
-   if(includeTables)tables.push(page.rotate?null:wordTableCandidate(content.items));
+   if(includeTables)tables.push(page.rotate?null:wordPageTableCandidate(content.items));
    const imageStatus=await inspectPdfPageImages(page,pdfjs.OPS);
    if(imageStatus==='detected')imageAudit.detected.push(n);else if(imageStatus==='unknown')imageAudit.unknown.push(n);
    page.cleanup();
@@ -112,7 +112,7 @@ run?.addEventListener('click',async()=>{
    const extracted=await extractPdfPages(false,selectedFile,tableMode?'stream':readingOrder,tableMode),pages=extracted.pages;blankPages=extracted.blankPages;nextAudit=extracted.imageAudit;fallbackPages=extracted.fallbackPages;
    if(!globalThis.JSZip)throw Error('Word export engine unavailable. Reload the page.');
    nextOfficeBytes=await makeDocx(pages,globalThis.JSZip,tableMode?extracted.tables:null);
-   if(tableMode){const count=extracted.tables.filter(Boolean).length;nextAudit={...nextAudit,tableSummary:{count,total:pages.length}};output=pages.map((text,i)=>extracted.tables[i]?extracted.tables[i].map(row=>row.join(' | ')).join('\n'):text).join('\n\n');}else output=pages.join('\n\n');
+   if(tableMode){const count=extracted.tables.filter(Boolean).length;nextAudit={...nextAudit,tableSummary:{count,total:pages.length}};output=pages.map((text,i)=>extracted.tables[i]?wordTablePreview(extracted.tables[i]):text).join('\n\n');}else output=pages.join('\n\n');
   }
   else if(mode==='pdf-to-excel'){
    show("Extracting approximate rows and columns locally…");
