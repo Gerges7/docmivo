@@ -20,3 +20,7 @@ Approved direction: keep basic tools usable without login; Guest and Free remain
 6. Finish paid features, ad suppression only for verified Pro users, admin authorization/metrics, operational security and final production tests. Existing Office converter remains paused until its independent production gates pass.
 
 No production checkout, email provider, Google credential, payment account, or additional infrastructure was provisioned.
+
+## Opt-in account workspace sync
+
+Added a per-account cloud copy of at most twelve favorite tool identifiers, language and theme. Users explicitly load, save, restore or clear it. No recent tool history, filenames, content or documents are transferred. Writes require a live authenticated session and same-origin POST; strict schemas and 4 KiB body limit reject extra fields; atomic revision checks reject stale writes rather than silently overwriting a newer cloud copy. Account deletion removes the workspace; clearing it retains an empty revision marker to reject stale writes. Logout does not clear browser-local settings; users on shared browsers should clear local preferences separately. Browser restoration is explicit and does not enable future automatic synchronization. The initial single Durable Object and OAuth deployment gates still apply. New CI tests cover account isolation, revision conflicts, session checks, size bounds and deletion; real authenticated cross-device tests and production activation remain pending. No billing or paid plan is activated.
