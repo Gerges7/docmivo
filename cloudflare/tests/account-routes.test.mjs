@@ -81,3 +81,30 @@ test('billing sandbox disabled by default and only signed webhook or same-origin
  assert.equal((await accountRoute(make(path+'checkout',{method:'POST',headers:{...headers,Origin:'https://evil.test'},body}),e)).status,403);
  assert.equal((await accountRoute(make(path+'checkout',{method:'POST',headers,body:JSON.stringify({interval:'monthly',price:'forged'})}),e)).status,400);
 });
+
+test('sandbox billing page and portal require configured tester; no browser-supplied billing identity',async()=>{
+ const p='/api/account/billing/sandbox/',auth='__Host-dm-session='+'a'.repeat(64),headers={Cookie:auth,Origin:base};
+ const customer='ctm_'+'c'.repeat(26),sub='sub_'+'s'.repeat(26);
+ const e={...env,BILLING_SANDBOX_ENABLED:'true',PADDLE_SANDBOX_API_KEY:'synthetic-key-not-real-123456',PADDLE_SANDBOX_WEBHOOK_SECRET:'synthetic-secret-not-real',PADDLE_SANDBOX_MONTHLY_PRICE:'pri_'+'m'.repeat(26),PADDLE_SANDBOX_ANNUAL_PRICE:'pri_'+'a'.repeat(26),PADDLE_SANDBOX_TEST_EMAIL:'test@example.test',PADDLE_SANDBOX_CLIENT_TOKEN:'test_'+'a'.repeat(32),ACCOUNT_STORE:{idFromName:x=>x,get:()=>({fetch:async(url,init)=>{
+  const data=JSON.parse(init.body);assert.equal(data.testEmail,'test@example.test');
+  assert.deepEqual(Object.keys(data).sort(),['hash','testEmail']);
+  return Response.json(url.endsWith('/sandbox-portal-owner')?{ok:true,customerId:customer,subscriptionId:sub}:{ok:true,environment:'sandbox',transactionId:null,subscription:null});
+ }})}};
+ assert.equal((await accountRoute(make(p+'page'),e)).status,401);
+ assert.equal((await accountRoute(make(p+'page',{headers}),{...e,PADDLE_SANDBOX_CLIENT_TOKEN:'live_'+'a'.repeat(32)})).status,503);
+ for(const lang of ['ar','en','fr','es']){
+  const r=await accountRoute(make(p+'page?lang='+lang,{headers}),e);assert.equal(r.status,200);
+  assert.match(r.headers.get('Cache-Control'),/no-store/);const html=await r.text();
+  assert.match(html,new RegExp('lang="'+lang+'"'));assert.match(html,/sandbox-billing-ui\.mjs/);
+  assert.doesNotMatch(html,/synthetic-key-not-real/);assert.doesNotMatch(html,/synthetic-secret-not-real/);
+ }
+ const url='https://sandbox-customer-portal.paddle.com/cpl_'+'a'.repeat(26)+'?action=overview&token=synthetic';
+ assert.equal((await accountRoute(make(p+'portal',{method:'POST',headers:{...headers,Origin:'https://evil.test'}}),e)).status,403);
+ const portal=await accountRoute(make(p+'portal',{method:'POST',headers}),e,async(u,init)=>{
+  assert.equal(u,'https://sandbox-api.paddle.com/customers/'+customer+'/portal-sessions');
+  assert.deepEqual(JSON.parse(init.body),{subscription_ids:[sub]});
+  return Response.json({data:{customer_id:customer,urls:{general:{overview:url}}}});
+ });
+ assert.equal(portal.status,303);assert.equal(portal.headers.get('Location'),url);
+ assert.match(portal.headers.get('Cache-Control'),/no-store/);
+});

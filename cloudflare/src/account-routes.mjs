@@ -1,4 +1,5 @@
-import {sandboxReady,sandboxPrice,verifyPaddleSignature,subscriptionEvent,readLimited,maxEventBytes,createSandboxTransaction} from './paddle-sandbox.mjs';
+import {sandboxBillingPage} from './sandbox-billing-page.mjs';
+import {sandboxReady,sandboxPrice,verifyPaddleSignature,subscriptionEvent,readLimited,maxEventBytes,createSandboxTransaction,sandboxUiReady,createSandboxPortal,sandboxCheckoutResumable} from './paddle-sandbox.mjs';
 import {validateWorkspace,validRevision} from './account-workspace.mjs';
 import {PLANS} from './saas-plans.mjs';
 const ORIGIN='https://getdocmivo.com',CALLBACK=ORIGIN+'/api/account/callback';
@@ -78,7 +79,7 @@ async function workspaceRoute(req,env,p){
 function page(req,env,user,pricing=false){
  const lang=language(req),t=words[lang],url=new URL(req.url),p=pricing?'/pricing':'/account';
  const form=(path,label)=>'<form method="post" action="'+path+'"><button type="submit">'+escape(label)+'</button></form>';
- const content=pricing?'<div class="plans"><article><h2>'+t[8]+'</h2><strong>'+t[15]+'</strong></article><article><h2>'+t[9]+'</h2><strong>'+t[15]+'</strong></article><article><h2>'+t[10]+'</h2><strong>$'+(PLANS.pro.monthlyCents/100).toFixed(2)+' / '+t[13]+'</strong><p>$'+(PLANS.pro.annualCents/100).toFixed(2)+' / '+t[14]+'</p></article></div><p>'+t[11]+'</p>':user?'<p>'+t[4]+' <b>'+escape(user.email)+'</b></p><p>'+t[9]+'</p>'+workspacePanel(lang)+form('/api/account/logout',t[5])+(url.searchParams.get('confirm')==='delete'?form('/api/account/delete',t[6]):'<p><a href="/account?lang='+lang+'&amp;confirm=delete">'+t[6]+'</a></p>'):'<p>'+t[1]+'</p>'+(accountReady(env)?form('/api/account/start',t[2]):'<p role="status">'+t[3]+'</p>')+'<p>'+t[17]+'</p>';
+ const content=pricing?'<div class="plans"><article><h2>'+t[8]+'</h2><strong>'+t[15]+'</strong></article><article><h2>'+t[9]+'</h2><strong>'+t[15]+'</strong></article><article><h2>'+t[10]+'</h2><strong>$'+(PLANS.pro.monthlyCents/100).toFixed(2)+' / '+t[13]+'</strong><p>$'+(PLANS.pro.annualCents/100).toFixed(2)+' / '+t[14]+'</p></article></div><p>'+t[11]+'</p>':user?'<p>'+t[4]+' <b>'+escape(user.email)+'</b></p><p>'+t[9]+'</p>'+workspacePanel(lang)+(sandboxUiReady(env)&&user.email===env.PADDLE_SANDBOX_TEST_EMAIL?'<p><a href="/api/account/billing/sandbox/page?lang='+lang+'">Paddle Sandbox</a></p>':'')+form('/api/account/logout',t[5])+(url.searchParams.get('confirm')==='delete'?form('/api/account/delete',t[6]):'<p><a href="/account?lang='+lang+'&amp;confirm=delete">'+t[6]+'</a></p>'):'<p>'+t[1]+'</p>'+(accountReady(env)?form('/api/account/start',t[2]):'<p role="status">'+t[3]+'</p>')+'<p>'+t[17]+'</p>';
  const title=pricing?t[7]:t[0];const h=headers();h.set('Content-Type','text/html; charset=utf-8');
  return new Response('<!doctype html><html lang="'+lang+'" dir="'+(lang==='ar'?'rtl':'ltr')+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+title+' | DocMivo</title><style>:root{color-scheme:light dark}body{font:16px/1.6 system-ui,sans-serif;margin:0;background:Canvas;color:CanvasText}main{max-width:900px;margin:auto;padding:24px}nav{display:flex;gap:14px;flex-wrap:wrap}a{color:LinkText}button{font:inherit;min-height:44px;padding:10px 18px;border:1px solid ButtonText;border-radius:8px;cursor:pointer}form{margin:12px 0}.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}article{padding:18px;border:1px solid GrayText;border-radius:12px}</style></head><body><main><nav><a href="/">'+t[12]+'</a><a href="/account?lang='+lang+'">'+t[0]+'</a><a href="/pricing?lang='+lang+'">'+t[7]+'</a>'+langs.map(l=>'<a href="'+p+'?lang='+l+'" hreflang="'+l+'">'+l.toUpperCase()+'</a>').join('')+'</nav><h1>'+title+'</h1>'+(url.searchParams.has('error')?'<p role="alert">'+t[16]+'</p>':'')+content+'</main></body></html>',{headers:h});
 }
@@ -102,6 +103,26 @@ async function sandboxRoute(req,env,p,fetcher){
  if(!tokenOk(token))return json({ok:false,error:'not_signed_in'},401);
  const data={hash:await hash(token),testEmail:env.PADDLE_SANDBOX_TEST_EMAIL};
  const status=(r)=>r.error==='not_signed_in'?401:r.error==='sandbox_test_only'?403:r.error==='checkout_exists'?409:400;
+ if(p==='/api/account/billing/sandbox/page'&&req.method==='GET'){
+  if(!sandboxUiReady(env))return json({ok:false,error:'sandbox_ui_disabled'},503);
+  const result=await store(env,'/sandbox-status',data);
+  if(!result.ok)return json(result,status(result));
+  return sandboxBillingPage(language(req),env.PADDLE_SANDBOX_CLIENT_TOKEN,headers());
+ }
+ if(p==='/api/account/billing/sandbox/portal'&&req.method==='POST'){
+  if(!sameOrigin(req))return json({ok:false,error:'origin_denied'},403);
+  const owner=await store(env,'/sandbox-portal-owner',data);
+  if(!owner.ok)return json(owner,status(owner));
+  const url=await createSandboxPortal(env,owner.customerId,owner.subscriptionId,fetcher);
+  return redirect(url);
+ }
+ if(p==='/api/account/billing/sandbox/resume'&&req.method==='POST'){
+  if(!sameOrigin(req))return json({ok:false,error:'origin_denied'},403);
+  const owner=await store(env,'/sandbox-resume-owner',data);
+  if(!owner.ok)return json(owner,status(owner));
+  if(!await sandboxCheckoutResumable(env,owner.transactionId,owner.price,fetcher))return json({ok:false,error:'checkout_unavailable'},409);
+  return json({ok:true,environment:'sandbox',transactionId:owner.transactionId});
+ }
  if(p==='/api/account/billing/sandbox/status'&&req.method==='GET'){
   const result=await store(env,'/sandbox-status',data);return json(result,result.ok?200:status(result));
  }

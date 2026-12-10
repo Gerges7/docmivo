@@ -66,7 +66,12 @@ test('sandbox subscription binds only recorded transaction, deduplicates and rej
   assert.equal((await call('/sandbox-reserve',{...a,price,reservation:h(5)})).ok,true);
   assert.equal((await call('/sandbox-reserve',{...a,price,reservation:h(6)})).error,'checkout_exists');
   assert.equal((await call('/sandbox-record',{...a,reservation:h(5),transactionId:event.transactionId})).ok,true);
+  assert.deepEqual(await call('/sandbox-resume-owner',a),{ok:true,transactionId:event.transactionId,price});
+  assert.equal((await call('/sandbox-portal-owner',a)).error,'subscription_missing');
   assert.equal((await call('/sandbox-event',{event})).result,'applied');
+  assert.deepEqual(await call('/sandbox-portal-owner',a),{ok:true,subscriptionId:event.subscriptionId,customerId:event.customerId});
+  assert.equal((await call('/sandbox-resume-owner',a)).error,'checkout_unavailable');
+  assert.equal((await call('/sandbox-portal-owner',{hash:h(2),testEmail:a.testEmail})).error,'sandbox_test_only');
   assert.equal((await call('/sandbox-event',{event})).result,'duplicate');
   assert.equal((await call('/sandbox-status',a)).subscription.testActive,true);
   assert.equal((await call('/session',{hash:h(1)})).user.plan,'free');

@@ -37,3 +37,29 @@ test('signed subscription event normalization does not trust custom data and rev
  assert.equal(subscriptionEvent({...e,data:{...d,transaction_id:null}},env,now),null);
  assert.deepEqual(subscriptionEvent({...e,event_type:'transaction.completed'},env,now),{ignored:true});
 });
+
+import {sandboxUiReady,validSandboxPortalUrl,createSandboxPortal,sandboxCheckoutResumable} from '../src/paddle-sandbox.mjs';
+test('only sandbox client tokens and exact portal origin accepted',()=>{
+ assert.equal(sandboxUiReady(env),false);
+ assert.equal(sandboxUiReady({...env,PADDLE_SANDBOX_CLIENT_TOKEN:'live_'+'a'.repeat(32)}),false);
+ assert.equal(sandboxUiReady({...env,PADDLE_SANDBOX_CLIENT_TOKEN:'test_'+'a'.repeat(32)}),true);
+ const path='/cpl_'+'a'.repeat(26)+'?action=overview&token=synthetic';
+ assert.equal(validSandboxPortalUrl('https://sandbox-customer-portal.paddle.com'+path),true);
+ for(const host of ['https://customer-portal.paddle.com','https://sandbox-customer-portal.paddle.com.evil.test','http://sandbox-customer-portal.paddle.com','https://evil.test@sandbox-customer-portal.paddle.com'])assert.equal(validSandboxPortalUrl(host+path),false);
+});
+test('portal is created with server-owned customer and subscription, URL validated',async()=>{
+ const customer=id('ctm','c'),sub=id('sub','s'),url='https://sandbox-customer-portal.paddle.com/cpl_'+'a'.repeat(26)+'?action=overview&token=synthetic';
+ const result=await createSandboxPortal(env,customer,sub,async(u,init)=>{
+  assert.equal(u,'https://sandbox-api.paddle.com/customers/'+customer+'/portal-sessions');assert.equal(init.redirect,'manual');
+  assert.deepEqual(JSON.parse(init.body),{subscription_ids:[sub]});
+  return Response.json({data:{customer_id:customer,urls:{general:{overview:url}}}});
+ });
+ assert.equal(result,url);
+ await assert.rejects(createSandboxPortal(env,customer,sub,async()=>Response.json({data:{customer_id:id('ctm','x'),urls:{general:{overview:url}}}})),/invalid_sandbox_portal/);
+});
+test('resume verifies existing provider transaction is payable and unchanged',async()=>{
+ const txn=id('txn','t'),price=env.PADDLE_SANDBOX_MONTHLY_PRICE;
+ const data={id:txn,status:'ready',collection_mode:'automatic',items:[{price:{id:price},quantity:1}]};
+ assert.equal(await sandboxCheckoutResumable(env,txn,price,async(u)=>{assert.equal(u,'https://sandbox-api.paddle.com/transactions/'+txn);return Response.json({data});}),true);
+ for(const change of [{status:'completed'},{status:'canceled'},{id:id('txn','x')},{items:[{price:{id:price},quantity:2}]}])assert.equal(await sandboxCheckoutResumable(env,txn,price,async()=>Response.json({data:{...data,...change}})),false);
+});
