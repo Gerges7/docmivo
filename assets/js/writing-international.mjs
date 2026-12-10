@@ -1,5 +1,13 @@
 // Authored interface strings only; never translate document content or form values.
 export const writingInternational=new Map([
+["Reading order (experimental)",["Ordre de lecture (expérimental)","Orden de lectura (experimental)"]],
+["Original PDF order",["Ordre original du PDF","Orden original del PDF"]],
+["Top to bottom, left to right",["De haut en bas, de gauche à droite","De arriba abajo, de izquierda a derecha"]],
+["Two columns: left then right",["Deux colonnes : gauche puis droite","Dos columnas: izquierda y luego derecha"]],
+["Choose a layout only for horizontal left-to-right text. Unsupported pages retain original order. Review the result.",["Choisissez une disposition uniquement pour le texte horizontal de gauche à droite. Les pages non prises en charge gardent leur ordre original. Vérifiez le résultat.","Elige un diseño solo para texto horizontal de izquierda a derecha. Las páginas no compatibles mantienen el orden original. Revisa el resultado."]],
+["Some pages need OCR; unsupported layouts retained original order. Review the output.",["Certaines pages nécessitent l’OCR ; les dispositions non prises en charge gardent leur ordre original. Vérifiez le résultat.","Algunas páginas necesitan OCR; los diseños no compatibles mantienen el orden original. Revisa el resultado."]],
+["Unsupported layouts retained original order. Review the output.",["Les dispositions non prises en charge gardent leur ordre original. Vérifiez le résultat.","Los diseños no compatibles mantienen el orden original. Revisa el resultado."]],
+
  ['Some pages contain no selectable text. Run OCR for those pages and review the output.',['Certaines pages ne contiennent pas de texte sélectionnable. Utilisez l’OCR pour ces pages et vérifiez le résultat.','Algunas páginas no contienen texto seleccionable. Usa OCR en esas páginas y revisa el resultado.']],
  ['Word Counter',['Compteur de mots','Contador de palabras']],
  ['Readability Checker',['Indicateurs de lisibilité','Indicadores de legibilidad']],
