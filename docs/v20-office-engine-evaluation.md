@@ -28,3 +28,7 @@ Initial isolated execution using LibreOffice 25.2.3.2 on December 10, 2026: 3/3 
 5. Do not claim fidelity for arbitrary Office files or PDF-to-Office reverse conversion based on this baseline.
 
 No external files or personal information are used in the probe.
+
+## Extended local probe
+
+December 10, 2026: 6/6 synthetic cases passed with LibreOffice 25.2.3.2. In addition to the three baseline cases, the new fixtures test Arabic text markers, image color presence, spreadsheet formula recalculation (1250.75 × 2 = 2501.50), preservation of 00042, exclusion of content outside the print area, and 16:9 slide geometry. This tests narrow markers and raster colors, not complete visual fidelity or arbitrary documents. The CI workflow now runs the extended probe. No public service is activated.
