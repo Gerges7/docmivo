@@ -77,5 +77,19 @@ const counts={};for(const row of results)for(const f of row.findings)counts[f]=(
 const report={schema:1,scope:'local build; Arabic preference; above-fold screenshots; automated contrast estimates for solid backgrounds only',excluded,privateRoutesNotAuthenticated:['/admin/commercial','/admin/commercial/finance','/api/account/billing/sandbox/page'],routeCount:routes.size,expectedCases:routes.size*configs.length,completedCases:results.length,counts,results:results.sort((a,b)=>a.route.localeCompare(b.route)||a.width-b.width||a.theme.localeCompare(b.theme))};
 fs.writeFileSync(path.join(OUT,'visual-audit.json'),JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify({routes:report.routeCount,cases:report.completedCases,counts},null,2));
+// Emit compact, actionable diagnostics in CI as well as the full downloadable report.
+const grouped=new Map();
+for(const row of results){
+ for(const item of row.lowContrast||[]){
+  const key=row.theme+' | '+item.element+' | '+item.text;
+  const old=grouped.get(key)||{theme:row.theme,element:item.element,text:item.text,minRatio:item.ratio,cases:0,routes:[]};
+  old.cases++;old.minRatio=Math.min(old.minRatio,item.ratio);
+  if(!old.routes.includes(row.route)&&old.routes.length<5)old.routes.push(row.route);
+  grouped.set(key,old);
+ }
+}
+console.log('VISUAL TOP CONTRAST '+JSON.stringify([...grouped.values()].sort((a,b)=>b.cases-a.cases||a.minRatio-b.minRatio).slice(0,25)));
+console.log('VISUAL THEME ROUTES '+JSON.stringify([...new Set(results.filter(r=>r.findings.includes('theme_not_confirmed')).map(r=>r.route))].sort()));
+console.log('VISUAL CLIPPED '+JSON.stringify(results.filter(r=>r.findings.includes('offscreen_controls')||r.findings.includes('horizontal_overflow')||r.findings.includes('navigation_overlap')).map(r=>({route:r.route,width:r.width,theme:r.theme,clipped:r.clipped,navOverlaps:r.navOverlaps,scrollWidth:r.scrollWidth})).slice(0,40)));
 // Findings are report-only until triaged; inspection failures must not be hidden.
 if(results.length!==report.expectedCases||counts.inspection_failed||counts.http_status)process.exitCode=1;
