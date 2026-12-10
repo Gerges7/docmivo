@@ -65,12 +65,20 @@ export class AccountStore{
    const row=this.sql.exec('SELECT a.email FROM sessions s JOIN accounts a ON a.sub=s.sub WHERE s.hash=? AND s.expires_at>?',x.hash,now).toArray()[0];
    return json({ok:true,user:row?{email:row.email,plan:'free'}:null});
   }
-  if(path==='/sandbox-reserve'||path==='/sandbox-record'||path==='/sandbox-status'){
+  if(path==='/sandbox-reserve'||path==='/sandbox-record'||path==='/sandbox-status'||path==='/sandbox-portal-owner'||path==='/sandbox-resume-owner'){
    return this.ctx.storage.transactionSync(()=>{
     const owner=this.sql.exec('SELECT a.sub,a.email FROM sessions s JOIN accounts a ON a.sub=s.sub WHERE s.hash=? AND s.expires_at>?',x.hash,now).toArray()[0];
     if(!owner)return json({ok:false,error:'not_signed_in'});
     if(typeof x.testEmail!=='string'||owner.email!==x.testEmail)return json({ok:false,error:'sandbox_test_only'});
     const old=this.sql.exec('SELECT * FROM sandbox_checkouts WHERE sub=?',owner.sub).toArray()[0];
+    if(path==='/sandbox-portal-owner'){
+     const sub=this.sql.exec('SELECT id,customer FROM sandbox_subscriptions WHERE sub=?',owner.sub).toArray()[0];
+     return sub?json({ok:true,subscriptionId:sub.id,customerId:sub.customer}):json({ok:false,error:'subscription_missing'});
+    }
+    if(path==='/sandbox-resume-owner'){
+     const sub=this.sql.exec('SELECT id FROM sandbox_subscriptions WHERE sub=?',owner.sub).toArray()[0];
+     return old?.transaction_id&&!sub?json({ok:true,transactionId:old.transaction_id,price:old.price}):json({ok:false,error:'checkout_unavailable'});
+    }
     if(path==='/sandbox-status'){
      const sub=this.sql.exec('SELECT status,expires_at,price FROM sandbox_subscriptions WHERE sub=?',owner.sub).toArray()[0];
      return json({ok:true,environment:'sandbox',transactionId:old?.transaction_id??null,pending:!!old&&!old.transaction_id,subscription:sub?{status:sub.status,expiresAt:sub.expires_at,price:sub.price,testActive:sub.status==='active'&&sub.expires_at>now}:null});
