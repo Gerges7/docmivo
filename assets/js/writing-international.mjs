@@ -1,5 +1,10 @@
 // Authored interface strings only; never translate document content or form values.
 export const writingInternational=new Map([
+["Editable tables (experimental)",["Tableaux modifiables (expérimental)","Tablas editables (experimental)"]],
+["Table mode is for pages consisting of simple regular horizontal left-to-right tables. Other pages retain original text order; review all cells.",["Le mode tableau concerne les pages composées de tableaux simples, réguliers et horizontaux de gauche à droite. Les autres pages conservent l’ordre du texte original ; vérifiez toutes les cellules.","El modo de tablas se aplica a páginas con tablas horizontales simples y regulares de izquierda a derecha. Las demás páginas conservan el orden del texto original; revisa todas las celdas."]],
+["Pages converted to editable tables: ",["Pages converties en tableaux modifiables : ","Páginas convertidas en tablas editables: "]],
+["Other pages retain text-only output. Review the cells.",["Les autres pages restent en texte seul. Vérifiez les cellules.","Las demás páginas conservan solo el texto. Revisa las celdas."]],
+
 ["Text export does not include images or other visual elements.",["L’export de texte n’inclut pas les images ni les autres éléments visuels.","La exportación de texto no incluye imágenes ni otros elementos visuales."]],
 ["Raster images detected on pages: ",["Images matricielles détectées aux pages : ","Imágenes rasterizadas detectadas en las páginas: "]],
 ["Image inspection incomplete on pages: ",["Inspection des images incomplète aux pages : ","Inspección de imágenes incompleta en las páginas: "]],
