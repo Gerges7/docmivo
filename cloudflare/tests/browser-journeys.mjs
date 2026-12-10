@@ -1938,6 +1938,37 @@ await check('V20 Word serializer creates directional paragraphs and preserves mi
   assert.deepEqual(observed,expected.map((text,i)=>({text,direction:i===1?'rtl':'ltr'})));
  }finally{await p.close()}
 });
+await check('V20 editable Word tables preserve sparse cells and fallback pages',async()=>{
+ const p=await pageAt('/tools/pdf-to-word');
+ try{
+  const doc=await PDFDocument.create(),font=await doc.embedFont(StandardFonts.Helvetica),first=doc.addPage([595,842]),second=doc.addPage([595,842]);
+  const expected=[['Item','Quantity','Price'],['Pencil','','2.50'],['Folder','00342','8.00'],['Notebook','3','10.00']];
+  first.drawText('Invoice summary',{x:40,y:835,font,size:12});
+  expected.forEach((row,i)=>row.forEach((v,j)=>{if(v)first.drawText(v,{x:40+j*175,y:780-i*36,font,size:12})}));
+  first.drawText('Payment due next week',{x:40,y:580,font,size:12});
+  second.drawText('Original paragraph only',{x:40,y:780,font,size:12});
+  await p.locator('#writing-language').selectOption('en');
+  await p.locator('#file').setInputFiles({name:'table-and-text.pdf',mimeType:'application/pdf',buffer:Buffer.from(await doc.save())});
+  await p.locator('#word-mode').selectOption('tables');
+  assert.equal(await p.locator('#reading-order').isDisabled(),true);
+  await p.locator('#run').click();await p.waitForFunction(()=>!document.getElementById('download').disabled);
+  assert.match(await p.locator('#conversion-image-notice').textContent(),/Pages converted to editable tables: 1\/2/);
+  const [dl]=await Promise.all([p.waitForEvent('download'),p.locator('#download').click()]);
+  const zip=await JSZip.loadAsync(fs.readFileSync(await dl.path()),{checkCRC32:true});
+  const xml=await zip.file('word/document.xml').async('string');
+  const actual=await p.evaluate(source=>{
+   const ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+   const doc=new DOMParser().parseFromString(source,'application/xml');
+   if(doc.querySelector('parsererror'))throw Error('Invalid XML');
+   const tables=[...doc.getElementsByTagNameNS(ns,'tbl')];
+   return tables.map(t=>[...t.getElementsByTagNameNS(ns,'tr')].map(r=>[...r.getElementsByTagNameNS(ns,'tc')].map(c=>[...c.getElementsByTagNameNS(ns,'t')].map(t=>t.textContent).join(''))));
+  },xml);
+  assert.deepEqual(actual,[expected]);assert.match(xml,/Original paragraph only/);
+  assert.ok(xml.indexOf('Invoice summary')<xml.indexOf('<w:tbl>'));assert.ok(xml.indexOf('Payment due next week')>xml.indexOf('</w:tbl>'));
+  await p.locator('#word-mode').selectOption('text');assert.equal(await p.locator('#download').isDisabled(),true);
+  assert.equal(await p.locator('#conversion-image-notice').isVisible(),false);
+ }finally{await p.close()}
+});
 await check('V20 hybrid Word includes rendered pages and a separate editable appendix',async()=>{
  const p=await pageAt('/tools/pdf-to-word');
  try{

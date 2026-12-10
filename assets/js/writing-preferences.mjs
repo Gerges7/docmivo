@@ -9,6 +9,13 @@ let theme=read('docmivo.theme','system');if(!['system','light','dark'].includes(
 const languageControl=document.getElementById('writing-language'),themeControl=document.getElementById('writing-theme');
 const localized=Boolean(languageControl);
 const dict={
+"Table mode supports simple regular left-to-right tables, including a single clearly separated table with text above or below. Ambiguous pages retain original text order; review all cells.":"يدعم وضع الجداول جداول بسيطة منتظمة من اليسار إلى اليمين، بما في ذلك جدول واحد منفصل بوضوح مع نص أعلاه أو أسفله. تحتفظ الصفحات الملتبسة بترتيب النص الأصلي؛ راجع كل الخلايا.",
+
+"Editable tables (experimental)":"جداول قابلة للتحرير (تجريبي)",
+"Table mode is for pages consisting of simple regular horizontal left-to-right tables. Other pages retain original text order; review all cells.":"وضع الجداول مخصص للصفحات التي تتكون من جداول بسيطة منتظمة أفقية من اليسار إلى اليمين. تحتفظ الصفحات الأخرى بترتيب النص الأصلي؛ راجع جميع الخلايا.",
+"Pages converted to editable tables: ":"الصفحات المحولة إلى جداول قابلة للتحرير: ",
+"Other pages retain text-only output. Review the cells.":"تظل الصفحات الأخرى نصية فقط. راجع الخلايا.",
+
 "Text export does not include images or other visual elements.":"تصدير النص لا يتضمن الصور أو العناصر البصرية الأخرى.",
 "Raster images detected on pages: ":"تم اكتشاف صور نقطية في الصفحات: ",
 "Image inspection incomplete on pages: ":"لم يكتمل فحص الصور في الصفحات: ",

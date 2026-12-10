@@ -20,9 +20,81 @@ export function wordParagraph(line){
  const content=String(line).split('\t').map((part,i)=>(i?'<w:tab/>':'')+'<w:t xml:space="preserve">'+xml(part)+'</w:t>').join('');
  return '<w:p><w:pPr>'+properties+'</w:pPr><w:r>'+content+'</w:r></w:p>';
 }
-export function docxParts(pages){
+// Opt-in whole-page table reconstruction. This is deliberately narrower
+// than Excel extraction: no inferred table in mixed text or irregular layouts.
+export function wordTableCandidate(items){
+ const nonempty=items.filter(i=>typeof i?.str==='string'&&i.str.trim());
+ if(nonempty.length<6||nonempty.length>2000)return null;
+ if(nonempty.some(i=>{const t=i.transform;return !Array.isArray(t)||t.length<6||!t.every(Number.isFinite)||t[0]<=0||t[3]<=0||Math.abs(t[1])>.01||Math.abs(t[2])>.01||!Number.isFinite(i.width)||i.width<=0||i.dir==='rtl'||paragraphDirection(i.str)==='rtl'}))return null;
+ const geometry=groupTableGeometry(nonempty),grouped=geometry.grouped;
+ if(grouped.length<3||grouped.length>200||grouped.some(r=>r.length<2))return null;
+ const cols=Math.max(...grouped.map(r=>r.length));
+ if(cols<2||cols>12||grouped.filter(r=>r.length===cols).length<3)return null;
+ const grid=alignGrid(grouped);
+ if(!grid)return null;
+ // A page of prose in columns can look like a grid. User must explicitly
+ // select table mode; require regular row spacing and clear column gaps.
+ const gaps=geometry.rows.slice(1).map((r,i)=>geometry.rows[i].y-r.y);
+ if(Math.min(...gaps)<=0||Math.max(...gaps)>2*Math.min(...gaps))return null;
+ if(grouped.some(row=>row.some((cell,i)=>i>0&&cell.x-row[i-1].right<Math.max(12,cell.height))))return null;
+ return grid;
+}
+// Mixed-page mode permits a single regular grid surrounded by isolated
+// one-cell text lines. Require clear boundaries and numeric column evidence;
+// refuse ambiguous multi-column prose, internal headings and reordered input.
+export function wordPageTableCandidate(items){
+ const whole=wordTableCandidate(items);
+ if(whole)return whole;
+ const nonempty=items.filter(i=>typeof i?.str==='string'&&i.str.trim());
+ if(nonempty.length<8||nonempty.length>2000)return null;
+ if(nonempty.some(i=>{const t=i.transform;return !Array.isArray(t)||t.length<6||!t.every(Number.isFinite)||t[0]<=0||t[3]<=0||Math.abs(t[1])>.01||Math.abs(t[2])>.01||!Number.isFinite(i.width)||i.width<=0||i.dir==='rtl'||paragraphDirection(i.str)==='rtl'}))return null;
+ // Do not reorder source fragments in surrounding prose.
+ for(let i=1;i<nonempty.length;i++){
+  const a=nonempty[i-1],b=nonempty[i],dy=b.transform[5]-a.transform[5],tol=Math.max(2,Math.min(a.transform[3],b.transform[3])*.35);
+  if(dy>tol||(Math.abs(dy)<=tol&&b.transform[4]<a.transform[4]-tol))return null;
+ }
+ const {grouped,rows}=groupTableGeometry(nonempty);
+ if(grouped.length<4||grouped.length>200)return null;
+ const start=grouped.findIndex(r=>r.length>=2),end=grouped.findLastIndex(r=>r.length>=2);
+ if(start<0||end-start<2||(start===0&&end===grouped.length-1)||grouped.slice(start,end+1).some(r=>r.length<2))return null;
+ if(grouped.slice(0,start).concat(grouped.slice(end+1)).some(r=>r.length!==1))return null;
+ const inner=rows.slice(start,end+1),gaps=inner.slice(1).map((r,i)=>inner[i].y-r.y);
+ const spacing=gaps.slice().sort((a,b)=>a-b)[Math.floor(gaps.length/2)];
+ const boundary=Math.max(1.5*spacing,Math.max(...grouped.slice(start,end+1).flat().map(c=>c.height))*2);
+ if((start>0&&rows[start-1].y-rows[start].y<boundary)||(end<rows.length-1&&rows[end].y-rows[end+1].y<boundary))return null;
+ const region=nonempty.filter(i=>i.transform[5]<=rows[start].y+2&&i.transform[5]>=rows[end].y-2);
+ const grid=wordTableCandidate(region);
+ if(!grid||grid.length!==inner.length)return null;
+ const numeric=/^[+-]?(?:\d+(?:[.,]\d+)*|\d+(?:[.,]\d+)*%)$/u;
+ if(!grid[0].some((v,j)=>v&&!numeric.test(v)&&grid.slice(1).filter(r=>numeric.test(r[j])).length>=2))return null;
+ const before=grouped.slice(0,start).map(r=>r[0].text),after=grouped.slice(end+1).map(r=>r[0].text);
+ // Verify every nonblank fragment survives in the emitted rows. Fall back
+ // rather than dropping content when a baseline boundary is imprecise.
+ const normalize=s=>s.replace(/\s+/gu,' ').trim();
+ const source=normalize(grouped.flat().map(c=>c.text).join(' '));
+ const emitted=normalize([...before,...grid.flat(),...after].join(' '));
+ if(source!==emitted)return null;
+ return {before,rows:grid,after};
+}
+export function wordTablePreview(candidate){
+ const rows=Array.isArray(candidate)?candidate:candidate.rows;
+ const text=rows.map(r=>r.join(' | '));
+ return (Array.isArray(candidate)?text:[...candidate.before,...text,...candidate.after]).join('\n');
+}
+function wordTable(rows){
+ const width=Math.floor(9026/rows[0].length);
+ const grid=rows[0].map(()=>'<w:gridCol w:w="'+width+'"/>').join('');
+ const borders=['top','left','bottom','right','insideH','insideV'].map(side=>'<w:'+side+' w:val="single" w:sz="4" w:color="B0B0B0"/>').join('');
+ return '<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>'+borders+'</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>'+grid+'</w:tblGrid>'+rows.map(row=>'<w:tr>'+row.map(cell=>'<w:tc><w:tcPr><w:tcW w:w="'+width+'" w:type="dxa"/></w:tcPr>'+wordParagraph(cell)+'</w:tc>').join('')+'</w:tr>').join('')+'</w:tbl>';
+}
+export function docxParts(pages,tables=null){
  if(!Array.isArray(pages)||!pages.length||pages.length>100||!pages.some(p=>String(p).trim()))throw Error('No extractable PDF text.');
  const body=pages.map((page,index)=>{
+  if(tables?.[index]){
+   const candidate=tables[index],prefix=index?'<w:p><w:r><w:br w:type="page"/></w:r></w:p>':'';
+   if(Array.isArray(candidate))return prefix+wordTable(candidate);
+   return prefix+candidate.before.map(wordParagraph).join('')+wordTable(candidate.rows)+candidate.after.map(wordParagraph).join('');
+  }
   const lines=String(page).split(/\r\n?|\n/);
   return (index?'<w:p><w:r><w:br w:type="page"/></w:r></w:p>':'')+lines.map(wordParagraph).join('');
  }).join('');
@@ -32,13 +104,13 @@ export function docxParts(pages){
  'word/document.xml':header+'<w:document xmlns:w="'+w+'"><w:body>'+body+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr></w:body></w:document>'
  };
 }
-export async function makeDocx(pages,Zip){
- const zip=new Zip();for(const [name,content] of Object.entries(docxParts(pages)))zip.file(name,content);
+export async function makeDocx(pages,Zip,tables=null){
+ const zip=new Zip();for(const [name,content] of Object.entries(docxParts(pages,tables)))zip.file(name,content);
  return zip.generateAsync({type:'uint8array',compression:'DEFLATE'});
 }
 
 const x='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
-export function tableRows(items){
+function groupTableGeometry(items){
  const entries=items.filter(i=>typeof i.str==='string'&&i.str.trim()&&Array.isArray(i.transform)&&Number.isFinite(i.transform[4])&&Number.isFinite(i.transform[5])).map(i=>({text:i.str.trim(),x:i.transform[4],y:i.transform[5],width:Number(i.width)||0,height:Math.max(2,Math.abs(i.height||i.transform[3]||10))})).sort((a,b)=>b.y-a.y||a.x-b.x);
  const rows=[];
  for(const e of entries){
@@ -55,6 +127,10 @@ export function tableRows(items){
   }
   return cells;
  });
+ return {grouped,rows};
+}
+export function tableRows(items){
+ const {grouped,rows}=groupTableGeometry(items);
  const compact=()=>grouped.map(row=>row.map(c=>c.text));
  const whole=alignGrid(grouped);
  if(whole)return whole;
