@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
+import {classifyProductionEvidence} from './production-evidence-core.mjs';
 import {releaseMarker} from '../scripts/release-integrity.mjs';
 const digest=value=>createHash('sha256').update(value).digest('hex');
 const BASE=(process.env.DOCMIVO_BASE||'https://getdocmivo.com').replace(/\/+$/,'');
@@ -46,6 +47,7 @@ async function get(route,evidence){
  evidence.cfRay=response.headers.get('cf-ray');
  evidence.cfMitigated=response.headers.get('cf-mitigated');
  evidence.cacheStatus=response.headers.get('cf-cache-status');
+ evidence.server=response.headers.get('server');
  if(response.status!==200)throw new Error(route+' returned HTTP '+response.status);
  return response.text();
 }
@@ -69,12 +71,14 @@ for(let attempt=1;attempt<=24;attempt++){
   if(!evidence.passed||route.startsWith('/assets/docmivo-release.json?'))details.push(evidence);
  }
  report.attempts.push({attempt,checked:checks.length,failed:failures.length,details});
- report.verified=!failures.length;saveReport();
+ report.verified=!failures.length;
+ report.diagnosis=classifyProductionEvidence(details);saveReport();
+ console.log('Production verification diagnosis '+JSON.stringify(report.diagnosis));
  if(!failures.length){console.log('PASS production monetization guards and content routes are deployed; consent required, isolated workspaces deployed and nonisolated PDF tools remain ad-free');process.exit(0);}
  console.log('Waiting for Cloudflare deployment ('+attempt+'/24): '+failures.join(' | '));
  const release=details.find(e=>e.expectedRelease);
  if(release)console.log('Production release expected='+manifest.release+' observed='+(release.observedRelease??'unavailable')+' HTTP '+(release.httpStatus??'unavailable'));
  if(attempt<24)await new Promise(resolve=>setTimeout(resolve,10000));
 }
-console.error('Production deployment did not publish the expected monetization-safe build within the deployment polling window. See production-release-evidence.json.');
+console.error('Production release verification incomplete: '+report.diagnosis.verification+'. A matching manifest does not establish full live access or functionality. See production-release-evidence.json.');
 process.exit(1);
