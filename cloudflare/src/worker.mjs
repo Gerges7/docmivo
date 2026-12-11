@@ -216,6 +216,12 @@ function securityHeaders(request,response){
     headers.set('Content-Security-Policy',"sandbox allow-scripts allow-forms allow-downloads; default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'; object-src 'none'");
     headers.set('Referrer-Policy','no-referrer');
   }
+  // Do not let edge optimizers inject scripts into consent-controlled or sandboxed HTML.
+  // Keep existing cache semantics, including no-store on private and isolated routes.
+  if(/text\/html/i.test(headers.get('Content-Type')||'')){
+    const existing=headers.get('Cache-Control')||'';
+    if(!/(?:^|,)\s*no-transform\s*(?:,|$)/i.test(existing))headers.set('Cache-Control',existing?existing+', no-transform':'no-transform');
+  }
   return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
 }
 export default {
