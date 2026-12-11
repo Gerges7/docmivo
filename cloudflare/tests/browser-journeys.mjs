@@ -2426,6 +2426,25 @@ await check('Private commercial page templates use global shell on synthetic dat
   }}finally{await c.close();}
  }
 });
+await check('Legacy image and QR guides share site navigation and preserve tool links',async()=>{
+ const c=await browser.newContext({viewport:{width:390,height:844},colorScheme:'dark'});
+ await c.route(AD_NETWORK,r=>r.abort());
+ await c.addInitScript(()=>{try{localStorage.setItem('docmivo.language','ar');localStorage.setItem('docmivo.theme','dark');}catch{}});
+ const p=await c.newPage();
+ try{
+  for(const [slug,tool] of [['image-optimization-guide','image-compress'],['qr-code-guide','qr-code']]){
+   await p.goto(BASE+'/guides/'+slug,{waitUntil:'domcontentloaded'});
+   await p.locator('.dm-global-header .dm-global-theme').waitFor({state:'visible'});
+   assert.equal(await p.locator('.dm-global-header').count(),1);
+   assert.equal(await p.locator('.dm-global-footer').count(),1);
+   assert.equal(await p.locator('h1').count(),1);
+   assert.ok(await p.locator('main a[href="/tools/'+tool+'"]').count());
+   assert.equal(await p.locator('.dm-global-header .dm-global-theme').evaluate(e=>Math.round(e.getBoundingClientRect().height)),44);
+   assert.equal(await p.locator('html').getAttribute('data-theme'),'dark');
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  }
+ }finally{await c.close();}
+});
 await browser.close();
 console.log('BROWSER QA RESULT '+passed+' passed, '+failed+' failed');
 if(failed)process.exit(1);
