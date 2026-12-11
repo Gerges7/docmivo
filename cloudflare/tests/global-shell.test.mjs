@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizePublicShell,normalizeGuideShell,normalizeFooter} from '../scripts/global-shell.mjs';
+import {normalizePublicShell,normalizeGuideShell,normalizeFooter,normalizeLegacyGuide} from '../scripts/global-shell.mjs';
 test('Public header normalization preserves existing menu and tool controls',()=>{
  const html='<html><head></head><body><div class="topbar"><div class="container">Legacy claim</div></div><nav class="nav"><div class="container nav-inner"><a class="brand" href="/"><span class="brand-mark">D</span>DocMivo</a><div class="nav-links"><a href="/guides">Guides</a></div><div class="nav-actions"><a class="btn btn-ghost" href="/#tools">All tools</a><button class="menu-btn">Menu</button></div></div><div class="mobile-nav"></div></nav><main><input id="fileInput"></main><script defer src="/assets/js/experience.js"></script></body></html>';
  const out=normalizePublicShell(html);
@@ -22,4 +22,15 @@ test('Fixed guide preserves content, actual alternate URLs and consent footer',(
  assert.ok(out.includes(alternate));assert.match(out,/<h1>Guide français<\/h1>/);assert.match(out,/hreflang="en" href="\/guides\/example"/);
  assert.match(out,/dm-global-footer-legacy/);assert.match(out,/id="privacy-settings-link"/);
  assert.equal(normalizeFooter(normalizeGuideShell(out)),out);
+});
+
+test('Legacy image and QR guides receive the shared shell without changing article content',()=>{
+ const body='<main class="v17-wrap" id="main-content"><header class="v17-intro"><h1>دليل</h1></header><article class="v17-content"><p>Original content</p></article></main>';
+ const html='<html lang="ar" dir="rtl"><head><meta name="robots" content="noindex,follow"></head><body>'+body+'<script defer src="/assets/js/experience.js"></script></body></html>';
+ for(const rel of ['guides/image-optimization-guide.html','guides/qr-code-guide.html']){
+  const out=normalizeLegacyGuide(html,rel);
+  assert.match(out,/dm-global-header/);assert.match(out,/dm-global-footer/);assert.match(out,/global-shell\.css/);assert.ok(out.includes(body));
+  assert.match(out,/noindex,follow/);assert.equal(normalizeLegacyGuide(out,rel),out);
+ }
+ assert.equal(normalizeLegacyGuide(html,'tools/example/index.html'),html);
 });

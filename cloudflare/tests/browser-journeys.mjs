@@ -2380,6 +2380,71 @@ await check('Static guide shell preserves real language links and shared theme g
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  }finally{await c.close();}
 });
+await check('Advertising admin uses global shell and working theme control without connecting',async()=>{
+ const c=await browser.newContext({viewport:{width:390,height:844},colorScheme:'light'});
+ await c.route('**/*',r=>new URL(r.request().url()).origin===new URL(BASE).origin&&!new URL(r.request().url()).pathname.startsWith('/api/')?r.continue():r.abort());
+ const p=await c.newPage();
+ try{
+  await p.goto(BASE+'/admin/monetization',{waitUntil:'domcontentloaded'});
+  await p.locator('#dm-commercial-theme-toggle').waitFor({state:'visible'});
+  await chooseSharedTheme(p,'#dm-commercial-theme','dark');
+  assert.equal(await p.locator('html').getAttribute('data-theme'),'dark');
+  assert.equal(await p.locator('#dm-commercial-theme-toggle').evaluate(e=>Math.round(e.getBoundingClientRect().height)),44);
+  assert.equal(await p.locator('#admin-token').inputValue(),'');
+  assert.equal(await p.locator('.dm-global-footer').count(),1);
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  await p.screenshot({path:path.join(OUT,'advertising-admin-dark-mobile.png')});
+ }finally{await c.close();}
+});
+await check('Private commercial page templates use global shell on synthetic data only',async()=>{
+ const {commercialAdminPage}=await import('../src/commercial-admin-page.mjs');
+ const {financePage}=await import('../src/commercial-finance-page.mjs');
+ const {sandboxBillingPage}=await import('../src/sandbox-billing-page.mjs');
+ const metrics={asOf:Date.UTC(2026,11,1),month:'2026-12',accounts:{total:123,newThisMonth:12,withLiveSession:8,withCloudWorkspace:3},sandbox:{checkouts:5,pendingReservations:1,activeSubscriptions:2,subscriptionStates:[{status:'active',count:2}],creditsByFeature:[{feature:'writing',operations:4,spent:4,reserved:1,released:0}]},production:{paidSubscribers:0,subscriptionRevenue:null,advertisingRevenue:null,providerCost:null,profit:null}};
+ const amounts={subscriptions:10000,advertising:2500,infrastructure:1000,providers:500,other:null};
+ const snapshot={month:'2026-12',currency:'USD',revision:1,amounts,history:[{revision:1,recordedAt:Date.UTC(2026,11,1),amounts}]};
+ const pages=[['dashboard',lang=>commercialAdminPage(lang,metrics,new Headers())],['finance',lang=>financePage(lang,snapshot,new Headers())],['billing',lang=>sandboxBillingPage(lang,'test_synthetic',new Headers())]];
+ for(const lang of ['ar','en','fr','es'])for(const theme of ['light','dark']){
+  const c=await browser.newContext({viewport:{width:390,height:844},colorScheme:theme});
+  await c.addInitScript(({theme,lang})=>{try{localStorage.setItem('docmivo.theme',theme);localStorage.setItem('docmivo.language',lang);}catch{}},{theme,lang});
+  const fixtures=new Map();
+  for(const [name,render] of pages){const response=render(lang);fixtures.set('/__qa_private/'+name,{status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()});}
+  // Only local fixture HTML and local assets; never contact billing or admin APIs.
+  await c.route('**/*',r=>{const url=new URL(r.request().url());if(url.origin!==new URL(BASE).origin)return r.abort();if(fixtures.has(url.pathname))return r.fulfill(fixtures.get(url.pathname));if(url.pathname.startsWith('/assets/'))return r.continue();return r.abort();});
+  const p=await c.newPage();
+  try{for(const [name] of pages)for(const width of [390,1440]){
+   await p.setViewportSize({width,height:900});
+   await p.goto(BASE+'/__qa_private/'+name,{waitUntil:'domcontentloaded'});
+   await p.locator('#dm-commercial-theme-toggle').waitFor({state:'visible'});
+   assert.equal(await p.locator('html').getAttribute('data-theme'),theme);
+   assert.equal(await p.locator('html').getAttribute('lang'),lang);
+   assert.equal(await p.locator('#dm-commercial-theme-toggle').evaluate(e=>Math.round(e.getBoundingClientRect().height)),44);
+   assert.equal(await p.locator('#dm-commercial-language').evaluate(e=>Math.round(e.getBoundingClientRect().height)),44);
+   assert.equal(await p.locator('.dm-global-footer').count(),1);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,name+' '+lang+' '+theme+' '+width);
+   await p.screenshot({path:path.join(OUT,'private-fixture-'+name+'-'+lang+'-'+theme+'-'+width+'.png')});
+  }}finally{await c.close();}
+ }
+});
+await check('Legacy image and QR guides share site navigation and preserve tool links',async()=>{
+ const c=await browser.newContext({viewport:{width:390,height:844},colorScheme:'dark'});
+ await c.route(AD_NETWORK,r=>r.abort());
+ await c.addInitScript(()=>{try{localStorage.setItem('docmivo.language','ar');localStorage.setItem('docmivo.theme','dark');}catch{}});
+ const p=await c.newPage();
+ try{
+  for(const [slug,tool] of [['image-optimization-guide','image-compress'],['qr-code-guide','qr-code']]){
+   await p.goto(BASE+'/guides/'+slug,{waitUntil:'domcontentloaded'});
+   await p.locator('.dm-global-header .dm-global-theme').waitFor({state:'visible'});
+   assert.equal(await p.locator('.dm-global-header').count(),1);
+   assert.equal(await p.locator('.dm-global-footer').count(),1);
+   assert.equal(await p.locator('h1').count(),1);
+   assert.ok(await p.locator('main a[href="/tools/'+tool+'"]').count());
+   assert.equal(await p.locator('.dm-global-header .dm-global-theme').evaluate(e=>Math.round(e.getBoundingClientRect().height)),44);
+   assert.equal(await p.locator('html').getAttribute('data-theme'),'dark');
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  }
+ }finally{await c.close();}
+});
 await browser.close();
 console.log('BROWSER QA RESULT '+passed+' passed, '+failed+' failed');
 if(failed)process.exit(1);
