@@ -130,6 +130,7 @@
       link.addEventListener('click',function(event){event.preventDefault();show();});
     }
     window.DocMivoConsent={get:read,openSettings:show};
+    document.documentElement.dataset.consentReady='true';
     var saved=read();
     if(privacySignal()){
       updateTags({analytics:false,ads:false});
