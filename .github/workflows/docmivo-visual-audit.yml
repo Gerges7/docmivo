@@ -25,7 +25,12 @@ jobs:
   visual-audit:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        locale: [ar, en, fr, es]
     env:
+      DOCMIVO_AUDIT_LOCALE: ${{ matrix.locale }}
       DOCMIVO_BROWSER_CHANNEL: chrome
       DOCMIVO_BASE: http://127.0.0.1:8787
     defaults:
@@ -55,7 +60,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: docmivo-visual-audit
+          name: docmivo-visual-audit-${{ matrix.locale }}
           path: |
             cloudflare/qa-artifacts/visual/
             cloudflare/visual-worker.log
