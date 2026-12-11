@@ -496,6 +496,21 @@ await check('Homepage, search, and mobile navigation without horizontal overflow
   await p.screenshot({path:path.join(OUT,'home-mobile.png'),fullPage:true});
  }finally{await p.close();}
 });
+// Wait for top-document hit testing and the compositor after scrolling past an
+// out-of-process sandboxed frame. Still dispatch a physical mouse click, never
+// a DOM click, force click, or a call to the consent controller.
+async function clickPrivacyControl(p,selector){
+ const control=p.locator(selector);
+ await control.scrollIntoViewIfNeeded();
+ await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ await p.screenshot({animations:'disabled'});
+ const hit=await control.evaluate(el=>{
+  const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+  return {x,y,valid:el.contains(document.elementFromPoint(x,y)),target:document.elementFromPoint(x,y)?.tagName};
+ });
+ assert.equal(hit.valid,true,'Privacy control must receive pointer at its center: '+JSON.stringify(hit));
+ await p.mouse.click(hit.x,hit.y);
+}
 await check('Consent defaults to denied and can be reopened without blocking PDF tools',async()=>{
  const p=await pageAt('/',390);
  try{
@@ -532,7 +547,7 @@ await check('Consent defaults to denied and can be reopened without blocking PDF
    }
   });
   assert.ok((await p.locator('#privacy-settings-link').boundingBox()).height>=44,'Privacy control must have a stable 44px touch target');
-  await p.locator('#privacy-settings-link').click();
+  await clickPrivacyControl(p,'#privacy-settings-link');
   try{
    await p.locator('.dm-consent-banner').waitFor({state:'visible'});
   }catch(error){
@@ -551,7 +566,7 @@ await check('Consent defaults to denied and can be reopened without blocking PDF
   // Test a real pointer click on the replacement, not a direct API invocation.
   await p.locator('[data-consent-reject]').click();
   await p.locator('#privacy-settings-link').evaluate(el=>el.replaceWith(el.cloneNode(true)));
-  await p.locator('#privacy-settings-link').click();
+  await clickPrivacyControl(p,'#privacy-settings-link');
   await p.locator('.dm-consent-banner').waitFor({state:'visible'});
   await p.locator('[data-consent-reject]').click();
   await p.evaluate(()=>{location.hash='privacy-settings';});
@@ -560,6 +575,18 @@ await check('Consent defaults to denied and can be reopened without blocking PDF
   assert.equal(new URL(p.url()).hash,'');
   await p.locator('#privacy-settings-link').focus();
   await p.keyboard.press('Enter');
+  await p.locator('.dm-consent-banner').waitFor({state:'visible'});
+  await p.locator('[data-consent-reject]').click();
+  // Exercise the actual advertising shell even when local ad configuration is disabled.
+  await p.goto(BASE+'/ad-tool-shells/merge-pdf',{waitUntil:'domcontentloaded'});
+  await p.waitForFunction(()=>document.documentElement.dataset.consentReady==='true');
+  await p.frameLocator('iframe.dm-isolated-image-frame').locator('body[data-merge-ready=true]').waitFor({state:'attached'});
+  assert.equal(await p.locator('iframe.dm-isolated-image-frame').getAttribute('sandbox'),'allow-scripts allow-forms allow-downloads');
+  assert.equal(await p.locator('.dm-consent-banner').count(),0);
+  await clickPrivacyControl(p,'[data-dm-privacy-shortcut]');
+  await p.locator('.dm-consent-banner').waitFor({state:'visible'});
+  await p.locator('[data-consent-reject]').click();
+  await clickPrivacyControl(p,'#privacy-settings-link');
   await p.locator('.dm-consent-banner').waitFor({state:'visible'});
   await p.locator('[data-consent-reject]').click();
  }finally{await p.close();}
