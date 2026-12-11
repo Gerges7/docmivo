@@ -128,7 +128,7 @@
   }
   function init(){
     var link=document.getElementById('privacy-settings-link');
-    if(link){link.style.display='inline';link.setAttribute('href','#privacy-settings');}
+    if(link){link.style.display='flex';link.style.alignItems='center';link.style.minHeight='44px';link.style.width='fit-content';link.style.maxWidth='100%';link.style.scrollMarginBlock='100px 24px';link.setAttribute('href','#privacy-settings');}
     // Delegate to the document: localized or regenerated footer links retain
     // their action even if the original node is replaced after initialization.
     document.addEventListener('click',function(event){
