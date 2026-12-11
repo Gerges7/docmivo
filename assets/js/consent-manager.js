@@ -125,7 +125,7 @@
   }
   function init(){
     var link=document.getElementById('privacy-settings-link');
-    if(link)link.style.display='inline';
+    if(link){link.style.display='inline';link.setAttribute('href','#privacy-settings');}
     // Delegate to the document: localized or regenerated footer links retain
     // their action even if the original node is replaced after initialization.
     document.addEventListener('click',function(event){
@@ -135,11 +135,13 @@
       event.preventDefault();
       show();
     },true);
+    window.addEventListener('hashchange',function(){if(location.hash==='#privacy-settings')show();});
     window.DocMivoConsent={get:read,openSettings:show};
     document.documentElement.dataset.consentReady='true';
     var saved=read();
     if(privacySignal()){
       updateTags({analytics:false,ads:false});
+      if(location.hash==='#privacy-settings')show();
       return;
     }
     if(saved)updateTags(saved);
@@ -147,6 +149,7 @@
       updateTags({analytics:false,ads:false});
       if(shouldPrompt())show();
     }
+    if(location.hash==='#privacy-settings')show();
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
   else init();
