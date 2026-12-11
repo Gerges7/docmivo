@@ -39,26 +39,30 @@ jobs:
           node --check tests/production-public-site.mjs
           npm run build
       - name: Wait for the monetization-safe configuration to reach Cloudflare production
+        id: release_check
         run: node tests/wait-for-production-adsense.mjs
       - name: Check live health, every sitemap page, SEO integrity and monetization safeguards
         run: |
           set -o pipefail
           node tests/production-public-site.mjs 2>&1 | tee production-public-audit.log
       - name: Install browser QA dependencies
+        if: ${{ !cancelled() && (steps.release_check.outcome == 'success' || steps.release_check.outcome == 'failure') }}
         run: npm install --no-save --no-audit --no-fund playwright@1.57.0 pdf-lib@1.17.1 jszip@3.10.1
       - name: Verify preinstalled Google Chrome
+        if: ${{ !cancelled() && (steps.release_check.outcome == 'success' || steps.release_check.outcome == 'failure') }}
         run: google-chrome --version
       - name: Detect Cloudflare Chromium access without bypassing protection
         id: chromium_access
+        if: ${{ !cancelled() && (steps.release_check.outcome == 'success' || steps.release_check.outcome == 'failure') }}
         run: node tests/production-browser-probe.mjs
       - name: Check real production tools, downloads, mobile layout and theme
-        if: steps.chromium_access.outputs.http_status == '200'
+        if: ${{ success() && steps.release_check.outcome == 'success' && steps.chromium_access.outputs.http_status == '200' }}
         run: |
           set -o pipefail
           node tests/browser-journeys.mjs 2>&1 | tee production-browser-qa.log
       - name: Report production Chromium verification gap
-        if: steps.chromium_access.outputs.http_status != '200'
-        run: echo '::warning::Production Chromium E2E is blocked by Cloudflare or unavailable. This run only confirms the direct HTTP/SEO audit. Configure a narrowly scoped trusted QA path before claiming live browser E2E passed.'
+        if: ${{ !cancelled() && steps.chromium_access.outputs.http_status != '200' }}
+        run: echo '::warning::Production Chromium E2E is blocked by Cloudflare or unavailable. Inspect the independent HTTP/SEO results; a failed release check remains a failure. Configure a narrowly scoped trusted QA path before claiming live browser E2E passed.'
       - name: Preserve audits and representative screenshots
         if: always()
         uses: actions/upload-artifact@v4
