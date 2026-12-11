@@ -43,12 +43,17 @@ export function normalizeFooter(html){
 function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):e.name.endsWith('.html')?[path.join(dir,e.name)]:[])}
 export function installGlobalShell(dist){
  let count=0;
+ const coverage=[];
  for(const file of walk(dist)){
   const rel=path.relative(dist,file).split(path.sep).join('/');
-  if(/^(isolated-tools|v17-preview|assets)\//.test(rel))continue;
+  if(/^(isolated-tools|v17-preview|assets)\//.test(rel)){coverage.push({page:rel,scope:rel.startsWith('isolated-tools/')?'isolated-workspace':'excluded-preview-or-asset'});continue;}
   const before=fs.readFileSync(file,'utf8'),after=normalizeFooter(normalizeGuideShell(normalizePublicShell(before)));
   if(after!==before){fs.writeFileSync(file,after);count++;}
+  coverage.push({page:rel,scope:'top-level',header:/class="[^"]*\bdm-global-header\b/.test(after),footer:/class="[^"]*\bdm-global-footer\b/.test(after),stylesheet:after.includes('/assets/css/global-shell.css')});
  }
+ const top=coverage.filter(p=>p.scope==='top-level'),missing=top.filter(p=>!p.header||!p.footer||!p.stylesheet);
+ fs.writeFileSync(path.join(path.dirname(dist),'shell-coverage.json'),JSON.stringify({schema:1,topLevel:top.length,missing,coverage},null,2)+'\n');
  console.log('Global public header normalized: '+count+' pages');
+ console.log('GLOBAL SHELL COVERAGE '+JSON.stringify({topLevel:top.length,complete:top.length-missing.length,missing}));
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url))installGlobalShell(path.resolve('dist'));
