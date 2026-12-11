@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {stampHtml,releaseMarker} from '../scripts/release-integrity.mjs';
+import {stampHtml,releaseMarker,trackedAssets} from '../scripts/release-integrity.mjs';
 test('Release marker is deterministic and differs for changed content',()=>{
  const html='<html><head><title>DocMivo</title></head><body>First</body></html>';
  const a=stampHtml(html),b=stampHtml(html),c=stampHtml(html.replace('First','Second'));
@@ -14,4 +14,9 @@ test('Release identity survives ordinary HTML formatting changes but rejects dup
  const transformed=html.replace('<meta name="docmivo-release" content="'+hash+'">',"<meta content='"+hash+"' name = 'docmivo-release' />");
  assert.equal(releaseMarker(transformed),hash);
  assert.equal(releaseMarker(html.replace('</head>','<meta name="docmivo-release" content="'+hash+'"></head>')),null);
+});
+
+test('Visual design assets are covered by production identity without duplicate entries',()=>{
+ for(const asset of ["assets/css/styles.css","assets/css/experience.css","assets/css/v17-tools.css","assets/js/commercial-theme.js","assets/js/isolated-theme.js","assets/js/theme-bootstrap.js"])assert.ok(trackedAssets.includes(asset),asset);
+ assert.equal(new Set(trackedAssets).size,trackedAssets.length);
 });
