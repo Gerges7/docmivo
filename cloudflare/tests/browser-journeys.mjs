@@ -518,6 +518,7 @@ await check('Consent defaults to denied and can be reopened without blocking PDF
   assert.equal(await p.locator('.dm-consent-banner').count(),0,'Consent banner should not cover interactive tool pages');
   assert.equal(await p.locator('script[src*="adsbygoogle.js"]').count(),0);
   assert.equal(await p.locator('script[src*="highperformanceformat.com"]').count(),0);
+  await p.waitForFunction(()=>document.documentElement.dataset.consentReady==='true');
   await p.locator('#privacy-settings-link').click();
   await p.locator('.dm-consent-banner').waitFor({state:'visible'});
  }finally{await p.close();}
@@ -908,7 +909,7 @@ await check('Isolated PDF merge rejects parent inspection and produces ordered r
   assert.equal(await p.locator('#fileInput').count(),0);
   assert.equal(await p.locator('[data-ad-placement="isolatedTool"]').count(),1);
   const frame=p.frameLocator('iframe');
-  await frame.locator('#fileInput').waitFor({state:'attached'});
+  await frame.locator('body[data-merge-ready=true]').waitFor({state:'attached'});
   assert.equal(await p.evaluate(()=>{try{void document.querySelector('iframe').contentWindow.document;return false;}catch(e){return e.name==='SecurityError';}}),true);
   const first=await makePdf([320,420]),second=await makePdf([620]);
   await frame.locator('#fileInput').setInputFiles([{name:'one.pdf',mimeType:'application/pdf',buffer:first},{name:'two.pdf',mimeType:'application/pdf',buffer:second}]);
@@ -2414,7 +2415,8 @@ await check('Private commercial page templates use global shell on synthetic dat
   const p=await c.newPage();
   try{for(const [name] of pages)for(const width of [390,1440]){
    await p.setViewportSize({width,height:900});
-   await p.goto(BASE+'/__qa_private/'+name,{waitUntil:'domcontentloaded'});
+   await p.goto(BASE+'/__qa_private/'+name,{waitUntil:'load'});
+   await p.waitForFunction(()=>[...document.styleSheets].some(s=>s.href?.endsWith('/assets/css/global-shell.css')&&s.cssRules.length>0));
    await p.locator('#dm-commercial-theme-toggle').waitFor({state:'visible'});
    assert.equal(await p.locator('html').getAttribute('data-theme'),theme);
    assert.equal(await p.locator('html').getAttribute('lang'),lang);

@@ -175,6 +175,17 @@ await check('Tool pilot has a separate isolated workspace whenever ad configurat
   console.log('ISOLATED TOOL MONETIZATION '+slug+' '+JSON.stringify({enabled:config.enabled,provider:config.activeProvider,requiresConsent:config.requireConsent}));
  }
 });
+await check('Production HTML prevents edge-injected analytics and preserves isolated privacy',async()=>{
+ for(const route of ['/','/account','/pricing','/tools/ai-humanizer','/isolated-tools/extract-text','/isolated-tools/merge-pdf']){
+  const {body,headers}=await fetchText(route);
+  assert.match(headers.get('cache-control')||'',/(?:^|,)\s*no-transform\s*(?:,|$)/i,'Missing live no-transform directive: '+route);
+  assert.doesNotMatch(body,/<script\b[^>]*\bsrc=["'][^"']*static\.cloudflareinsights\.com\/beacon\.min\.js/i,'Unexpected injected analytics script: '+route);
+  if(route.startsWith('/isolated-tools/')){
+   assert.match(headers.get('content-security-policy')||'',/connect-src 'none'/);
+   assert.match(headers.get('cache-control')||'',/no-store/);
+  }
+ }
+});
 await check('Paused converter accurately warns users and remains noindex',async()=>{
  const {body}=await fetchText('/tools/word-to-pdf');
  assert.match(body,/noindex/i);
