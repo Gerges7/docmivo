@@ -520,7 +520,27 @@ await check('Consent defaults to denied and can be reopened without blocking PDF
   assert.equal(await p.locator('script[src*="highperformanceformat.com"]').count(),0);
   await p.waitForFunction(()=>document.documentElement.dataset.consentReady==='true');
   await p.locator('#privacy-settings-link').click();
+  try{
+   await p.locator('.dm-consent-banner').waitFor({state:'visible'});
+  }catch(error){
+   const state=await p.evaluate(()=>{
+    const link=document.getElementById('privacy-settings-link'),box=document.querySelector('.dm-consent-banner');
+    return {path:location.pathname,ready:document.documentElement.dataset.consentReady,linkCount:document.querySelectorAll('#privacy-settings-link').length,
+     linkHref:link?.getAttribute('href'),bannerCount:document.querySelectorAll('.dm-consent-banner').length,
+     bannerHidden:box?.hidden,bannerDisplay:box?getComputedStyle(box).display:null,
+     bannerVisibility:box?getComputedStyle(box).visibility:null,controller:typeof window.DocMivoConsent?.openSettings};
+   });
+   console.error('CONSENT REOPEN DIAGNOSTIC '+JSON.stringify(state));
+   await p.screenshot({path:path.join(OUT,'consent-reopen-failure.png'),fullPage:true});
+   throw error;
+  }
+  // A locale or footer refresh can replace the anchor after initial load.
+  // Test a real pointer click on the replacement, not a direct API invocation.
+  await p.locator('[data-consent-reject]').click();
+  await p.locator('#privacy-settings-link').evaluate(el=>el.replaceWith(el.cloneNode(true)));
+  await p.locator('#privacy-settings-link').click();
   await p.locator('.dm-consent-banner').waitFor({state:'visible'});
+  await p.locator('[data-consent-reject]').click();
  }finally{await p.close();}
 });
 await check('Analytics library loads only with explicit analytics consent and stops after withdrawal',async()=>{
