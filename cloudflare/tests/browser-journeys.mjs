@@ -2263,6 +2263,24 @@ await check('Commercial pages preserve shared language and dark theme on mobile'
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  }finally{await p.evaluate(()=>{localStorage.removeItem('docmivo.language');localStorage.removeItem('docmivo.theme');});await p.close();}
 });
+await check('Isolated PDF and image workspaces honor theme while retaining sandbox',async()=>{
+ const p=await context.newPage();
+ try{
+  for(const route of ['/isolated-tools/merge-pdf','/isolated-tools/image-resize','/isolated-tools/qr-code','/isolated-tools/extract-text','/isolated-tools/images-to-pdf','/isolated-tools/split-pdf']){
+   await p.emulateMedia({colorScheme:'dark'});
+   const response=await p.goto(BASE+route,{waitUntil:'domcontentloaded'});
+   assert.equal(response.status(),200);
+   const csp=response.headers()['content-security-policy']||'';
+   assert.match(csp,/sandbox allow-scripts allow-forms allow-downloads/);
+   assert.match(csp,/connect-src 'none'/);assert.doesNotMatch(csp,/allow-same-origin/);
+   await p.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
+   assert.equal(await p.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(12, 19, 35)');
+   if(route.includes('image-resize')||route.includes('qr-code'))assert.equal(await p.locator('.v17-panel').first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(23, 34, 56)');
+   await p.emulateMedia({colorScheme:'light'});
+   await p.waitForFunction(()=>document.documentElement.dataset.theme==='light');
+  }
+ }finally{await p.close();}
+});
 await check('Writing tool branded header and saved theme work on mobile',async()=>{
  const p=await pageAt('/tools/word-counter',390);
  try{

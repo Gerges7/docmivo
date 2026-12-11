@@ -21,7 +21,7 @@ function extractMergeWorkspace(html){
 }
 export function makeMergeWorkspace(html){
  const {workspace}=extractMergeWorkspace(html);
- return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>دمج PDF — مساحة معزولة | DocMivo</title><link rel="stylesheet" href="/assets/css/styles.css"><style>body{margin:0;padding:12px}.workspace{margin:0;max-width:100%}.file-row .name{overflow-wrap:anywhere}</style></head><body><h1>دمج PDF محليًا</h1><p>الحد في مساحة المعالجة المعزولة: 20 ملفًا، و100 MiB إجمالًا، و5000 صفحة. لا يتطلب رفع الملفات إلى خادم.</p>'+workspace+'<script src="/assets/js/vendor/pdf-lib.min.js"></script><script src="/assets/js/isolated-pdf-merge.js"></script></body></html>';
+ return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>دمج PDF — مساحة معزولة | DocMivo</title><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/experience.css"><script src="/assets/js/isolated-theme.js"></script><style>body{margin:0;padding:12px}.workspace{margin:0;max-width:100%}.file-row .name{overflow-wrap:anywhere}</style></head><body><h1>دمج PDF محليًا</h1><p>الحد في مساحة المعالجة المعزولة: 20 ملفًا، و100 MiB إجمالًا، و5000 صفحة. لا يتطلب رفع الملفات إلى خادم.</p>'+workspace+'<script src="/assets/js/vendor/pdf-lib.min.js"></script><script src="/assets/js/isolated-pdf-merge.js"></script></body></html>';
 }
 export function makeMergeAdShell(html){
  const {start,end}=extractMergeWorkspace(html);
