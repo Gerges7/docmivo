@@ -32,8 +32,11 @@
    location.assign(next.href);
   });
  }
- function setup(){setupLanguage();const control=document.getElementById('dm-commercial-theme');if(!control)return;control.disabled=false;control.value=preference;
-  control.addEventListener('change',()=>{if(!['system','light','dark'].includes(control.value))return;preference=control.value;try{localStorage.setItem(key,preference);}catch{}apply();});
+ function setup(){setupLanguage();const control=document.getElementById('dm-commercial-theme'),toggle=document.getElementById('dm-commercial-theme-toggle');if(!control||!toggle)return;control.disabled=false;toggle.disabled=false;control.value=preference;
+  const refresh=()=>{toggle.textContent=preference==='system'?'◐':root.dataset.theme==='dark'?'☀':'☾';toggle.setAttribute('aria-label',control.options[control.selectedIndex].textContent);toggle.title=toggle.getAttribute('aria-label');toggle.setAttribute('aria-pressed',String(root.dataset.theme==='dark'));};
+  control.addEventListener('change',()=>{if(!['system','light','dark'].includes(control.value))return;preference=control.value;try{localStorage.setItem(key,preference);}catch{}apply();refresh();});
+  toggle.addEventListener('click',()=>{control.value=preference==='system'?'dark':preference==='dark'?'light':'system';control.dispatchEvent(new Event('change'));});
+  refresh();if(mq.addEventListener)mq.addEventListener('change',refresh);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
  if(mq.addEventListener)mq.addEventListener('change',apply);else if(mq.addListener)mq.addListener(apply);
