@@ -67,7 +67,15 @@ const pdfReferenceManifest=fixtureManifest();
 const referenceInputs=new Map(referenceFixtures().map(f=>[f.id,f]));
 const benchmarkResults=[];
 for(const c of referenceCases){
- await check('V20 PDF reference '+c.id,async()=>{
+ async function chooseSharedTheme(p,id,target){
+ const toggle=p.locator(id+'-toggle');
+ for(let i=0;i<3;i++){
+  if(await p.locator('html').getAttribute('data-theme-preference')===target)return;
+  await toggle.click();
+ }
+ assert.equal(await p.locator('html').getAttribute('data-theme-preference'),target);
+}
+await check('V20 PDF reference '+c.id,async()=>{
   const start=Date.now(),row={id:c.id,slug:c.slug,inputHashes:c.inputs.map(id=>referenceInputs.get(id).sha256),passed:false};
   try{
    const files=c.inputs.map(id=>{const f=referenceInputs.get(id);return {name:f.filename,mimeType:'application/pdf',buffer:f.bytes}});
@@ -307,9 +315,9 @@ await check('Writing preview homepage link, mobile theme and Arabic AI controls'
  try{
   await p.locator('#writing-language').selectOption('ar');assert.equal(await p.locator('html').getAttribute('dir'),'rtl');assert.equal(await p.locator('h1').textContent(),'الترجمة بالذكاء الاصطناعي');
   await p.locator('#language').selectOption('Arabic');assert.equal(await p.locator('#language').inputValue(),'Arabic');await p.locator('#style').selectOption('academic');assert.equal(await p.locator('#style').inputValue(),'academic');
-  await p.locator('#writing-theme').selectOption('dark');assert.equal(await p.locator('html').getAttribute('data-theme'),'dark');assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await chooseSharedTheme(p,'#writing-theme','dark');assert.equal(await p.locator('html').getAttribute('data-theme'),'dark');assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.documentElement.dir==='rtl'&&document.documentElement.dataset.theme==='dark');
-  await p.locator('#writing-language').selectOption('en');await p.locator('#writing-theme').selectOption('system');
+  await p.locator('#writing-language').selectOption('en');await chooseSharedTheme(p,'#writing-theme','system');
  }finally{await p.evaluate(()=>{localStorage.removeItem('docmivo.language');localStorage.removeItem('docmivo.theme')});await p.close()}
 });
 await check('AI text file import reads PDF, TXT and DOCX locally and resets consent',async()=>{
@@ -1220,7 +1228,7 @@ await check('Featured homepage tools and dark theme contrast across core surface
   await p.goto(BASE+'/privacy',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
   await assertContrast(['.prose h1','.prose p','.prose a:not(.btn)']);
   await p.goto(BASE+'/tools/ai-humanizer',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
-  await assertContrast(['.writing-wrap h1','#source','#writing-theme','.writing-wrap label']);
+  await assertContrast(['.writing-wrap h1','#source','#writing-theme-toggle','.writing-wrap label']);
  }finally{await p.evaluate(()=>{localStorage.removeItem('docmivo.theme');localStorage.removeItem('docmivo.language')});await p.close()}
 });
 await check('V20 homepage quick links, mobile readability and keyboard focus',async()=>{
@@ -1337,7 +1345,7 @@ await check('V20 Office and writing surfaces fit narrow phones and preserve disa
  for(const route of ['/tools/pdf-to-word','/tools/word-counter']){
   const p=await pageAt(route,360);
   try{
-   await p.locator('#writing-theme').selectOption('dark');
+   await chooseSharedTheme(p,'#writing-theme','dark');
    const state=await p.evaluate(()=>({vw:innerWidth,sw:document.documentElement.scrollWidth,button:document.querySelector('#run').getBoundingClientRect().height,disabled:document.querySelector('#download').disabled}));
    assert.ok(state.sw<=state.vw+1,route+' '+JSON.stringify(state));assert.ok(state.button>=44);assert.equal(state.disabled,true);
   }finally{await p.evaluate(()=>{localStorage.removeItem('docmivo.theme');localStorage.removeItem('docmivo.language')});await p.close()}
@@ -2246,7 +2254,7 @@ await check('Commercial pages preserve shared language and dark theme on mobile'
  const p=await pageAt('/account?lang=en',390);
  try{
   await p.locator('#dm-commercial-language').waitFor({state:'visible'});
-  await p.locator('#dm-commercial-theme').selectOption('dark');
+  await chooseSharedTheme(p,'#dm-commercial-theme','dark');
   assert.equal(await p.locator('html').getAttribute('data-theme'),'dark');
   await Promise.all([p.waitForURL('**/account?lang=fr'),p.locator('#dm-commercial-language').selectOption('fr')]);
   assert.equal(await p.locator('html').getAttribute('lang'),'fr');
@@ -2285,7 +2293,7 @@ await check('Writing tool branded header and saved theme work on mobile',async()
  const p=await pageAt('/tools/word-counter',390);
  try{
   await p.locator('.writing-header .writing-brand').waitFor({state:'visible'});
-  await p.locator('#writing-theme').selectOption('dark');
+  await chooseSharedTheme(p,'#writing-theme','dark');
   await p.locator('#writing-language').selectOption('ar');
   await p.reload({waitUntil:'domcontentloaded'});
   assert.equal(await p.locator('html').getAttribute('data-theme'),'dark');
@@ -2332,6 +2340,24 @@ await check('Mobile catalog category filters stay inside viewport in all four la
    assert.deepEqual(out,[],width+' '+theme+' '+lang);
    const layout=await p.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,offenders:[...document.querySelectorAll('body *')].filter(e=>{const b=e.getBoundingClientRect(),s=getComputedStyle(e);return b.width>0&&b.height>0&&s.visibility==='visible'&&(b.left< -1||b.right>innerWidth+1)&&s.position!=='fixed';}).slice(0,12).map(e=>({tag:e.tagName,id:e.id,classes:String(e.className).slice(0,90),left:Math.round(e.getBoundingClientRect().left),right:Math.round(e.getBoundingClientRect().right)}))}));
    assert.ok(layout.scroll<=layout.width,width+' '+theme+' '+lang+' '+JSON.stringify(layout));
+  }
+ }finally{await c.close();}
+});
+await check('Public, account and writing pages share navigation and control geometry',async()=>{
+ const c=await browser.newContext({viewport:{width:1440,height:900},colorScheme:'dark'});
+ await c.route(AD_NETWORK,r=>r.abort());
+ await c.addInitScript(()=>{try{localStorage.setItem('docmivo.language','en');localStorage.setItem('docmivo.theme','dark');}catch{}});
+ const p=await c.newPage();
+ try{
+  let baseline;
+  for(const route of ['/','/tools/merge-pdf','/account?lang=en','/pricing?lang=en','/tools/ai-humanizer','/tools/word-counter']){
+   await p.goto(BASE+route,{waitUntil:'domcontentloaded'});
+   await p.locator('.dm-global-header .dm-global-theme').waitFor({state:'visible'});
+   const metric=await p.locator('.dm-global-header').evaluate(e=>({width:Math.round(e.querySelector('.dm-global-inner').getBoundingClientRect().width),links:[...e.querySelectorAll('.dm-global-links a')].map(a=>new URL(a.href).pathname+new URL(a.href).hash),themeHeight:Math.round(e.querySelector('.dm-global-theme').getBoundingClientRect().height),languageHeight:Math.round([...e.querySelectorAll('select')].find(x=>!x.hidden&&x.getBoundingClientRect().height>0).getBoundingClientRect().height)}));
+   assert.equal(metric.themeHeight,44,route);
+   assert.equal(metric.languageHeight,44,route);
+   if(!baseline)baseline=metric;else assert.deepEqual(metric,baseline,route);
+   assert.doesNotMatch(await p.locator('.dm-global-header').innerText(),/No sign-up/i);
   }
  }finally{await c.close();}
 });
