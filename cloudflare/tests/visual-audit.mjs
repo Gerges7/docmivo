@@ -16,18 +16,21 @@ for(const file of walk(DIST)){
 if(routes.size<60)throw Error('Incomplete route inventory');
 const browser=await chromium.launch({headless:true,...(process.env.DOCMIVO_BROWSER_CHANNEL?{channel:process.env.DOCMIVO_BROWSER_CHANNEL}:{})});
 const results=[];
+const locale=process.env.DOCMIVO_AUDIT_LOCALE||'ar';
+const locales={ar:'ar-EG',en:'en-US',fr:'fr-FR',es:'es-ES'};
+if(!Object.hasOwn(locales,locale))throw Error('Unsupported visual audit locale');
 const configs=[{width:1440,height:900,theme:'light'},{width:390,height:844,theme:'light'},{width:1440,height:900,theme:'dark'},{width:390,height:844,theme:'dark'}];
 try{
  for(const cfg of configs){
-  const context=await browser.newContext({viewport:{width:cfg.width,height:cfg.height},colorScheme:cfg.theme,reducedMotion:'reduce',locale:'ar-EG'});
+  const context=await browser.newContext({viewport:{width:cfg.width,height:cfg.height},colorScheme:cfg.theme,reducedMotion:'reduce',locale:locales[locale]});
   await context.route('**/*',r=>new URL(r.request().url()).origin===new URL(BASE).origin?r.continue():r.abort());
-  await context.addInitScript(theme=>{try{localStorage.setItem('docmivo.theme',theme);localStorage.setItem('docmivo.language','ar');}catch{}},cfg.theme);
+  await context.addInitScript(({theme,locale})=>{try{localStorage.setItem('docmivo.theme',theme);localStorage.setItem('docmivo.language',locale);}catch{}},{theme:cfg.theme,locale});
   // Four workers bound concurrency while visiting every inventory entry.
   const queue=[...routes].sort();
   await Promise.all(Array.from({length:4},async()=>{
    const p=await context.newPage();
    try{while(queue.length){
-    const route=queue.shift(),row={route,...cfg,findings:[]};
+    const route=queue.shift(),row={route,...cfg,requestedLanguage:locale,findings:[]};
     try{
      const response=await p.goto(BASE+route,{waitUntil:'domcontentloaded',timeout:20000});
      row.status=response?.status()??0;
@@ -55,7 +58,7 @@ try{
        const large=parseFloat(s.fontSize)>=24||(parseFloat(s.fontSize)>=18.67&&parseInt(s.fontWeight)>=700);
        if(ratio<(large?3:4.5))lowContrast.push({element:name(e),text:e.textContent.trim().slice(0,70),ratio:+ratio.toFixed(2)});
       }
-      return {viewportWidth:w,scrollWidth:document.documentElement.scrollWidth,observedTheme:document.documentElement.dataset.theme||null,h1:document.querySelectorAll('h1').length,clipped,navOverlaps:overlaps.slice(0,20),lowContrast};
+      return {viewportWidth:w,scrollWidth:document.documentElement.scrollWidth,observedTheme:document.documentElement.dataset.theme||null,observedLanguage:document.documentElement.lang||null,observedDirection:document.documentElement.dir||null,h1:document.querySelectorAll('h1').length,clipped,navOverlaps:overlaps.slice(0,20),lowContrast};
      });
      Object.assign(row,metrics);
      if(metrics.observedTheme!==cfg.theme)row.findings.push('theme_not_confirmed');
@@ -74,9 +77,9 @@ try{
  }
 }finally{await browser.close();}
 const counts={};for(const row of results)for(const f of row.findings)counts[f]=(counts[f]||0)+1;
-const report={schema:1,scope:'local build; Arabic preference; above-fold screenshots; automated contrast estimates for solid backgrounds only',excluded,privateRoutesNotAuthenticated:['/admin/commercial','/admin/commercial/finance','/api/account/billing/sandbox/page'],routeCount:routes.size,expectedCases:routes.size*configs.length,completedCases:results.length,counts,results:results.sort((a,b)=>a.route.localeCompare(b.route)||a.width-b.width||a.theme.localeCompare(b.theme))};
+const report={schema:1,scope:'local build; requested interface preference; above-fold screenshots; automated contrast estimates for solid backgrounds only; fixed-language routes retain their own locale',locale,excluded,privateRoutesNotAuthenticated:['/admin/commercial','/admin/commercial/finance','/api/account/billing/sandbox/page'],routeCount:routes.size,expectedCases:routes.size*configs.length,completedCases:results.length,counts,results:results.sort((a,b)=>a.route.localeCompare(b.route)||a.width-b.width||a.theme.localeCompare(b.theme))};
 fs.writeFileSync(path.join(OUT,'visual-audit.json'),JSON.stringify(report,null,2)+'\n');
-console.log(JSON.stringify({routes:report.routeCount,cases:report.completedCases,counts},null,2));
+console.log(JSON.stringify({locale,routes:report.routeCount,cases:report.completedCases,counts},null,2));
 // Emit compact, actionable diagnostics in CI as well as the full downloadable report.
 const grouped=new Map();
 for(const row of results){
