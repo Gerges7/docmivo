@@ -13,13 +13,13 @@
  function apply(){root.dataset.theme=preference==='system'?(mq.matches?'dark':'light'):preference;root.dataset.themePreference=preference;}
  apply();
  function setupLanguage(){
-  const control=document.getElementById('dm-commercial-language'),wrap=document.getElementById('dm-commercial-language-wrap');
-  if(!control||!wrap)return;
+  const control=document.getElementById('dm-commercial-language');
+  if(!control)return;
   const allowed=['ar','en','fr','es'],key='docmivo.language',url=new URL(location.href);
   const explicit=url.searchParams.get('lang');
   // An explicit language link reflects a user-selected interface language.
   if(allowed.includes(explicit)){try{localStorage.setItem(key,explicit);}catch{}}
-  control.value=root.lang;wrap.hidden=false;root.dataset.commercialLanguageReady='true';
+  control.value=root.lang;root.dataset.commercialLanguageReady='true';
   control.addEventListener('change',()=>{
    if(!allowed.includes(control.value))return;
    try{localStorage.setItem(key,control.value);}catch{}
