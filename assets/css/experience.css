@@ -119,3 +119,6 @@ html[data-theme=dark] .dm-guide-status strong{color:var(--text)}
 html[data-theme=dark] .dm-guide-status p{color:var(--muted)!important}
 html[data-theme=dark] .dm-guide-status a{color:#c4b5fd!important}
 @media(max-width:760px){.categories{flex-wrap:wrap;justify-content:flex-start;overflow-x:visible;gap:6px}.categories .chip{white-space:normal;max-width:100%;min-height:44px}}
+
+/* Keep supporting copy comfortably above 4.5:1 on the light page background. */
+html:not([data-theme=dark]){--muted:#475569}
