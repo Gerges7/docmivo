@@ -125,6 +125,9 @@ const dict={
 const supported=['en','ar','fr','es'];
 let lang=localized?read('docmivo.language','en'):'en';if(!supported.includes(lang))lang='en';
 const original=new Map();
+const shellWords={Tools:['الأدوات','Outils','Herramientas'],Guides:['الأدلة','Guides','Guías'],Account:['الحساب','Compte','Cuenta'],Pricing:['الأسعار','Tarifs','Precios'],About:['عن الموقع','À propos','Acerca de'],Privacy:['الخصوصية','Confidentialité','Privacidad'],Contact:['تواصل معنا','Contact','Contacto']};
+const shellNodes=[...document.querySelectorAll('.dm-global-links a,.dm-global-footer a')].map(el=>[el,el.textContent]);
+const themeToggle=document.getElementById('writing-theme-toggle');
 function translate(s){const local=localPdfLocales.get(s);if(local&&lang!=='en')return local[['ar','fr','es'].indexOf(lang)]||s;return lang==='ar'?(Object.hasOwn(dict,s)?dict[s]:s):lang==='fr'||lang==='es'?(writingInternational.get(s)?.[lang==='fr'?0:1]||s):s}
 export function writingMessage(s){return translate(s)}
 function setLanguage(next,persist){
@@ -132,10 +135,14 @@ function setLanguage(next,persist){
  root.lang=lang;root.dir=lang==='ar'?'rtl':'ltr';
  for(const [node,source] of original)node.nodeValue=source.replace(source.trim(),translate(source.trim()));
  if(languageControl)languageControl.value=lang;
+ for(const [el,source] of shellNodes){el.textContent=lang==='en'?source:shellWords[source]?.[['ar','fr','es'].indexOf(lang)]||source;}
+ if(languageControl)languageControl.setAttribute('aria-label',translate('Interface language'));
+ applyTheme();
  document.dispatchEvent(new CustomEvent('writing:languagechange'));
 }
-function applyTheme(){root.dataset.theme=theme==='system'?(media.matches?'dark':'light'):theme;root.dataset.themePreference=theme;if(themeControl)themeControl.value=theme}
+function applyTheme(){root.dataset.theme=theme==='system'?(media.matches?'dark':'light'):theme;root.dataset.themePreference=theme;if(themeControl)themeControl.value=theme;if(themeToggle){themeToggle.textContent=theme==='system'?'◐':root.dataset.theme==='dark'?'☀':'☾';themeToggle.setAttribute('aria-label',translate('Theme')+': '+translate(theme==='system'?'System':theme==='dark'?'Dark':'Light'));themeToggle.title=themeToggle.getAttribute('aria-label');themeToggle.setAttribute('aria-pressed',String(root.dataset.theme==='dark'));}}
 if(themeControl){themeControl.addEventListener('change',()=>{theme=themeControl.value;save('docmivo.theme',theme);applyTheme()});}
+if(themeToggle)themeToggle.addEventListener('click',()=>{themeControl.value=theme==='system'?'dark':theme==='dark'?'light':'system';themeControl.dispatchEvent(new Event('change'));});
 media.addEventListener('change',()=>{if(theme==='system')applyTheme()});applyTheme();
 if(localized){
  // Snapshot only static known text; never traverse entered text, results or dynamic statuses.

@@ -48,11 +48,21 @@ export function addLocaleBoot(html,supported){
 }
 export function installSiteLocalization(dist,root=sourceRoot){
  const dict=makeDictionary(fs.readFileSync(path.join(root,'index.html'),'utf8'));
+ // Correct blanket account claims in visible text after the translation inventory is compiled.
+ const claims=new Map([
+  ['مجاني • بدون تسجيل • بدون علامة مائية','أدوات مجانية • حساب اختياري'],
+  ['مجاني • سريع • بدون تسجيل','أدوات مجانية • حساب اختياري'],
+  ['⚡ مجاني • سريع • بدون تسجيل','⚡ أدوات مجانية • حساب اختياري'],
+  ['✓ بدون تسجيل','✓ الأدوات الأساسية دون حساب']
+ ]);
+ for(const [before,after] of claims){if(dict.has(before))dict.set(after,dict.get(before));}
  const data='window.DOCMIVO_STATIC_LOCALES='+JSON.stringify(Object.fromEntries(dict)).replace(/</g,'\\u003c')+';\n';
  fs.writeFileSync(path.join(dist,'assets/js/site-static-locales.js'),data);
  const pages=[];
  for(const file of walk(dist)){
-  const rel=path.relative(dist,file).replace(/\\/g,'/'),html=fs.readFileSync(file,'utf8');
+  const rel=path.relative(dist,file).replace(/\\/g,'/');let html=fs.readFileSync(file,'utf8');
+  html=html.replace(/>([^<>]+)</g,(m,t)=>claims.has(t.trim())? '>'+t.replace(t.trim(),claims.get(t.trim()))+'<':m);
+  fs.writeFileSync(file,html);
   if(rel.startsWith('v17-preview/'))continue;
   const isHome=rel==='index.html';
   const hasExperience=html.includes('/assets/js/experience.js'),isolated=rel.startsWith('isolated-tools/');
