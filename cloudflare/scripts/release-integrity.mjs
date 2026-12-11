@@ -15,7 +15,23 @@ export function stampHtml(html){
  const hash=sha(html);
  return {hash,html:html.replace(/<\/head>/i,'<meta name="docmivo-release" content="'+hash+'"></head>')};
 }
+// Pin the exact consent script used by browsers, not only the separately probed asset.
+export function pinConsentScript(html,hash){
+ if(!/^[a-f0-9]{64}$/.test(hash))throw Error('Invalid consent asset hash');
+ return html.replace(/(<script\b[^>]*\bsrc=["'])([^"']*\/consent-manager\.js)(?:\?[^"']*)?(["'])/gi,(_all,prefix,src,quote)=>prefix+src+'?release='+hash+quote);
+}
+function pinConsentTree(dir,hash){
+ for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
+  const file=path.join(dir,entry.name);
+  if(entry.isDirectory()){if(entry.name!=='assets')pinConsentTree(file,hash);}
+  else if(entry.isFile()&&entry.name.endsWith('.html')){
+   const before=fs.readFileSync(file,'utf8'),after=pinConsentScript(before,hash);
+   if(after!==before)fs.writeFileSync(file,after);
+  }
+ }
+}
 export function stampRelease(dist){
+ pinConsentTree(dist,sha(fs.readFileSync(path.join(dist,'assets/js/consent-manager.js'))));
  const pages={},assets={};
  const home=path.join(dist,'index.html'),homeStamp=stampHtml(fs.readFileSync(home,'utf8'));pages['/']=homeStamp.hash;fs.writeFileSync(home,homeStamp.html);
  for(const dir of ['isolated-tools','ad-tool-shells']){
