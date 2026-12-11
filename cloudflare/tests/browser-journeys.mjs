@@ -2281,6 +2281,60 @@ await check('Isolated PDF and image workspaces honor theme while retaining sandb
   }
  }finally{await p.close();}
 });
+await check('Writing tool branded header and saved theme work on mobile',async()=>{
+ const p=await pageAt('/tools/word-counter',390);
+ try{
+  await p.locator('.writing-header .writing-brand').waitFor({state:'visible'});
+  await p.locator('#writing-theme').selectOption('dark');
+  await p.locator('#writing-language').selectOption('ar');
+  await p.reload({waitUntil:'domcontentloaded'});
+  assert.equal(await p.locator('html').getAttribute('data-theme'),'dark');
+  await p.waitForFunction(()=>document.documentElement.dir==='rtl');
+  assert.equal(await p.locator('.writing-brand').getAttribute('href'),'/');
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  await p.locator('#writing-language').selectOption('en');
+  assert.equal(await p.locator('html').getAttribute('dir'),'ltr');
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ }finally{await p.evaluate(()=>{localStorage.removeItem('docmivo.language');localStorage.removeItem('docmivo.theme');});await p.close();}
+});
+await check('All eight international guide routes respect saved theme and keep their language',async()=>{
+ const c=await browser.newContext({viewport:{width:390,height:844},colorScheme:'light'});
+ await c.route(AD_NETWORK,r=>r.abort());
+ await c.addInitScript(()=>{try{localStorage.setItem('docmivo.theme','dark');localStorage.setItem('docmivo.language','ar');}catch{}});
+ const p=await c.newPage();
+ try{
+  for(const slug of ['pdf-upload-size-limit','pdf-submission-checklist'])for(const lang of ['en','ar','fr','es']){
+   const route=(lang==='en'?'':'/'+lang)+'/guides/'+slug;
+   const response=await p.goto(BASE+route,{waitUntil:'domcontentloaded'});
+   assert.equal(response.status(),200,route);
+   await p.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
+   assert.equal(await p.locator('html').getAttribute('lang'),lang,route);
+   assert.equal(await p.locator('html').getAttribute('dir'),lang==='ar'?'rtl':'ltr',route);
+   assert.equal(await p.locator('link[rel=canonical]').getAttribute('href'),'https://getdocmivo.com'+route);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,route);
+  }
+ }finally{await c.close();}
+});
+await check('Mobile catalog category filters stay inside viewport in all four languages and themes',async()=>{
+ const c=await browser.newContext({viewport:{width:390,height:844}});
+ await c.route(AD_NETWORK,r=>r.abort());
+ const p=await c.newPage();
+ try{
+  for(const width of [320,390])for(const theme of ['light','dark'])for(const lang of ['ar','en','fr','es']){
+   await p.setViewportSize({width,height:844});
+   if(p.url()==='about:blank')await p.goto(BASE+'/',{waitUntil:'domcontentloaded'});
+   await p.evaluate(({lang,theme})=>{localStorage.setItem('docmivo.language',lang);localStorage.setItem('docmivo.theme',theme);},{lang,theme});
+   await p.goto(BASE+'/',{waitUntil:'domcontentloaded'});
+   await p.waitForFunction(({lang,theme})=>document.documentElement.lang===lang&&document.documentElement.dataset.theme===theme,{lang,theme});
+   const chips=p.locator('.dm-catalog-categories .chip');
+   assert.ok(await chips.count()>=7);
+   const out=await chips.evaluateAll(els=>els.filter(e=>{const b=e.getBoundingClientRect();return b.left< -1||b.right>document.documentElement.clientWidth+1;}).map(e=>e.textContent));
+   assert.deepEqual(out,[],width+' '+theme+' '+lang);
+   const layout=await p.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,offenders:[...document.querySelectorAll('body *')].filter(e=>{const b=e.getBoundingClientRect(),s=getComputedStyle(e);return b.width>0&&b.height>0&&s.visibility==='visible'&&(b.left< -1||b.right>innerWidth+1)&&s.position!=='fixed';}).slice(0,12).map(e=>({tag:e.tagName,id:e.id,classes:String(e.className).slice(0,90),left:Math.round(e.getBoundingClientRect().left),right:Math.round(e.getBoundingClientRect().right)}))}));
+   assert.ok(layout.scroll<=layout.width,width+' '+theme+' '+lang+' '+JSON.stringify(layout));
+  }
+ }finally{await c.close();}
+});
 await browser.close();
 console.log('BROWSER QA RESULT '+passed+' passed, '+failed+' failed');
 if(failed)process.exit(1);

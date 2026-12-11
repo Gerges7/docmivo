@@ -104,3 +104,34 @@ html[data-theme=dark] :is(.mobile-nav,.quick-search-panel,.guide-card,.tool-card
 :where(.tool-card,.guide-card,.ai-card,.feature,.workspace,.content-block){min-width:0;overflow-wrap:anywhere}
 @media(max-width:520px){:where(.workspace,.content-block,.writing-wrap){max-width:100%;min-width:0} .row-actions{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto} .tool-card,.guide-card,.ai-card,.btn{transition:none} .tool-card:hover,.ai-card:hover,.btn:hover{transform:none}}
+
+/* Visual audit: explicit high-contrast states for measured failures. */
+html[data-theme=dark] .dm-consent-banner a{color:#c4b5fd}
+html:not([data-theme=dark]) .dm-catalog-beta{color:#4338ca!important;background:#eef2ff!important}
+html:not([data-theme=dark]) .v17-crumbs a{color:#4338ca}
+html:not([data-theme=dark]) .tool-hero p{color:#475569}
+html:not([data-theme=dark]) :is(.dark-section,.pro-section) .section-head p{color:#dbe4f0!important}
+html[data-theme=dark] .dm-unavailable-link{color:#cbd5e1;border-color:#7889a5}
+html[data-theme=dark] div.dm-unavailable-link{background:var(--surface2);border-color:var(--border)}
+html[data-theme=dark] .dm-unavailable-label{background:#3b291b;color:#fed7aa;border-color:#b78a58}
+html[data-theme=dark] .dm-guide-status{background:var(--surface2);border-color:#7889a5}
+html[data-theme=dark] .dm-guide-status strong{color:var(--text)}
+html[data-theme=dark] .dm-guide-status p{color:var(--muted)!important}
+html[data-theme=dark] .dm-guide-status a{color:#c4b5fd!important}
+@media(max-width:760px){.categories{flex-wrap:wrap;justify-content:flex-start;overflow-x:visible;gap:6px}.categories .chip{white-space:normal;max-width:100%;min-height:44px}}
+
+/* Keep supporting copy comfortably above 4.5:1 on the light page background. */
+html:not([data-theme=dark]){--muted:#475569}
+
+/* Small screens need room for the full brand, language, theme and menu.
+   Do not hide controls or mask horizontal overflow. */
+@media(max-width:360px){
+ .nav .nav-inner{height:auto;min-height:74px;flex-wrap:wrap;padding-block:8px;align-items:center}
+ .nav .nav-inner>.brand{max-width:100%;min-width:0;font-size:20px;gap:8px}
+ .nav .nav-inner>.nav-actions{flex:1 1 100%;min-width:0;justify-content:space-between;gap:8px}
+ .nav .dm-preferences{flex:0 1 auto;flex-wrap:wrap;min-width:0}
+ .nav .nav-actions .menu-btn{min-width:44px;min-height:44px;padding:8px 12px}
+ .nav .mobile-nav.open{top:100%}
+ .dm-catalog-heading>div,.dm-quick-grid a,.hero-grid>div{min-width:0;overflow-wrap:anywhere}
+ .footer-grid>*{min-width:0;overflow-wrap:anywhere}
+}

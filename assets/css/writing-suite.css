@@ -16,3 +16,22 @@ html[data-theme=dark] .writing-wrap :is(a,button,input,select,textarea):focus-vi
  .writing-wrap button{max-width:100%;white-space:normal}
  .writing-wrap .writing-preferences{align-items:center;gap:6px 10px}
 }
+
+/* Branded workspace shell matching the public and commercial pages. */
+.writing-wrap{font-family:Inter,"Segoe UI",Tahoma,Arial,sans-serif;max-width:1040px;padding-block:20px 56px;color:var(--text)}
+.writing-header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border:1px solid var(--border);border-radius:18px;padding:12px 16px;background:var(--surface);margin-bottom:24px}
+.writing-wrap .writing-brand{display:inline-flex;gap:10px;align-items:center;font-weight:800;font-size:22px;text-decoration:none;color:var(--text)}
+.writing-brand-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#5145cd;color:#fff;font-weight:900}
+.writing-header .writing-preferences{margin:0;gap:8px 12px;min-width:0}
+.writing-header .writing-preferences label{font-size:13px;color:var(--muted)}
+.writing-header .writing-preferences select{border-radius:11px;border-color:var(--border);color:var(--text);min-width:0}
+.writing-breadcrumb{font-size:14px;color:var(--muted);margin-bottom:16px}
+.writing-wrap h1{line-height:1.25;letter-spacing:-.02em;margin-block:12px 16px}
+.writing-wrap :is(textarea,input:not([type=file]):not([type=checkbox]),select){border-radius:12px;background:var(--surface);border-color:#7889a5}
+.writing-wrap .writing-card{padding:18px;border-radius:18px}
+.writing-wrap .writing-card a{color:#4338ca;text-underline-offset:3px}
+html[data-theme=dark] .writing-wrap .writing-card a{color:#c4b5fd}
+.writing-wrap .btn-primary{background:#5145cd;color:#fff}
+html[data-theme=dark] .writing-wrap .btn-primary{background:#5140c4;color:#fff}
+.writing-wrap .writing-grid{gap:16px}
+@media(max-width:600px){.writing-header{padding:12px;gap:12px}.writing-header .writing-preferences{width:100%}.writing-header .writing-preferences select{max-width:135px}.writing-wrap{padding-inline:14px}.writing-wrap .writing-card{padding:14px}}
