@@ -525,7 +525,13 @@ await check('Consent defaults to denied and can be reopened without blocking PDF
   assert.equal(await p.locator('script[src*="adsbygoogle.js"]').count(),0);
   assert.equal(await p.locator('script[src*="highperformanceformat.com"]').count(),0);
   await p.waitForFunction(()=>document.documentElement.dataset.consentReady==='true');
-  await p.evaluate(()=>{window.__qaConsentClicks=[];window.addEventListener('click',e=>{window.__qaConsentClicks.push({tag:e.target?.tagName,id:e.target?.id,control:!!e.target?.closest?.('#privacy-settings-link')});},true);});
+  await p.evaluate(()=>{
+   window.__qaConsentClicks=[];
+   for(const type of ['pointerdown','pointerup','mousedown','mouseup','click','focusin']){
+    window.addEventListener(type,e=>{if(window.__qaConsentClicks.length<30)window.__qaConsentClicks.push({type,tag:e.target?.tagName,id:e.target?.id,control:!!e.target?.closest?.('#privacy-settings-link'),x:e.clientX,y:e.clientY,scrollY:window.scrollY});},true);
+   }
+  });
+  assert.ok((await p.locator('#privacy-settings-link').boundingBox()).height>=44,'Privacy control must have a stable 44px touch target');
   await p.locator('#privacy-settings-link').click();
   try{
    await p.locator('.dm-consent-banner').waitFor({state:'visible'});
@@ -533,7 +539,7 @@ await check('Consent defaults to denied and can be reopened without blocking PDF
    const state=await p.evaluate(()=>{
     const link=document.getElementById('privacy-settings-link'),box=document.querySelector('.dm-consent-banner');
     return {path:location.pathname,hash:location.hash,clicks:window.__qaConsentClicks||[],script:document.querySelector('script[src*="consent-manager.js"]')?.getAttribute('src'),ready:document.documentElement.dataset.consentReady,linkCount:document.querySelectorAll('#privacy-settings-link').length,
-     linkHref:link?.getAttribute('href'),bannerCount:document.querySelectorAll('.dm-consent-banner').length,
+     linkHref:link?.getAttribute('href'),rect:link?.getBoundingClientRect().toJSON(),scrollY:window.scrollY,scrollBehavior:getComputedStyle(document.documentElement).scrollBehavior,viewport:{width:innerWidth,height:innerHeight},activeTag:document.activeElement?.tagName,activeId:document.activeElement?.id,bannerCount:document.querySelectorAll('.dm-consent-banner').length,
      bannerHidden:box?.hidden,bannerDisplay:box?getComputedStyle(box).display:null,
      bannerVisibility:box?getComputedStyle(box).visibility:null,controller:typeof window.DocMivoConsent?.openSettings};
    });
@@ -552,6 +558,10 @@ await check('Consent defaults to denied and can be reopened without blocking PDF
   await p.locator('.dm-consent-banner').waitFor({state:'visible'});
   await p.locator('[data-consent-reject]').click();
   assert.equal(new URL(p.url()).hash,'');
+  await p.locator('#privacy-settings-link').focus();
+  await p.keyboard.press('Enter');
+  await p.locator('.dm-consent-banner').waitFor({state:'visible'});
+  await p.locator('[data-consent-reject]').click();
  }finally{await p.close();}
 });
 await check('Analytics library loads only with explicit analytics consent and stops after withdrawal',async()=>{
