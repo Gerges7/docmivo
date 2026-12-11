@@ -2315,6 +2315,25 @@ await check('All eight international guide routes respect saved theme and keep t
   }
  }finally{await c.close();}
 });
+await check('Mobile catalog category filters stay inside viewport in all four languages and themes',async()=>{
+ const c=await browser.newContext({viewport:{width:390,height:844}});
+ await c.route(AD_NETWORK,r=>r.abort());
+ const p=await c.newPage();
+ try{
+  for(const width of [320,390])for(const theme of ['light','dark'])for(const lang of ['ar','en','fr','es']){
+   await p.setViewportSize({width,height:844});
+   if(p.url()==='about:blank')await p.goto(BASE+'/',{waitUntil:'domcontentloaded'});
+   await p.evaluate(({lang,theme})=>{localStorage.setItem('docmivo.language',lang);localStorage.setItem('docmivo.theme',theme);},{lang,theme});
+   await p.goto(BASE+'/',{waitUntil:'domcontentloaded'});
+   await p.waitForFunction(({lang,theme})=>document.documentElement.lang===lang&&document.documentElement.dataset.theme===theme,{lang,theme});
+   const chips=p.locator('.dm-catalog-categories .chip');
+   assert.ok(await chips.count()>=7);
+   const out=await chips.evaluateAll(els=>els.filter(e=>{const b=e.getBoundingClientRect();return b.left< -1||b.right>document.documentElement.clientWidth+1;}).map(e=>e.textContent));
+   assert.deepEqual(out,[],width+' '+theme+' '+lang);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  }
+ }finally{await c.close();}
+});
 await browser.close();
 console.log('BROWSER QA RESULT '+passed+' passed, '+failed+' failed');
 if(failed)process.exit(1);
