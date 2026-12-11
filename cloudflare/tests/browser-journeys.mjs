@@ -20,6 +20,14 @@ async function check(name,fn){
  try{await fn();passed++;console.log('PASS '+name);}
  catch(error){failed++;console.error('FAIL '+name+': '+(error.stack||error));}
 }
+async function chooseSharedTheme(p,id,target){
+ const toggle=p.locator(id+'-toggle');
+ for(let i=0;i<3;i++){
+  if(await p.locator('html').getAttribute('data-theme-preference')===target)return;
+  await toggle.click();
+ }
+ assert.equal(await p.locator('html').getAttribute('data-theme-preference'),target);
+}
 async function pageAt(route,width=1280){
  const page=await context.newPage();
  await page.setViewportSize({width,height:800});
@@ -67,15 +75,7 @@ const pdfReferenceManifest=fixtureManifest();
 const referenceInputs=new Map(referenceFixtures().map(f=>[f.id,f]));
 const benchmarkResults=[];
 for(const c of referenceCases){
- async function chooseSharedTheme(p,id,target){
- const toggle=p.locator(id+'-toggle');
- for(let i=0;i<3;i++){
-  if(await p.locator('html').getAttribute('data-theme-preference')===target)return;
-  await toggle.click();
- }
- assert.equal(await p.locator('html').getAttribute('data-theme-preference'),target);
-}
-await check('V20 PDF reference '+c.id,async()=>{
+ await check('V20 PDF reference '+c.id,async()=>{
   const start=Date.now(),row={id:c.id,slug:c.slug,inputHashes:c.inputs.map(id=>referenceInputs.get(id).sha256),passed:false};
   try{
    const files=c.inputs.map(id=>{const f=referenceInputs.get(id);return {name:f.filename,mimeType:'application/pdf',buffer:f.bytes}});
