@@ -18,13 +18,35 @@ export function normalizePublicShell(html){
  out=out.replace(/<div class="topbar">[\s\S]*?<\/div><\/div>/,'');
  return out.replace('</head>','<link rel="stylesheet" href="/assets/css/global-shell.css"></head>');
 }
+// Fixed-language guides keep crawlable alternate links and never auto-translate article text.
+const guideLabels={en:['Tools','Guides','Account','Pricing','About','Privacy','Language','Theme'],ar:['الأدوات','الأدلة','الحساب','الأسعار','عن الموقع','الخصوصية','اللغة','المظهر'],fr:['Outils','Guides','Compte','Tarifs','À propos','Confidentialité','Langue','Thème'],es:['Herramientas','Guías','Cuenta','Tarifas','Acerca de','Privacidad','Idioma','Tema']};
+export function normalizeGuideShell(html){
+ if(!/<header class="container (?:english-nav|intl-nav)">/.test(html))return html;
+ const lang=html.match(/<html\b[^>]*\blang="(ar|en|fr|es)"/)?.[1]||'en',t=guideLabels[lang];
+ const links=['/#tools','/guides','/account?lang='+lang,'/pricing?lang='+lang,'/about','/privacy'].map((href,i)=>'<a href="'+href+'">'+t[i]+'</a>').join('');
+ const alternatives=[...html.matchAll(/<link rel="alternate" hreflang="(ar|en|fr|es)" href="https:\/\/getdocmivo\.com(\/[^"]+)">/g)];
+ const names={ar:'العربية',en:'English',fr:'Français',es:'Español'};
+ const language=alternatives.length===4?'<select id="dm-guide-language" aria-label="'+t[6]+'">'+alternatives.map(([,code,href])=>'<option value="'+code+'" data-route="'+href+'"'+(code===lang?' selected':'')+'>'+names[code]+'</option>').join('')+'</select>':'';
+ const header='<header class="dm-global-header"><div class="dm-global-inner"><a class="dm-global-brand" href="/"><span class="dm-global-mark" aria-hidden="true">D</span>DocMivo</a><nav class="dm-global-links" aria-label="DocMivo">'+links+'</nav><div class="dm-global-actions">'+language+'<button type="button" id="dm-guide-theme" class="dm-global-theme" aria-label="'+t[7]+'" disabled>◐</button></div></div></header>';
+ let out=html.replace(/<header class="container (?:english-nav|intl-nav)">[\s\S]*?<\/header>/,header);
+ if(!out.includes('/assets/js/theme-bootstrap.js'))out=out.replace('</head>','<script src="/assets/js/theme-bootstrap.js"></script></head>');
+ return out.replace('</head>','<link rel="stylesheet" href="/assets/css/global-shell.css"></head>');
+}
+// Retain every existing footer resource, legal link and consent setting control.
+export function normalizeFooter(html){
+ if(!html.includes('dm-global-header')||html.includes('dm-global-footer'))return html;
+ return html.replace(/<footer\b([^>]*)>([\s\S]*?)<\/footer>/i,(all,attrs,body)=>{
+  const cls=/\bclass="([^"]*)"/.test(attrs)?attrs.replace(/\bclass="([^"]*)"/,'class="$1 dm-global-footer dm-global-footer-legacy"'):attrs+' class="dm-global-footer dm-global-footer-legacy"';
+  return '<footer'+cls+'><div class="dm-global-footer-content">'+body+'</div></footer>';
+ });
+}
 function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):e.name.endsWith('.html')?[path.join(dir,e.name)]:[])}
 export function installGlobalShell(dist){
  let count=0;
  for(const file of walk(dist)){
   const rel=path.relative(dist,file).split(path.sep).join('/');
   if(/^(isolated-tools|v17-preview|assets)\//.test(rel))continue;
-  const before=fs.readFileSync(file,'utf8'),after=normalizePublicShell(before);
+  const before=fs.readFileSync(file,'utf8'),after=normalizeFooter(normalizeGuideShell(normalizePublicShell(before)));
   if(after!==before){fs.writeFileSync(file,after);count++;}
  }
  console.log('Global public header normalized: '+count+' pages');
