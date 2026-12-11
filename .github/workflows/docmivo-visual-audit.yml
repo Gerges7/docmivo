@@ -64,4 +64,5 @@ jobs:
           path: |
             cloudflare/qa-artifacts/visual/
             cloudflare/visual-worker.log
+            cloudflare/shell-coverage.json
           retention-days: 7
