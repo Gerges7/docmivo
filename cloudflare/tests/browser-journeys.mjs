@@ -2361,6 +2361,25 @@ await check('Public, account and writing pages share navigation and control geom
   }
  }finally{await c.close();}
 });
+await check('Static guide shell preserves real language links and shared theme geometry',async()=>{
+ const c=await browser.newContext({viewport:{width:390,height:844},colorScheme:'light'});
+ await c.route(AD_NETWORK,r=>r.abort());
+ await c.addInitScript(()=>{try{if(!localStorage.getItem('docmivo.theme'))localStorage.setItem('docmivo.theme','system');}catch{}});
+ const p=await c.newPage();
+ try{
+  await p.goto(BASE+'/guides/pdf-upload-size-limit',{waitUntil:'domcontentloaded'});
+  await p.locator('#dm-guide-theme').click();
+  assert.equal(await p.locator('html').getAttribute('data-theme'),'dark');
+  assert.equal(await p.locator('#dm-guide-theme').evaluate(e=>Math.round(e.getBoundingClientRect().height)),44);
+  assert.equal(await p.locator('#dm-guide-language').evaluate(e=>Math.round(e.getBoundingClientRect().height)),44);
+  await Promise.all([p.waitForURL('**/fr/guides/pdf-upload-size-limit'),p.locator('#dm-guide-language').selectOption('fr')]);
+  assert.equal(await p.locator('html').getAttribute('lang'),'fr');
+  assert.equal(await p.locator('html').getAttribute('data-theme'),'dark');
+  assert.equal(await p.locator('link[rel=canonical]').getAttribute('href'),'https://getdocmivo.com/fr/guides/pdf-upload-size-limit');
+  assert.equal(await p.locator('footer.dm-global-footer').count(),1);
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ }finally{await c.close();}
+});
 await browser.close();
 console.log('BROWSER QA RESULT '+passed+' passed, '+failed+' failed');
 if(failed)process.exit(1);
