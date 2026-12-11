@@ -35,3 +35,12 @@ html[data-theme=dark] .writing-wrap .writing-card a{color:#c4b5fd}
 html[data-theme=dark] .writing-wrap .btn-primary{background:#5140c4;color:#fff}
 .writing-wrap .writing-grid{gap:16px}
 @media(max-width:600px){.writing-header{padding:12px;gap:12px}.writing-header .writing-preferences{width:100%}.writing-header .writing-preferences select{max-width:135px}.writing-wrap{padding-inline:14px}.writing-wrap .writing-card{padding:14px}}
+
+body:has(>.writing-header.dm-global-header){min-height:100vh;display:flex;flex-direction:column}
+body:has(>.writing-header.dm-global-header)>.writing-wrap{flex:1;width:min(1040px,100%);padding:32px 16px 56px}
+.writing-tool-surface{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:clamp(14px,3vw,24px);box-shadow:var(--shadow);min-width:0;margin-block:20px}
+.writing-tool-surface>label:first-child{margin-top:0}
+.writing-tool-surface button:not(.chip){padding:0 16px;min-height:44px;border-radius:11px;font-size:14px;line-height:1.4}
+.writing-tool-surface textarea{min-height:180px}
+.writing-tool-surface :is(p,pre){overflow-wrap:anywhere}
+@media(max-width:480px){body:has(>.writing-header.dm-global-header)>.writing-wrap{padding:20px 14px 32px}.writing-tool-surface{padding:14px}}
