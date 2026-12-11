@@ -7,3 +7,6 @@ export const languages=['ar','en','fr','es'];
 
 homePhrases.set('حسابي',['My account','Mon compte','Mi cuenta']);
 homePhrases.set('الخطط والأسعار',['Plans and pricing','Offres et tarifs','Planes y precios']);
+
+// Revised Arabic source claims retain the four-language marketing translations.
+for(const [oldText,newText] of [['مجاني • بدون تسجيل • بدون علامة مائية','أدوات مجانية • حساب اختياري'],['⚡ مجاني • سريع • بدون تسجيل','⚡ أدوات مجانية • حساب اختياري'],['✓ بدون تسجيل','✓ الأدوات الأساسية دون حساب']])if(homePhrases.has(oldText))homePhrases.set(newText,homePhrases.get(oldText));
