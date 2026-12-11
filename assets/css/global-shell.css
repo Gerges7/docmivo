@@ -40,3 +40,12 @@ html[data-theme=dark] .dm-global-header .dm-global-actions :is(select,button,a.b
  .dm-global-header .mobile-nav a{color:var(--text);font-size:14px}
 }
 @media(max-width:360px){.dm-global-header .dm-global-actions,.writing-header .writing-preferences.dm-global-actions{flex-basis:100%;justify-content:flex-start}}
+
+/* Preserve richer legacy footer navigation, within the same shell width and palette. */
+.dm-global-footer-legacy{width:100%;max-width:none;box-sizing:border-box;margin:0;padding:24px 0;background:var(--surface);color:var(--muted)}
+.dm-global-footer-legacy>.dm-global-footer-content{display:block;max-width:1180px}
+.dm-global-footer-content>.container{width:100%;max-width:none}
+.dm-global-footer-content :is(.footer-grid,.footer-bottom){width:100%}
+.dm-global-footer-content a{color:var(--text)}
+.dm-global-footer-content h2{font-size:16px}
+.dm-global-header .dm-global-inner>nav.dm-global-links{margin:0}
