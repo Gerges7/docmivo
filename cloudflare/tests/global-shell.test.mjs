@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalizePublicShell} from '../scripts/global-shell.mjs';
+import {normalizePublicShell,normalizeGuideShell,normalizeFooter} from '../scripts/global-shell.mjs';
 test('Public header normalization preserves existing menu and tool controls',()=>{
  const html='<html><head></head><body><div class="topbar"><div class="container">Legacy claim</div></div><nav class="nav"><div class="container nav-inner"><a class="brand" href="/"><span class="brand-mark">D</span>DocMivo</a><div class="nav-links"><a href="/guides">Guides</a></div><div class="nav-actions"><a class="btn btn-ghost" href="/#tools">All tools</a><button class="menu-btn">Menu</button></div></div><div class="mobile-nav"></div></nav><main><input id="fileInput"></main><script defer src="/assets/js/experience.js"></script></body></html>';
  const out=normalizePublicShell(html);
@@ -12,4 +12,14 @@ test('Public header normalization preserves existing menu and tool controls',()=
 test('Isolated processing markup is untouched',()=>{
  const html='<html><head></head><body><main><input id="fileInput"></main></body></html>';
  assert.equal(normalizePublicShell(html),html);
+});
+
+test('Fixed guide preserves content, actual alternate URLs and consent footer',()=>{
+ const alternate=['en','ar','fr','es'].map(l=>'<link rel="alternate" hreflang="'+l+'" href="https://getdocmivo.com'+(l==='en'?'':'/'+l)+'/guides/example">').join('');
+ const html='<html lang="fr" dir="ltr"><head>'+alternate+'</head><body><header class="container intl-nav">Old navigation</header><main><article><h1>Guide français</h1><a hreflang="en" href="/guides/example">English</a></article></main><footer class="container intl-nav"><a href="/privacy">Confidentialité</a><a id="privacy-settings-link" href="#">Choices</a></footer></body></html>';
+ const out=normalizeFooter(normalizeGuideShell(html));
+ assert.match(out,/dm-global-header/);assert.match(out,/id="dm-guide-language"/);assert.match(out,/data-route="\/fr\/guides\/example" selected/);assert.match(out,/id="dm-guide-theme"/);
+ assert.ok(out.includes(alternate));assert.match(out,/<h1>Guide français<\/h1>/);assert.match(out,/hreflang="en" href="\/guides\/example"/);
+ assert.match(out,/dm-global-footer-legacy/);assert.match(out,/id="privacy-settings-link"/);
+ assert.equal(normalizeFooter(normalizeGuideShell(out)),out);
 });
