@@ -12,7 +12,7 @@ test('shared account and pricing shell uses site theme, brand and localized navi
   const html=await r.text();
   assert.equal(r.status,200);
   assert.match(html,/name="docmivo-design" content="commercial-v1"/);
-  assert.match(html,/class="dm-commercial-brand"/);
+  assert.match(html,/class="dm-commercial-brand dm-global-brand"/);
   assert.match(html,/id="dm-commercial-theme"/);assert.match(html,/id="dm-commercial-language"/);
   assert.match(html,new RegExp('lang="'+lang+'" dir="'+(lang==='ar'?'rtl':'ltr')+'"'));
   assert.ok(html.includes(commercialCss));
@@ -45,7 +45,7 @@ test('finance and sandbox use same shell while retaining functional controls',as
   const finance=financePage(lang,snapshot,new Headers());
   const billing=sandboxBillingPage(lang,'test_synthetic',new Headers());
   const f=await finance.text(),b=await billing.text();
-  for(const html of [f,b]){assert.ok(html.includes(commercialCss));assert.match(html,/id="dm-commercial-theme"/);assert.match(html,/class="dm-commercial-brand"/);}
+  for(const html of [f,b]){assert.ok(html.includes(commercialCss));assert.match(html,/id="dm-commercial-theme"/);assert.match(html,/class="dm-commercial-brand dm-global-brand"/);}
   assert.match(f,/name="confirmed"/);assert.match(f,/format=csv/);assert.match(f,/hreflang="fr"/);
   assert.match(b,/id="dm-monthly"/);assert.match(b,/id="dm-test-credits"/);
   assert.match(billing.headers.get('Content-Security-Policy'),/frame-ancestors 'none'/);
