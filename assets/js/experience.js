@@ -15,6 +15,10 @@
   // All entries are reviewed UI labels, not automatic translation of substantive guidance.
   const phrases={
     'الأدوات':['Tools','Outils','Herramientas'],
+    'الحساب':['Account','Compte','Cuenta'],
+    'الأسعار':['Pricing','Tarifs','Precios'],
+    'أدوات مجانية • حساب اختياري':['Free tools • Optional accounts','Outils gratuits • Compte facultatif','Herramientas gratuitas • Cuenta opcional'],
+    '✓ الأدوات الأساسية دون حساب':['✓ Basic tools without an account','✓ Outils de base sans compte','✓ Herramientas básicas sin cuenta'],
     'الأدوات الذكية':['AI tools','Outils IA','Herramientas IA'],
     'الدلائل':['Guides','Guides','Guías'],
     'الأدلة':['Guides','Guides','Guías'],
