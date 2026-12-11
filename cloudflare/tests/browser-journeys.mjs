@@ -514,18 +514,25 @@ await check('Consent defaults to denied and can be reopened without blocking PDF
   assert.equal(await p.locator('#dm-consent-ads').isVisible(),false);
   await p.locator('[data-consent-reject]').click();
   await p.waitForFunction(()=>JSON.parse(localStorage.getItem('docmivo:consent:v1')||'null')?.ads===false);
+  const expectedConsentHash=JSON.parse(fs.readFileSync(path.join(DIST,'assets/docmivo-release.json'),'utf8')).assets['/assets/js/consent-manager.js'];
+  const consentResponse=p.waitForResponse(r=>new URL(r.url()).pathname==='/assets/js/consent-manager.js',{timeout:30000});
   await p.goto(BASE+'/tools/merge-pdf',{waitUntil:'domcontentloaded'});
+  const loadedConsent=await consentResponse;
+  assert.equal(loadedConsent.status(),200,'Browser consent script HTTP status');
+  assert.equal(new URL(loadedConsent.url()).searchParams.get('release'),expectedConsentHash,'Browser loaded an unpinned or stale consent script URL');
+  assert.equal(createHash('sha256').update(await loadedConsent.body()).digest('hex'),expectedConsentHash,'Browser received stale consent script bytes');
   assert.equal(await p.locator('.dm-consent-banner').count(),0,'Consent banner should not cover interactive tool pages');
   assert.equal(await p.locator('script[src*="adsbygoogle.js"]').count(),0);
   assert.equal(await p.locator('script[src*="highperformanceformat.com"]').count(),0);
   await p.waitForFunction(()=>document.documentElement.dataset.consentReady==='true');
+  await p.evaluate(()=>{window.__qaConsentClicks=[];window.addEventListener('click',e=>{window.__qaConsentClicks.push({tag:e.target?.tagName,id:e.target?.id,control:!!e.target?.closest?.('#privacy-settings-link')});},true);});
   await p.locator('#privacy-settings-link').click();
   try{
    await p.locator('.dm-consent-banner').waitFor({state:'visible'});
   }catch(error){
    const state=await p.evaluate(()=>{
     const link=document.getElementById('privacy-settings-link'),box=document.querySelector('.dm-consent-banner');
-    return {path:location.pathname,ready:document.documentElement.dataset.consentReady,linkCount:document.querySelectorAll('#privacy-settings-link').length,
+    return {path:location.pathname,hash:location.hash,clicks:window.__qaConsentClicks||[],script:document.querySelector('script[src*="consent-manager.js"]')?.getAttribute('src'),ready:document.documentElement.dataset.consentReady,linkCount:document.querySelectorAll('#privacy-settings-link').length,
      linkHref:link?.getAttribute('href'),bannerCount:document.querySelectorAll('.dm-consent-banner').length,
      bannerHidden:box?.hidden,bannerDisplay:box?getComputedStyle(box).display:null,
      bannerVisibility:box?getComputedStyle(box).visibility:null,controller:typeof window.DocMivoConsent?.openSettings};
@@ -541,6 +548,10 @@ await check('Consent defaults to denied and can be reopened without blocking PDF
   await p.locator('#privacy-settings-link').click();
   await p.locator('.dm-consent-banner').waitFor({state:'visible'});
   await p.locator('[data-consent-reject]').click();
+  await p.evaluate(()=>{location.hash='privacy-settings';});
+  await p.locator('.dm-consent-banner').waitFor({state:'visible'});
+  await p.locator('[data-consent-reject]').click();
+  assert.equal(new URL(p.url()).hash,'');
  }finally{await p.close();}
 });
 await check('Analytics library loads only with explicit analytics consent and stops after withdrawal',async()=>{
