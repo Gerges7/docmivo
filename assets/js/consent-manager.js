@@ -117,6 +117,9 @@
     try{localStorage.setItem(KEY,JSON.stringify(prefs));}catch(e){}
     var box=document.querySelector('.dm-consent-banner');
     if(box)box.hidden=true;
+    if(location.hash==='#privacy-settings'){
+      try{history.replaceState(history.state,'',location.pathname+location.search);}catch(e){}
+    }
     updateTags(prefs);
   }
   function shouldPrompt(){
