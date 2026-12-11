@@ -2330,7 +2330,8 @@ await check('Mobile catalog category filters stay inside viewport in all four la
    assert.ok(await chips.count()>=7);
    const out=await chips.evaluateAll(els=>els.filter(e=>{const b=e.getBoundingClientRect();return b.left< -1||b.right>document.documentElement.clientWidth+1;}).map(e=>e.textContent));
    assert.deepEqual(out,[],width+' '+theme+' '+lang);
-   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   const layout=await p.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,offenders:[...document.querySelectorAll('body *')].filter(e=>{const b=e.getBoundingClientRect(),s=getComputedStyle(e);return b.width>0&&b.height>0&&s.visibility==='visible'&&(b.left< -1||b.right>innerWidth+1)&&s.position!=='fixed';}).slice(0,12).map(e=>({tag:e.tagName,id:e.id,classes:String(e.className).slice(0,90),left:Math.round(e.getBoundingClientRect().left),right:Math.round(e.getBoundingClientRect().right)}))}));
+   assert.ok(layout.scroll<=layout.width,width+' '+theme+' '+lang+' '+JSON.stringify(layout));
   }
  }finally{await c.close();}
 });
