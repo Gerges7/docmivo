@@ -25,3 +25,18 @@ html[data-theme=dark] .dm-global-header .dm-global-actions :is(select,button,a.b
 :where(.workspace,.v17-wrap,.writing-wrap) :is(.btn,.v17-btn,button:not(.v17-color-preset):not(.dm-global-theme):not(.chip)){min-height:44px;border-radius:11px;font-size:14px;line-height:1.4;max-width:100%;white-space:normal}
 @media(max-width:900px){.dm-global-header .dm-global-inner{gap:8px 12px}.dm-global-header .dm-global-links{order:3;flex-basis:100%;justify-content:flex-start;gap:4px 14px}.dm-global-header .dm-global-links a{padding:6px 0}.dm-global-header .dm-global-brand{font-size:20px}}
 @media(max-width:360px){.dm-global-header .dm-global-inner{gap:8px}.dm-global-header .dm-global-actions{flex-basis:100%;justify-content:flex-start}.dm-global-header .dm-global-links{gap:4px 10px}}
+
+/* Existing page-specific selectors must not override the shared header. */
+.writing-header.dm-global-header{display:block;padding:0;margin:0;border-radius:0;border-inline:0;border-top:0}
+.writing-header .writing-preferences.dm-global-actions{margin:0;width:auto;gap:8px}
+.writing-header .writing-brand.dm-global-brand{color:var(--text)}
+.dm-global-header .dm-global-actions .dm-global-theme[aria-pressed=true]{color:var(--text)}
+.dm-global-header .dm-global-actions .dm-preferences{flex-shrink:0}
+.dm-global-header .menu-btn{display:none}
+@media(max-width:720px){
+ .dm-global-header:has(.menu-btn) .dm-global-links{display:none}
+ .dm-global-header .nav-actions .menu-btn{display:inline-flex;min-width:44px;align-items:center;justify-content:center}
+ .dm-global-header .mobile-nav.open{top:100%;background:var(--surface)}
+ .dm-global-header .mobile-nav a{color:var(--text);font-size:14px}
+}
+@media(max-width:360px){.dm-global-header .dm-global-actions,.writing-header .writing-preferences.dm-global-actions{flex-basis:100%;justify-content:flex-start}}
