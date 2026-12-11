@@ -25,7 +25,7 @@ test('Fixed guide preserves content, actual alternate URLs and consent footer',(
 });
 
 test('Legacy image and QR guides receive the shared shell without changing article content',()=>{
- const body='<main class="v17-wrap"><header class="v17-intro"><h1>دليل</h1></header><article class="v17-content"><p>Original content</p></article></main>';
+ const body='<main class="v17-wrap" id="main-content"><header class="v17-intro"><h1>دليل</h1></header><article class="v17-content"><p>Original content</p></article></main>';
  const html='<html lang="ar" dir="rtl"><head><meta name="robots" content="noindex,follow"></head><body>'+body+'<script defer src="/assets/js/experience.js"></script></body></html>';
  for(const rel of ['guides/image-optimization-guide.html','guides/qr-code-guide.html']){
   const out=normalizeLegacyGuide(html,rel);
