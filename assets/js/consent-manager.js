@@ -125,10 +125,16 @@
   }
   function init(){
     var link=document.getElementById('privacy-settings-link');
-    if(link){
-      link.style.display='inline';
-      link.addEventListener('click',function(event){event.preventDefault();show();});
-    }
+    if(link)link.style.display='inline';
+    // Delegate to the document: localized or regenerated footer links retain
+    // their action even if the original node is replaced after initialization.
+    document.addEventListener('click',function(event){
+      var target=event.target;
+      var control=target&&typeof target.closest==='function'&&target.closest('#privacy-settings-link');
+      if(!control)return;
+      event.preventDefault();
+      show();
+    },true);
     window.DocMivoConsent={get:read,openSettings:show};
     document.documentElement.dataset.consentReady='true';
     var saved=read();
