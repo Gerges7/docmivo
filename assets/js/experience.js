@@ -121,7 +121,7 @@
     });
     languageSelect=select;
     const btn=document.createElement('button');
-    btn.type='button';btn.className='dm-theme-button';btn.setAttribute('aria-label','Theme');
+    btn.type='button';btn.className='dm-theme-button dm-global-theme';btn.setAttribute('aria-label','Theme');
     btn.addEventListener('click',()=>{
       const next=theme==='system'?'dark':theme==='dark'?'light':'system';
       setTheme(next,true);
