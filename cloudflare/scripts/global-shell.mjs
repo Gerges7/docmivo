@@ -43,10 +43,11 @@ export function normalizeFooter(html){
 // The two original image/QR articles use an old headerless v17 template.
 export function normalizeLegacyGuide(html,rel){
  if(!['guides/image-optimization-guide.html','guides/qr-code-guide.html'].includes(rel)||html.includes('dm-global-header'))return html;
- if(!html.includes('<main class="v17-wrap">')||!html.includes('/assets/js/experience.js'))throw Error('Unexpected legacy guide template: '+rel);
+ const main=/<main\b(?=[^>]*\bclass="[^"]*\bv17-wrap\b[^"]*")[^>]*>/i;
+ if(!main.test(html)||!html.includes('/assets/js/experience.js'))throw Error('Unexpected legacy guide template: '+rel+' (main='+main.test(html)+', experience='+html.includes('/assets/js/experience.js')+')');
  const header='<nav class="nav"><div class="container nav-inner"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">D</span><span>DocMivo</span></a><div class="nav-links"><a href="/guides">الأدلة</a></div><div class="nav-actions"></div></div></nav>';
  const footer='<footer class="footer"><div class="container"><a href="/">DocMivo</a> · <a href="/guides">الأدلة</a> · <a href="/privacy">الخصوصية</a> · <a href="/contact">تواصل معنا</a> · <a href="/cookies">ملفات الارتباط</a></div></footer>';
- let out=html.replace('<main class="v17-wrap">',header+'<main class="v17-wrap">');
+ let out=html.replace(main,tag=>header+tag);
  if(!/<footer\b/.test(out))out=out.replace('</main>','</main>'+footer);
  return normalizeFooter(normalizePublicShell(out));
 }
