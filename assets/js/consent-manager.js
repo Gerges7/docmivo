@@ -129,11 +129,29 @@
   function init(){
     var link=document.getElementById('privacy-settings-link');
     if(link){link.style.display='flex';link.style.alignItems='center';link.style.minHeight='44px';link.style.width='fit-content';link.style.maxWidth='100%';link.style.scrollMarginBlock='100px 24px';link.setAttribute('href','#privacy-settings');}
+    // Keep privacy settings within reach before entering a sandboxed workspace.
+    // Never attach controls to the child frame or expose its contents.
+    var frame=document.querySelector('iframe.dm-isolated-image-frame');
+    if(frame&&link){
+      var shortcut=document.createElement('button');
+      shortcut.type='button';
+      shortcut.className='btn btn-ghost';
+      shortcut.setAttribute('data-dm-privacy-shortcut','');
+      shortcut.style.minHeight='44px';
+      shortcut.style.marginBlock='8px 12px';
+      function updateShortcut(){
+        var labels={ar:'إعدادات الخصوصية',en:'Privacy settings',fr:'Paramètres de confidentialité',es:'Configuración de privacidad'};
+        shortcut.textContent=labels[(document.documentElement.lang||'ar').split('-')[0]]||labels.en;
+      }
+      updateShortcut();
+      document.addEventListener('docmivo:languagechange',updateShortcut);
+      frame.parentNode.insertBefore(shortcut,frame);
+    }
     // Delegate to the document: localized or regenerated footer links retain
     // their action even if the original node is replaced after initialization.
     document.addEventListener('click',function(event){
       var target=event.target;
-      var control=target&&typeof target.closest==='function'&&target.closest('#privacy-settings-link');
+      var control=target&&typeof target.closest==='function'&&target.closest('#privacy-settings-link,[data-dm-privacy-shortcut]');
       if(!control)return;
       event.preventDefault();
       show();
