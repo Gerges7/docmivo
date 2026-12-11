@@ -40,13 +40,13 @@ dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 16px}d
 `;
 export function commercialShell(html,lang,page){
  if(!Object.hasOwn(labels,lang))lang='en';
- const t=labels[lang],links=[['/#tools',t[0]],['/guides',t[1]],['/account?lang='+lang,t[2]],['/pricing?lang='+lang,t[3]]];
+ const t=labels[lang],about={en:'About',ar:'عن الموقع',fr:'À propos',es:'Acerca de'}[lang],links=[['/#tools',t[0]],['/guides',t[1]],['/account?lang='+lang,t[2]],['/pricing?lang='+lang,t[3]],['/about',about],['/privacy',t[8]]];
  const nav=links.map(([href,label])=>'<a href="'+href+'"'+(href.startsWith('/'+page+'?')?' aria-current="page"':'')+'>'+label+'</a>').join('');
- const theme='<div class="dm-commercial-controls"><label for="dm-commercial-theme">'+t[4]+'</label><select id="dm-commercial-theme" disabled>'+['system','light','dark'].map((v,i)=>'<option value="'+v+'">'+t[i+5]+'</option>').join('')+'</select></div>';
+ const theme='<div class="dm-commercial-controls"><label for="dm-commercial-theme">'+t[4]+'</label><select id="dm-commercial-theme" disabled hidden>'+['system','light','dark'].map((v,i)=>'<option value="'+v+'">'+t[i+5]+'</option>').join('')+'</select><button type="button" class="dm-global-theme" id="dm-commercial-theme-toggle" aria-label="'+t[4]+'" disabled>◐</button></div>';
  const languageLabel={en:'Language',ar:'اللغة',fr:'Langue',es:'Idioma'}[lang];
  const language='<div class="dm-commercial-controls" id="dm-commercial-language-wrap" hidden><label for="dm-commercial-language">'+languageLabel+'</label><select id="dm-commercial-language">'+[['ar','العربية'],['en','English'],['fr','Français'],['es','Español']].map(([code,name])=>'<option value="'+code+'"'+(code===lang?' selected':'')+'>'+name+'</option>').join('')+'</select></div>';
- const header='<header class="dm-commercial-header"><div class="dm-commercial-nav"><a class="dm-commercial-brand" href="/"><span class="dm-commercial-mark" aria-hidden="true">D</span><span>DocMivo</span></a><nav class="dm-commercial-links" aria-label="DocMivo">'+nav+'</nav><div class="dm-commercial-preferences">'+language+theme+'</div></div></header>';
- const footer='<footer class="dm-commercial-footer"><div><strong>DocMivo</strong><span><a href="/privacy">'+t[8]+'</a> · <a href="/contact">'+t[9]+'</a></span></div></footer>';
+ const header='<header class="dm-commercial-header dm-global-header"><div class="dm-commercial-nav dm-global-inner"><a class="dm-commercial-brand dm-global-brand" href="/"><span class="dm-commercial-mark dm-global-mark" aria-hidden="true">D</span><span>DocMivo</span></a><nav class="dm-commercial-links dm-global-links" aria-label="DocMivo">'+nav+'</nav><div class="dm-commercial-preferences dm-global-actions">'+language+theme+'</div></div></header>';
+ const footer='<footer class="dm-commercial-footer dm-global-footer"><div><strong>DocMivo</strong><span><a href="/privacy">'+t[8]+'</a> · <a href="/contact">'+t[9]+'</a></span></div></footer>';
  if(!/<style>[\s\S]*?<\/style>/.test(html)||!html.includes('<body>')||!html.includes('</body>'))throw Error('commercial_shell_structure');
- return html.replace(/<style>[\s\S]*?<\/style>/,'<meta name="docmivo-design" content="commercial-v1"><script src="/assets/js/commercial-theme.js"></script><style>'+commercialCss+'</style>').replace('<body>','<body>'+header).replace('</body>',footer+'</body>');
+ return html.replace(/<style>[\s\S]*?<\/style>/,'<meta name="docmivo-design" content="commercial-v1"><script src="/assets/js/commercial-theme.js"></script><style>'+commercialCss+'</style><link rel="stylesheet" href="/assets/css/global-shell.css">').replace('<body>','<body>'+header).replace('</body>',footer+'</body>');
 }
