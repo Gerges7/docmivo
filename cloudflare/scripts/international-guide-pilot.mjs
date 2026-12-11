@@ -34,6 +34,10 @@ export function buildInternationalGuide(dist){
   if(!html.includes('</head>')||!html.includes('<article class="prose">')||html.includes('hreflang='))throw Error('International guide anchors missing or already processed: '+cluster.slug);
   if(/<meta[^>]*noindex/i.test(html)||!xml.includes('<loc>'+origin+urls.en+'</loc>'))throw Error('English guide must already be indexable');
   html=html.replace('</head>',alternateLinks(urls)+'</head>').replace('<article class="prose">','<article class="prose">'+switcher('en','Language',urls));
+  if(!html.includes('data-docmivo-experience')&&!html.includes('/assets/js/theme-bootstrap.js')){
+   html=html.replace('</head>','<script src="/assets/js/theme-bootstrap.js"></script></head>');
+  }
+  if(!html.includes('/assets/css/experience.css'))html=html.replace('</head>','<link rel="stylesheet" href="/assets/css/experience.css"></head>');
   outputs.push([english,html]);
   for(const lang of ['ar','fr','es']){
    const file=path.join(dist,urls[lang].slice(1)+'.html');
