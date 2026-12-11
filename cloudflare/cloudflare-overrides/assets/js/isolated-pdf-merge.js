@@ -83,4 +83,5 @@ run.addEventListener('click',async()=>{
  finally{busy=false;render();}
 });
 render();
+document.body.dataset.mergeReady='true';
 })();
