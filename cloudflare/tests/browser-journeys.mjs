@@ -2297,6 +2297,24 @@ await check('Writing tool branded header and saved theme work on mobile',async()
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  }finally{await p.evaluate(()=>{localStorage.removeItem('docmivo.language');localStorage.removeItem('docmivo.theme');});await p.close();}
 });
+await check('All eight international guide routes respect saved theme and keep their language',async()=>{
+ const c=await browser.newContext({viewport:{width:390,height:844},colorScheme:'light'});
+ await c.route(AD_NETWORK,r=>r.abort());
+ await c.addInitScript(()=>{try{localStorage.setItem('docmivo.theme','dark');localStorage.setItem('docmivo.language','ar');}catch{}});
+ const p=await c.newPage();
+ try{
+  for(const slug of ['pdf-upload-size-limit','pdf-submission-checklist'])for(const lang of ['en','ar','fr','es']){
+   const route=(lang==='en'?'':'/'+lang)+'/guides/'+slug;
+   const response=await p.goto(BASE+route,{waitUntil:'domcontentloaded'});
+   assert.equal(response.status(),200,route);
+   await p.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
+   assert.equal(await p.locator('html').getAttribute('lang'),lang,route);
+   assert.equal(await p.locator('html').getAttribute('dir'),lang==='ar'?'rtl':'ltr',route);
+   assert.equal(await p.locator('link[rel=canonical]').getAttribute('href'),'https://getdocmivo.com'+route);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,route);
+  }
+ }finally{await c.close();}
+});
 await browser.close();
 console.log('BROWSER QA RESULT '+passed+' passed, '+failed+' failed');
 if(failed)process.exit(1);
