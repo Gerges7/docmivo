@@ -49,3 +49,9 @@ html[data-theme=dark] .dm-catalog :is(a,button,input):focus-visible,html[data-th
 .dm-workspace-item button{border:0;border-inline-start:1px solid var(--border);background:transparent;color:var(--text);min-width:44px;min-height:44px;cursor:pointer}
 .dm-local-workspace #dmRememberTools{width:18px;height:18px;vertical-align:middle}
 @media(max-width:480px){.dm-workspace-actions label{flex-basis:100%}.dm-workspace-actions select{flex-basis:60%}.dm-local-workspace{padding:12px}}
+
+/* Keep every category reachable without horizontal scrolling on narrow screens. */
+@media(max-width:800px){
+ .dm-catalog .dm-catalog-categories{display:flex;flex-wrap:wrap;justify-content:flex-start;overflow:visible;gap:6px;padding-inline:2px}
+ .dm-catalog .dm-catalog-categories .chip{white-space:normal;flex:0 1 auto;max-width:100%;overflow-wrap:anywhere;min-height:44px;text-align:center}
+}
