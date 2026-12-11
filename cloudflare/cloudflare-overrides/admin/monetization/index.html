@@ -24,16 +24,16 @@ code{direction:ltr;display:inline-block;background:#f0f2f8;padding:2px 5px;borde
 @media(max-width:760px){.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.networks{grid-template-columns:repeat(2,minmax(0,1fr))}header{align-items:flex-start;flex-direction:column}}
 
 /* Align the legacy advertising dashboard with the public and account palette. */
-:root{--ink:#111827;--muted:#475569;--line:#dce1ed;--bg:#f7f8fc;--brand:#5145cd;--surface:#fff;--surface2:#f0f3fb}
+:root{--text:var(--ink);--border:var(--line);--ink:#111827;--muted:#475569;--line:#dce1ed;--bg:#f7f8fc;--brand:#5145cd;--surface:#fff;--surface2:#f0f3fb}
 html[data-theme=dark]{color-scheme:dark;--ink:#eef2ff;--muted:#b4c1d6;--line:#7889a5;--bg:#0c1323;--brand:#5140c4;--surface:#172238;--surface2:#202e47}
 body{font:16px/1.65 Inter,"Segoe UI",Tahoma,Arial,sans-serif}.card{background:var(--surface);border-radius:18px}.field input,.field select,.field textarea{background:var(--surface2);color:var(--ink);border-color:var(--line);min-height:44px}button{min-height:44px;border-radius:12px}button.secondary{background:var(--surface2);color:var(--ink);border:1px solid var(--line)}
 html[data-theme=dark] :is(.status,.pill,code){background:var(--surface2);color:var(--ink)}html[data-theme=dark] .status.good{background:#153b2d;color:#b8f7d1}html[data-theme=dark] :is(.status.bad,.pill.off){background:#49272e;color:#ffd2d7}
 html[data-theme=dark] main a{color:#c4b5fd!important}.dm-ad-admin-bar{background:var(--surface);border-bottom:1px solid var(--line);padding:12px 0}.dm-ad-admin-bar>div{width:min(1180px,calc(100% - 32px));margin:auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}.dm-ad-admin-brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;color:var(--ink);text-decoration:none}.dm-ad-admin-brand span{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#635bff,#0ea5e9);color:#fff}.dm-ad-admin-bar select{background:var(--surface2);color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:44px;font:inherit;padding:6px}
 :where(a,button,input,select,textarea):focus-visible{outline:3px solid #635bff;outline-offset:3px}html[data-theme=dark] :where(a,button,input,select,textarea):focus-visible{outline-color:#c4b5fd}
-</style><script src="/assets/js/commercial-theme.js"></script>
+</style><link rel="stylesheet" href="/assets/css/global-shell.css"><script src="/assets/js/commercial-theme.js"></script>
 </head>
 <body>
-<div class="dm-ad-admin-bar"><div><a class="dm-ad-admin-brand" href="/"><span aria-hidden="true">D</span>DocMivo</a><div><label for="dm-commercial-theme">المظهر</label> <select id="dm-commercial-theme" disabled><option value="system">تلقائي</option><option value="light">فاتح</option><option value="dark">داكن</option></select></div></div></div>
+<div class="dm-global-header"><div class="dm-global-inner"><a class="dm-global-brand" href="/"><span class="dm-global-mark" aria-hidden="true">D</span>DocMivo</a><nav class="dm-global-links" aria-label="DocMivo"><a href="/#tools">الأدوات</a><a href="/guides">الأدلة</a><a href="/account?lang=ar">الحساب</a><a href="/pricing?lang=ar">الأسعار</a><a href="/about">عن الموقع</a><a href="/privacy">الخصوصية</a></nav><div class="dm-global-actions"><select id="dm-commercial-theme" aria-label="المظهر" disabled hidden><option value="system">تلقائي</option><option value="light">فاتح</option><option value="dark">داكن</option></select><button type="button" id="dm-commercial-theme-toggle" class="dm-global-theme" aria-label="المظهر" disabled>◐</button></div></div></div>
 <main>
 <header><div><span class="pill">PRIVATE ADMIN · NOINDEX</span><h1>إدارة تحقيق الدخل — DocMivo</h1><p class="sub">إعدادات الشبكات الإعلانية والتقارير الفعلية. جميع الإعلانات متوقفة افتراضيًا.</p></div><a href="/" style="color:var(--brand);font-weight:800">العودة للموقع ←</a></header>
 
@@ -107,7 +107,7 @@ html[data-theme=dark] main a{color:#c4b5fd!important}.dm-ad-admin-bar{background
  <div class="network"><b>Monetag</b><span>موقوف بسبب التنسيقات المزعجة المستبعدة.</span></div>
 </div>
 </section>
-</main>
+</main><footer class="dm-global-footer"><div><strong>DocMivo</strong><span><a href="/privacy">الخصوصية</a> · <a href="/contact">تواصل معنا</a></span></div></footer>
 <script>
 (function(){
 'use strict';
