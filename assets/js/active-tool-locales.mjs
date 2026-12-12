@@ -273,7 +273,7 @@ export const activeToolPhrases = new Map([
     ]
   ],
   [
-    "وافـتح الصفحة المستهدفة للمراجعة.",
+    "وافتح الصفحة المستهدفة للمراجعة.",
     [
       "and open the target page for review.",
       "et ouvrez la page cible pour la vérifier.",
