@@ -98,12 +98,13 @@ test('all Arabic source pages receive the locale runtime, including static guide
  const temp=mkdtempSync(join(tmpdir(),'docmivo-locale-'));
  const root=join(temp,'source'),dist=join(temp,'dist');
  try{
-  mkdirSync(root,{recursive:true});mkdirSync(join(dist,'assets/js'),{recursive:true});mkdirSync(join(dist,'guides'),{recursive:true});mkdirSync(join(dist,'admin/monetization'),{recursive:true});mkdirSync(join(dist,'tools/merge-pdf'),{recursive:true});mkdirSync(join(dist,'isolated-tools/qr-code'),{recursive:true});
+  mkdirSync(root,{recursive:true});mkdirSync(join(dist,'assets/js'),{recursive:true});mkdirSync(join(dist,'guides'),{recursive:true});mkdirSync(join(dist,'admin/monetization'),{recursive:true});mkdirSync(join(dist,'tools/merge-pdf'),{recursive:true});mkdirSync(join(dist,'tools/qr-code'),{recursive:true});mkdirSync(join(dist,'isolated-tools/qr-code'),{recursive:true});
   writeFileSync(join(root,'index.html'),'<html lang="ar"><body><a class="tool-card" href="/tools/merge-pdf"><h3>دمج PDF</h3><p>ادمج ملفات</p></a></body></html>');
   writeFileSync(join(dist,'index.html'),'<html lang="ar"><head></head><body>Home</body></html>');
   writeFileSync(join(dist,'guides/pdf-workflows.html'),'<html lang="ar" dir="rtl"><head></head><body><h1>أي أداة PDF تناسب مشكلتك؟</h1></body></html>');
   writeFileSync(join(dist,'admin/monetization/index.html'),'<html lang="ar" dir="rtl"><head></head><body><h1>إدارة تحقيق الدخل — DocMivo</h1></body></html>');
   writeFileSync(join(dist,'tools/merge-pdf/index.html'),'<html lang="ar" dir="rtl"><head></head><body><h1>دمج PDF</h1><script defer src="/assets/js/experience.js"></script></body></html>');
+  writeFileSync(join(dist,'tools/qr-code/index.html'),'<html lang="ar" dir="rtl"><head></head><body><h1>إنشاء QR</h1><script src="/assets/js/v17-qr.js"></script></body></html>');
   writeFileSync(join(dist,'isolated-tools/qr-code/index.html'),'<html lang="ar" dir="rtl"><head></head><body><h1>إنشاء QR</h1><script src="/assets/js/image-qr-runtime-locales.js"></script></body></html>');
   installSiteLocalization(dist,root);
   const page=readFileSync(join(dist,'guides/pdf-workflows.html'),'utf8');
@@ -119,6 +120,10 @@ test('all Arabic source pages receive the locale runtime, including static guide
   assert.match(admin,/site-localization\.js/);
   const tool=readFileSync(join(dist,'tools/merge-pdf/index.html'),'utf8');
   assert.ok(tool.indexOf('site-localization.js')<tool.indexOf('experience.js'));
+  assert.match(tool,/isolated-runtime-locales\.js/);
+  const qr=readFileSync(join(dist,'tools/qr-code/index.html'),'utf8');
+  assert.match(qr,/image-qr-runtime-locales\.js/);
+  assert.ok(qr.indexOf('image-qr-runtime-locales.js')<qr.indexOf('<body>'));
   const home=readFileSync(join(dist,'index.html'),'utf8');
   assert.match(home,/locale-boot\.js/);
   assert.doesNotMatch(home,/site-static-locales\.js/);
