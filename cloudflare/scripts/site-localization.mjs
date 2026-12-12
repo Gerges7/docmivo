@@ -101,7 +101,8 @@ export function installSiteLocalization(dist,root=sourceRoot){
    ?html.replace(/<script defer src="\/assets\/js\/experience\.js"><\/script>/,scripts+'$&')
    :html.replace('</body>',scripts+experienceScript+'</body>');
   if(out===html)throw Error('Localization script insertion failed: '+rel);
-  const localized=isolated?out.replace('</head>','<script src="/assets/js/isolated-runtime-locales.js"></script></head>'):out;
+  const runtimeScripts=(isolated||hasExperience?'<script src="/assets/js/isolated-runtime-locales.js"></script>':'')+((html.includes('/assets/js/v17-qr.js')||html.includes('/assets/js/v17-image.js'))?'<script src="/assets/js/image-qr-runtime-locales.js"></script>':'');
+  const localized=runtimeScripts?out.replace('</head>',runtimeScripts+'</head>'):out;
   fs.writeFileSync(file,addLocaleBoot(localized,'ar,en,fr,es'));
  }
  fs.writeFileSync(path.join(path.dirname(dist),'localization-coverage.json'),JSON.stringify({schema:1,pages},null,2)+'\n');
