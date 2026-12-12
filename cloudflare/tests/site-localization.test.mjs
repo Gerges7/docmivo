@@ -111,6 +111,10 @@ test('all Arabic source pages receive the locale runtime, including static guide
   assert.ok(page.indexOf('locale-boot.js')<page.indexOf('<body>'));
   assert.ok(page.indexOf('site-static-locales.js')<page.indexOf('site-localization.js'));
   assert.ok(page.indexOf('site-localization.js')<page.indexOf('experience.js'));
+  const admin=readFileSync(join(dist,'admin/monetization/index.html'),'utf8');
+  assert.match(admin,/locale-boot\\.js/);
+  assert.match(admin,/site-static-locales\\.js/);
+  assert.match(admin,/site-localization\\.js/);
   const home=readFileSync(join(dist,'index.html'),'utf8');
   assert.match(home,/site-static-locales\\.js/);
   assert.match(home,/site-localization\\.js/);
