@@ -65,7 +65,7 @@ export const qualityPagePhrases = new Map([
     ]
   ],
   [
-    "اجتازت النسخة المصدرية 379 اختبار وحدة وانحدار دون إخفاق. هذا الاختبار يتحقق من منطق الأدوات وبناء الموقع، ولا يعني أن كل ملف مستخدم سيعطي النتيجة نفسها.",
+    "اجتازت النسخة المصدرية 380 اختبار وحدة وانحدار دون إخفاق. هذا الاختبار يتحقق من منطق الأدوات وبناء الموقع، ولا يعني أن كل ملف مستخدم سيعطي النتيجة نفسها.",
     [
       "The current source passed 379 unit and regression tests with no failures. These tests check tool logic and the site build; they do not guarantee identical results for every user file.",
       "La version actuelle du code a réussi 379 tests unitaires et de régression, sans échec. Ces tests vérifient la logique des outils et la compilation du site ; ils ne garantissent pas un résultat identique pour chaque fichier utilisateur.",
@@ -134,6 +134,86 @@ export const qualityPagePhrases = new Map([
       "These results come from specific samples and automated tests; they do not guarantee the same outcome for every document or browser. Keep the original, open the output file, and review important pages before printing, signing, or sharing.",
       "Ces résultats proviennent d'échantillons et de tests automatisés précis ; ils ne garantissent pas le même résultat pour chaque document ou navigateur. Conservez l'original, ouvrez le fichier obtenu et vérifiez les pages importantes avant l'impression, la signature ou le partage.",
       "Estos resultados proceden de muestras y pruebas automatizadas concretas; no garantizan el mismo resultado para todos los documentos o navegadores. Conserva el original, abre el archivo resultante y revisa las páginas importantes antes de imprimir, firmar o compartir."
+    ]
+  ],
+  [
+    "الخصوصية جزء من الاختبار",
+    [
+      "Privacy is part of testing",
+      "La confidentialité fait partie des tests",
+      "La privacidad forma parte de las pruebas"
+    ]
+  ],
+  [
+    "الأدوات المحلية يجب ألا ترسل الملف إلى خادم DocMivo. الأدوات التي تحتاج معالجة خادمية أو خدمة ذكاء اصطناعي توضح ذلك قبل التنفيذ. لا نضع تفاصيل تقنية كثيرة في واجهة المستخدم، لكننا نميز بين نوع المعالجة لأن هذه المعلومة تؤثر على قرار استخدام ملف حساس.",
+    [
+      "Local tools should not send files to DocMivo servers. Tools that require server-side processing or an AI service explain this before you start. We keep technical details out of the main interface, but clearly distinguish processing types because this matters when handling sensitive files.",
+      "Les outils locaux ne doivent pas envoyer les fichiers aux serveurs de DocMivo. Les outils qui nécessitent un traitement côté serveur ou un service d'IA l'indiquent avant le lancement. Nous évitons les détails techniques dans l'interface principale, mais précisons le type de traitement, car cela compte pour les fichiers sensibles.",
+      "Las herramientas locales no deben enviar archivos a los servidores de DocMivo. Las herramientas que requieren procesamiento en el servidor o un servicio de IA lo indican antes de empezar. Evitamos los detalles técnicos en la interfaz principal, pero distinguimos los tipos de procesamiento porque importa al trabajar con archivos sensibles."
+    ]
+  ],
+  [
+    "متى نعتبر الأداة تجريبية؟",
+    [
+      "When do we consider a tool experimental?",
+      "Quand considérons-nous un outil comme expérimental ?",
+      "¿Cuándo consideramos experimental una herramienta?"
+    ]
+  ],
+  [
+    "إذا كانت أداة جديدة أو تعتمد نتيجة تقديرية مثل تحليل المستند بالذكاء الاصطناعي، لا نعاملها كبديل للمراجعة البشرية. الصفحات التجريبية لا تدخل في الفهرسة الإعلانية إلى أن يصبح المحتوى والتجربة مستقرين بما يكفي.",
+    [
+      "If a tool is new or produces an estimate, such as AI-based document analysis, we do not treat it as a substitute for human review. Experimental pages stay out of advertising-related indexing until their content and experience are stable enough.",
+      "Lorsqu'un outil est nouveau ou fournit un résultat estimatif, comme l'analyse de documents par IA, nous ne le considérons pas comme un substitut à la vérification humaine. Les pages expérimentales restent exclues de l'indexation publicitaire tant que leur contenu et leur expérience ne sont pas suffisamment stables.",
+      "Si una herramienta es nueva o ofrece un resultado estimado, como el análisis de documentos con IA, no la consideramos un sustituto de la revisión humana. Las páginas experimentales quedan fuera de la indexación publicitaria hasta que su contenido y experiencia sean suficientemente estables."
+    ]
+  ],
+  [
+    "الإبلاغ عن نتيجة غير جيدة",
+    [
+      "Reporting an unexpected result",
+      "Signaler un résultat insatisfaisant",
+      "Informar de un resultado incorrecto"
+    ]
+  ],
+  [
+    "إذا وجدت ملفًا لا يعمل كما ينبغي، أفضل تقرير للمشكلة هو وصف نوع الملف والجزء الذي تغير: خط، جدول، صورة، صفحة ناقصة، اتجاه، أو OCR غير دقيق. لا ترسل مستندًا حساسًا عبر البريد لمجرد الإبلاغ عن المشكلة؛ استخدم نسخة منزوعة البيانات إذا احتجنا مثالًا.",
+    [
+      "If a file does not behave as expected, the most useful report describes the file type and what changed: a font, table, image, missing page, orientation, or inaccurate OCR. Do not email a sensitive document just to report an issue; use a sanitized copy if an example is needed.",
+      "Si un fichier ne fonctionne pas comme prévu, le signalement le plus utile précise son type et ce qui a changé : police, tableau, image, page manquante, orientation ou OCR inexact. N'envoyez pas de document sensible par e-mail pour signaler un problème ; utilisez une copie expurgée si un exemple est nécessaire.",
+      "Si un archivo no funciona como esperabas, el informe más útil describe el tipo de archivo y qué cambió: una fuente, tabla, imagen, página ausente, orientación u OCR inexacto. No envíes un documento sensible por correo solo para informar del problema; utiliza una copia anonimizada si necesitamos un ejemplo."
+    ]
+  ],
+  [
+    "هدفنا من الاختبار",
+    [
+      "Our testing goal",
+      "Notre objectif de test",
+      "Nuestro objetivo de las pruebas"
+    ]
+  ],
+  [
+    "لا ندّعي تطابقًا مثاليًا في كل تنسيق، خصوصًا عندما يعتمد المصدر على خط تجاري أو ميزة خاصة ببرنامج معين. الهدف هو نتيجة مستقرة ومفهومة وحدود موضحة، مع تحسين الأدوات عندما يظهر مثال حقيقي يكشف نقطة ضعف.",
+    [
+      "We do not claim perfect fidelity in every format, especially when a source depends on a commercial font or application-specific feature. Our goal is a stable, understandable result with clear limitations, and improvements when a real example exposes a weakness.",
+      "Nous ne promettons pas une fidélité parfaite dans tous les formats, surtout lorsque le document source dépend d'une police commerciale ou d'une fonction propre à une application. Notre objectif est un résultat stable et compréhensible, avec des limites clairement indiquées et des améliorations lorsqu'un exemple réel révèle une faiblesse.",
+      "No prometemos una fidelidad perfecta en todos los formatos, especialmente cuando el original depende de una fuente comercial o de una función específica de una aplicación. Nuestro objetivo es ofrecer resultados estables y comprensibles, con límites claros, y mejorar las herramientas cuando un ejemplo real revela un problema."
+    ]
+  ],
+  [
+    "اقرأ الأدلة العملية",
+    [
+      "Read the practical guides",
+      "Consultez les guides pratiques",
+      "Lee las guías prácticas"
+    ]
+  ],
+  [
+    "أبلغ عن مشكلة",
+    [
+      "Report an issue",
+      "Signaler un problème",
+      "Informar de un problema"
     ]
   ]
 ]);
