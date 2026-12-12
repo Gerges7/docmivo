@@ -27,7 +27,7 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: cloudflare
@@ -41,9 +41,24 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run complete regression test suite
+        run: npm test
+
+      - name: Build production assets
+        run: npm run build
+
       - name: Verify Cloudflare deployment credentials are available
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            {
+              echo "## Cloudflare deployment blocked"
+              echo ""
+              echo "The regression tests and production build completed before this gate."
+              echo "Add the GitHub Actions secret CLOUDFLARE_API_TOKEN (or CF_API_TOKEN) with permission to deploy the docmivo Worker, then rerun this workflow."
+            } >> "$GITHUB_STEP_SUMMARY"
             echo "::error::Add a GitHub Actions secret named CLOUDFLARE_API_TOKEN (or CF_API_TOKEN) with permission to deploy the docmivo Worker."
             exit 1
           fi
@@ -53,11 +68,8 @@ jobs:
           fi
           echo "Cloudflare deployment credentials are present."
 
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
-
-      - name: Run tests, build and deploy production Worker
-        run: npm run deploy
+      - name: Deploy production Worker
+        run: npx wrangler deploy
 
       - name: Verify live account endpoint and CSRF protection
         run: |
