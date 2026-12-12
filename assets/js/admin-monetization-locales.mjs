@@ -432,4 +432,5 @@ export const adminMonetizationPhrases = new Map([
       "Desactivado porque se excluyen los formatos intrusivos."
     ]
   ]
+  ,["اللغة",["Language","Langue","Idioma"]]
 ]);
