@@ -50,6 +50,16 @@ jobs:
       - name: Build production assets
         run: npm run build
 
+      - name: Upload build quality and localization reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: docmivo-build-quality-reports
+          path: |
+            cloudflare/localization-coverage.json
+            cloudflare/quality-registry.json
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Verify Cloudflare deployment credentials are available
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
