@@ -31,6 +31,6 @@ test('active PDF information, signature and watermark tools have reviewed EN FR 
  for(const [source,values] of activeToolPhrases){
   assert.ok(source.trim(), 'source phrase must be present');
   assert.equal(values.length,3,source);
-  assert.ok(values.every(value=>value.trim()&&!/\\p{Script=Arabic}/u.test(value)),source);
+  assert.ok(values.every(value=>value.trim()&&!/\p{Script=Arabic}/u.test(value)),source);
  }
 });
