@@ -78,6 +78,8 @@ export function installSiteLocalization(dist,root=sourceRoot){
  }
  // Report lives outside public dist; no source content from user inputs.
  fs.writeFileSync(path.join(path.dirname(dist),'localization-coverage.json'),JSON.stringify({schema:1,pages},null,2)+'\n');
+ const gaps=pages.filter(p=>p.missing>0).map(p=>({page:p.page,strings:p.strings,missing:p.missing,untranslated:p.untranslated.slice(0,12),additional:p.untranslated.length>12?p.untranslated.length-12:0}));
+ if(gaps.length)console.log('STATIC LOCALE GAPS: '+JSON.stringify(gaps));
  console.log('Static locale coverage: '+pages.length+' Arabic-source routes inventoried; '+pages.filter(p=>p.missing===0).length+' with all inventoried fragments mapped. Remaining text requires translation/review.');
  return pages;
 }
