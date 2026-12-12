@@ -17,10 +17,11 @@ import {pdfImageExportPhrases} from '../../assets/js/pdf-image-export-locales.mj
 import {pageNumberingPhrases} from '../../assets/js/page-numbering-editorial-locales.mjs';
 import {layoutFormComparisonPhrases} from '../../assets/js/layout-form-comparison-guide-locales.mjs';
 import {searchableOcrGuidePhrases} from '../../assets/js/searchable-ocr-guide-locales.mjs';
+import {activeToolPhrases} from '../../assets/js/active-tool-locales.mjs';
 const sourceRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const arabic=/\p{Script=Arabic}/u;
 export function makeDictionary(home){
- const dict=new Map([...homePhrases,...sharedPhrases,...guidePhrases,...ocrGuidePhrases,...sharedContentPhrases,...pageSelectionPhrases,...shortToolPhrases,...imageStaticPhrases,...corePdfEditorialPhrases,...textOcrEditorialPhrases,...rotateImagesPhrases,...privacyMetadataPhrases,...pdfImageExportPhrases,...pageNumberingPhrases,...layoutFormComparisonPhrases,...searchableOcrGuidePhrases]);
+ const dict=new Map([...homePhrases,...sharedPhrases,...guidePhrases,...ocrGuidePhrases,...sharedContentPhrases,...pageSelectionPhrases,...shortToolPhrases,...imageStaticPhrases,...corePdfEditorialPhrases,...textOcrEditorialPhrases,...rotateImagesPhrases,...privacyMetadataPhrases,...pdfImageExportPhrases,...pageNumberingPhrases,...layoutFormComparisonPhrases,...searchableOcrGuidePhrases,...activeToolPhrases]);
  for(const m of home.matchAll(/<a class="tool-card"[^>]*href="\/tools\/([^"]+)"[^>]*>[\s\S]*?<h3>(.*?)<\/h3><p>(.*?)<\/p>/g)){
   const values=legacyCards.get(m[1]);if(!values)continue;
   const names=[values[0],values[2],values[4]],descs=[values[1],values[3],values[5]];
