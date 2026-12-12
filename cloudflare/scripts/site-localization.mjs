@@ -78,11 +78,17 @@ export function installSiteLocalization(dist,root=sourceRoot){
   const scripts='<script defer src="/assets/js/site-static-locales.js"></script><script defer src="/assets/js/site-localization.js"></script>';
   const experienceScript='<script defer src="/assets/js/experience.js"></script>';
   if(isHome){
-   const out=hasExperience
-    ?html.replace(/<script defer src="\/assets\/js\/experience\.js"><\/script>/,scripts+'$&')
-    :html.replace('</body>',scripts+experienceScript+'</body>');
-   if(out===html)throw Error('Homepage localization insertion failed');
+   // The homepage has a dedicated catalog dictionary and language runtime.
+   const out=hasExperience?html:html.replace('</body>',experienceScript+'</body>');
+   if(!hasExperience&&out===html)throw Error('Homepage experience insertion failed');
    fs.writeFileSync(file,addLocaleBoot(out,'ar,en,fr,es'));
+   continue;
+  }
+  if(isolated){
+   let localized=html;
+   if(!localized.includes('/assets/js/isolated-runtime-locales.js'))localized=localized.replace('</head>','<script src="/assets/js/isolated-runtime-locales.js"></script></head>');
+   fs.writeFileSync(file,addLocaleBoot(localized,'ar,en,fr,es'));
+   pages.push({page:rel,strings:0,missing:0,untranslated:[],runtime:'isolated'});
    continue;
   }
   if(!sourceArabic){
