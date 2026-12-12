@@ -24,10 +24,11 @@ import {pdfaGuidePhrases} from '../../assets/js/pdfa-guide-locales.mjs';
 import {repairGuidePhrases} from '../../assets/js/repair-guide-locales.mjs';
 import {pdfWorkflowPhrases} from '../../assets/js/pdf-workflow-locales.mjs';
 import {pdfWorkflowsPhrases} from '../../assets/js/pdf-workflows-locales.mjs';
+import {adminMonetizationPhrases} from '../../assets/js/admin-monetization-locales.mjs';
 const sourceRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 const arabic=/\p{Script=Arabic}/u;
 export function makeDictionary(home){
- const dict=new Map([...homePhrases,...sharedPhrases,...guidePhrases,...ocrGuidePhrases,...sharedContentPhrases,...pageSelectionPhrases,...shortToolPhrases,...imageStaticPhrases,...corePdfEditorialPhrases,...textOcrEditorialPhrases,...rotateImagesPhrases,...privacyMetadataPhrases,...pdfImageExportPhrases,...pageNumberingPhrases,...layoutFormComparisonPhrases,...searchableOcrGuidePhrases,...activeToolPhrases,...qualityPagePhrases,...specificGuidePhrases,...pdfaGuidePhrases,...repairGuidePhrases,...pdfWorkflowsPhrases]);
+ const dict=new Map([...homePhrases,...sharedPhrases,...guidePhrases,...ocrGuidePhrases,...sharedContentPhrases,...pageSelectionPhrases,...shortToolPhrases,...imageStaticPhrases,...corePdfEditorialPhrases,...textOcrEditorialPhrases,...rotateImagesPhrases,...privacyMetadataPhrases,...pdfImageExportPhrases,...pageNumberingPhrases,...layoutFormComparisonPhrases,...searchableOcrGuidePhrases,...activeToolPhrases,...qualityPagePhrases,...specificGuidePhrases,...pdfaGuidePhrases,...repairGuidePhrases,...pdfWorkflowsPhrases,...adminMonetizationPhrases]);
  for(const m of home.matchAll(/<a class="tool-card"[^>]*href="\/tools\/([^"]+)"[^>]*>[\s\S]*?<h3>(.*?)<\/h3><p>(.*?)<\/p>/g)){
   const values=legacyCards.get(m[1]);if(!values)continue;
   const names=[values[0],values[2],values[4]],descs=[values[1],values[3],values[5]];
