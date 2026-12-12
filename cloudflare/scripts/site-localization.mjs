@@ -75,8 +75,8 @@ export function installSiteLocalization(dist,root=sourceRoot){
   const hasExperience=html.includes('/assets/js/experience.js'),isolated=rel.startsWith('isolated-tools/');
   const sourceArabic=/<html\b[^>]*\blang=["']ar["']/i.test(html);
   if(isHome){
-   const scripts='<script defer src="/assets/js/site-static-locales.js"></script><script defer src="/assets/js/site-localization.js"></script>';
-  const out=hasExperience?html.replace(/<script defer src="\\/assets\\/js\\/experience\\.js"><\\/script>/,scripts+'$&'):html.replace('</body>',scripts+'</body>');
+  const scripts='<script defer src="/assets/js/site-static-locales.js"></script><script defer src="/assets/js/site-localization.js"></script>';
+  const out=hasExperience?html.replace(/<script defer src="\/assets\/js\/experience\.js"><\/script>/,scripts+'$&'):html.replace('</body>',scripts+'</body>');
   if(out===html)throw Error('Homepage localization insertion failed');
    fs.writeFileSync(file,addLocaleBoot(out,'ar,en,fr,es'));continue;
   }
