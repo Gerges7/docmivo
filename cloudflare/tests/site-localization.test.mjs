@@ -88,3 +88,13 @@ test('PDF workflows guide has reviewed EN FR ES translations',()=>{
   assert.ok(values.every(value=>value.trim()&&!/\p{Script=Arabic}/u.test(value)),source);
  }
 });
+
+import {adminMonetizationPhrases} from '../../assets/js/admin-monetization-locales.mjs';
+test('monetization admin dashboard has reviewed EN FR ES translations',()=>{
+ assert.equal(adminMonetizationPhrases.size,54);
+ for(const [source,values] of adminMonetizationPhrases){
+  assert.ok(source.trim(), 'source phrase must be present');
+  assert.equal(values.length,3,source);
+  assert.ok(values.every(value=>value.trim()&&!/\p{Script=Arabic}/u.test(value)),source);
+ }
+});
