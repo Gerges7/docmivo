@@ -40,7 +40,7 @@ test('active PDF information, signature and watermark tools have reviewed EN FR 
 
 import {qualityPagePhrases} from '../../assets/js/quality-page-locales.mjs';
 test('public quality page has reviewed EN FR ES translations for current evidence',()=>{
- assert.equal(qualityPagePhrases.size,27);
+ assert.equal(qualityPagePhrases.size,28);
  for(const [source,values] of qualityPagePhrases){
   assert.ok(source.trim(), 'source phrase must be present');
   assert.equal(values.length,3,source);
