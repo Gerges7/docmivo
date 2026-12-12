@@ -19,4 +19,5 @@ function translate(message,lang=document.documentElement.lang){
 function setStatus(node,message,type=''){last={node,message,type};node.textContent=translate(message);node.className='status show '+type}
 document.addEventListener('docmivo:staticlocalechange',()=>{if(last&&last.node.isConnected)last.node.textContent=translate(last.message)});
 window.DocMivoRuntimeLocale={translate,setStatus};
+window.DocMivoLocaleReady?.();
 })();
