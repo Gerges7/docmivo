@@ -41,6 +41,6 @@ test('public quality page has reviewed EN FR ES translations for current evidenc
  for(const [source,values] of qualityPagePhrases){
   assert.ok(source.trim(), 'source phrase must be present');
   assert.equal(values.length,3,source);
-  assert.ok(values.every(value=>value.trim()&&!/\\p{Script=Arabic}/u.test(value)),source);
+  assert.ok(values.every(value=>value.trim()&&!/\p{Script=Arabic}/u.test(value)),source);
  }
 });
