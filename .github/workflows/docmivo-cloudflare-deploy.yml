@@ -1,0 +1,101 @@
+name: DocMivo Cloudflare Production Deploy
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'cloudflare/**'
+      - 'assets/**'
+      - 'tools/**'
+      - 'guides/**'
+      - '*.html'
+      - 'sitemap.xml'
+      - 'robots.txt'
+      - 'ads.txt'
+      - 'manifest.webmanifest'
+      - '.github/workflows/docmivo-cloudflare-deploy.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docmivo-cloudflare-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: cloudflare
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CF_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: '93ee3cbf73ecfc475eb424771f24081a'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify Cloudflare deployment credentials are available
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Add a GitHub Actions secret named CLOUDFLARE_API_TOKEN (or CF_API_TOKEN) with permission to deploy the docmivo Worker."
+            exit 1
+          fi
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Cloudflare account ID is missing."
+            exit 1
+          fi
+          echo "Cloudflare deployment credentials are present."
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run tests, build and deploy production Worker
+        run: npm run deploy
+
+      - name: Verify live account endpoint and CSRF protection
+        run: |
+          node --input-type=module <<'NODE'
+          const base = 'https://getdocmivo.com';
+          const statusResponse = await fetch(base + '/api/account/status', { cache: 'no-store' });
+          if (!statusResponse.ok) throw new Error('Account status endpoint returned HTTP ' + statusResponse.status);
+          const status = await statusResponse.json();
+          if (status.configured !== true) throw new Error('Google account activation is not configured in production');
+
+          const postStart = (headers = {}) => fetch(base + '/api/account/start', {
+            method: 'POST',
+            headers,
+            redirect: 'manual',
+            cache: 'no-store'
+          });
+
+          const missingMetadata = await postStart();
+          if (missingMetadata.status !== 403) throw new Error('Requests without Origin and Fetch Metadata must be rejected; got ' + missingMetadata.status);
+
+          const crossSite = await postStart({ 'Sec-Fetch-Site': 'cross-site' });
+          if (crossSite.status !== 403) throw new Error('Cross-site OAuth start must be rejected; got ' + crossSite.status);
+
+          const wrongOrigin = await postStart({
+            Origin: 'https://attacker.invalid',
+            'Sec-Fetch-Site': 'same-origin'
+          });
+          if (wrongOrigin.status !== 403) throw new Error('Mismatched Origin must be rejected; got ' + wrongOrigin.status);
+
+          const sameOrigin = await postStart({ 'Sec-Fetch-Site': 'same-origin' });
+          if (sameOrigin.status !== 303) {
+            const body = await sameOrigin.text();
+            throw new Error('Same-origin OAuth start should redirect to Google; got HTTP ' + sameOrigin.status + ' ' + body.slice(0, 180));
+          }
+          const destination = new URL(sameOrigin.headers.get('location') || '');
+          if (destination.origin !== 'https://accounts.google.com' || destination.pathname !== '/o/oauth2/v2/auth') {
+            throw new Error('OAuth start returned an unexpected redirect destination');
+          }
+          console.log('PASS: live Google OAuth start returns 303 without Origin when browser Fetch Metadata says same-origin.');
+          console.log('PASS: missing metadata, cross-site and mismatched Origin requests remain blocked.');
+          NODE
