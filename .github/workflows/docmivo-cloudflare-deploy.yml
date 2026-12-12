@@ -111,3 +111,6 @@ jobs:
           console.log('PASS: live Google OAuth start returns 303 without Origin when browser Fetch Metadata says same-origin.');
           console.log('PASS: missing metadata, cross-site and mismatched Origin requests remain blocked.');
           NODE
+
+      - name: Run read-only production website audit
+        run: node tests/production-public-site.mjs
