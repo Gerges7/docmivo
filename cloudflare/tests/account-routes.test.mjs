@@ -23,7 +23,10 @@ test('disabled state has no active signup or payment and keeps tools accessible'
  }
 });
 test('Google flow uses state, PKCE and secure host-only cookie; rejects CSRF',async()=>{
- assert.equal((await accountRoute(make('/api/account/start',{method:'POST',headers:{Origin:'https://evil.test'}}),env)).status,403);
+ assert.equal((await accountRoute(make('/api/account/start',{method:'POST',headers:{Origin:'https://evil.test','Sec-Fetch-Site':'same-origin'}}),env)).status,403);
+ assert.equal((await accountRoute(make('/api/account/start',{method:'POST',headers:{'Sec-Fetch-Site':'same-origin'}}),env)).status,303,'same-origin browser metadata is a safe fallback when Origin is omitted');
+ assert.equal((await accountRoute(make('/api/account/start',{method:'POST',headers:{'Sec-Fetch-Site':'cross-site'}}),env)).status,403);
+ assert.equal((await accountRoute(make('/api/account/start',{method:'POST'}),env)).status,403,'missing Origin and Fetch Metadata must fail closed');
  const r=await accountRoute(make('/api/account/start',post),env);assert.equal(r.status,303);
  const target=new URL(r.headers.get('Location'));assert.equal(target.origin,'https://accounts.google.com');assert.equal(target.searchParams.get('code_challenge_method'),'S256');assert.equal(target.searchParams.get('scope'),'openid email');
  assert.match(r.headers.get('Set-Cookie'),/__Host-dm-oauth=[a-f0-9]{64}\.[a-f0-9]{64}; Path=\/; Secure; HttpOnly; SameSite=Lax; Max-Age=600/);
