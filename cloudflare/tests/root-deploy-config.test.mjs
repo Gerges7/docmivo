@@ -18,6 +18,8 @@ test('Root Wrangler config differs from canonical config only by file paths',()=
  assert.equal(root.assets.directory,'./cloudflare/dist');
  root.main=inner.main;root.assets.directory=inner.assets.directory;
  assert.deepEqual(root,inner);
+ assert.equal(inner.keep_vars,true);
+ for(const key of ['ACCOUNTS_ENABLED','BILLING_SANDBOX_ENABLED','COMMERCIAL_ADMIN_ENABLED'])assert.equal(Object.hasOwn(inner.vars,key),false, key+' must remain dashboard-controlled and absent by default');
 });
 
 test('Writing AI deployment uses owner-configured gateway with explicit activation',()=>{
