@@ -104,6 +104,7 @@ test('all Arabic source pages receive the locale runtime, including static guide
   writeFileSync(join(dist,'guides/pdf-workflows.html'),'<html lang="ar" dir="rtl"><head></head><body><h1>أي أداة PDF تناسب مشكلتك؟</h1></body></html>');
   writeFileSync(join(dist,'admin/monetization/index.html'),'<html lang="ar" dir="rtl"><head></head><body><h1>إدارة تحقيق الدخل — DocMivo</h1></body></html>');
   writeFileSync(join(dist,'tools/merge-pdf/index.html'),'<html lang="ar" dir="rtl"><head></head><body><h1>دمج PDF</h1><script defer src="/assets/js/experience.js"></script></body></html>');
+  writeFileSync(join(dist,'isolated-tools/qr-code/index.html'),'<html lang="ar" dir="rtl"><head></head><body><h1>إنشاء QR</h1><script src="/assets/js/image-qr-runtime-locales.js"></script></body></html>');
   installSiteLocalization(dist,root);
   const page=readFileSync(join(dist,'guides/pdf-workflows.html'),'utf8');
   assert.match(page,/locale-boot\.js/);
@@ -120,11 +121,14 @@ test('all Arabic source pages receive the locale runtime, including static guide
   assert.ok(tool.indexOf('site-localization.js')<tool.indexOf('experience.js'));
   const home=readFileSync(join(dist,'index.html'),'utf8');
   assert.match(home,/locale-boot\.js/);
-  assert.match(home,/site-static-locales\.js/);
-  assert.match(home,/site-localization\.js/);
+  assert.doesNotMatch(home,/site-static-locales\.js/);
+  assert.doesNotMatch(home,/site-localization\.js/);
   assert.match(home,/experience\.js/);
-  assert.ok(home.indexOf('site-localization.js')<home.indexOf('experience.js'));
   const runtime=readFileSync(new URL('../../assets/js/site-localization.js',import.meta.url),'utf8');
+  const isolated=readFileSync(join(dist,'isolated-tools/qr-code/index.html'),'utf8');
+  assert.match(isolated,/locale-boot\.js/);
+  assert.match(isolated,/isolated-runtime-locales\.js/);
+  assert.doesNotMatch(isolated,/site-static-locales\.js|site-localization\.js|experience\.js/);
   assert.doesNotMatch(runtime,/const skip=[^;]*\.nav/);
  }finally{rmSync(temp,{recursive:true,force:true});}
 });
