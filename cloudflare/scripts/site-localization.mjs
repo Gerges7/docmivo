@@ -22,8 +22,6 @@ import {qualityPagePhrases} from '../../assets/js/quality-page-locales.mjs';
 import {specificGuidePhrases} from '../../assets/js/specific-guide-locales.mjs';
 import {pdfaGuidePhrases} from '../../assets/js/pdfa-guide-locales.mjs';
 import {repairGuidePhrases} from '../../assets/js/repair-guide-locales.mjs';
-import {pdfWorkflowPhrases} from '../../assets/js/pdf-workflow-locales.mjs';
-import {monetizationAdminPhrases} from '../../assets/js/monetization-admin-locales.mjs';
 import {pdfWorkflowsPhrases} from '../../assets/js/pdf-workflows-locales.mjs';
 import {adminMonetizationPhrases} from '../../assets/js/admin-monetization-locales.mjs';
 const sourceRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
@@ -79,7 +77,8 @@ export function installSiteLocalization(dist,root=sourceRoot){
   if(isHome){fs.writeFileSync(file,addLocaleBoot(html,'ar,en,fr,es'));continue;}
   if(!sourceArabic){if(html.includes('/assets/js/writing-preferences.mjs')&&html.includes('id="writing-language"'))fs.writeFileSync(file,addLocaleBoot(html,'en,ar,fr,es'));continue;}
   const summary=inventory(html,dict);pages.push({page:rel,strings:summary.strings,missing:summary.missing.length,untranslated:summary.missing});
-  if(!hasExperience&&!isolated)continue;
+  // Every Arabic-source page needs the locale runtime, including static guides and admin pages.
+
   const scripts='<script defer src="/assets/js/site-static-locales.js"></script><script defer src="/assets/js/site-localization.js"></script>';
   const out=hasExperience?html.replace(/<script defer src="\/assets\/js\/experience\.js"><\/script>/,scripts+'$&'):html.replace('</body>',scripts+'</body>');
   if(out===html)throw Error('Localization script insertion failed: '+rel);
