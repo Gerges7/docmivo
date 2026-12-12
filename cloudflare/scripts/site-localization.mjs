@@ -23,6 +23,7 @@ import {specificGuidePhrases} from '../../assets/js/specific-guide-locales.mjs';
 import {pdfaGuidePhrases} from '../../assets/js/pdfa-guide-locales.mjs';
 import {repairGuidePhrases} from '../../assets/js/repair-guide-locales.mjs';
 import {pdfWorkflowPhrases} from '../../assets/js/pdf-workflow-locales.mjs';
+import {monetizationAdminPhrases} from '../../assets/js/monetization-admin-locales.mjs';
 import {pdfWorkflowsPhrases} from '../../assets/js/pdf-workflows-locales.mjs';
 import {adminMonetizationPhrases} from '../../assets/js/admin-monetization-locales.mjs';
 const sourceRoot=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
