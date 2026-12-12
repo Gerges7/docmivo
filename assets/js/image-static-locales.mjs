@@ -463,5 +463,13 @@ export const imageStaticPhrases=new Map([
       "Lire le guide QR détaillé →",
       "Lee la guía detallada de QR →"
     ]
+  ],
+  [
+    "إنشاء QR",
+    [
+      "Create QR",
+      "Créer un QR",
+      "Crear QR"
+    ]
   ]
 ]);
