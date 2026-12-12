@@ -6,7 +6,7 @@
  const languages=['ar','en','fr','es'],root=document.documentElement;
  const isolated=location.pathname.startsWith('/isolated-tools/');
  const scope=document.body;
- const skip='script,style,pre,code,textarea,noscript,.nav,.dm-preferences,.dm-language-notice,.dm-consent-banner,#fileList,#status,#infoBox,#result,#ocrReviewText,#dm-compression-summary,#dm-compression-canvases,output,[contenteditable]';
+ const skip='script,style,pre,code,textarea,noscript,.dm-preferences,.dm-language-notice,.dm-consent-banner,#fileList,#status,#infoBox,#result,#ocrReviewText,#dm-compression-summary,#dm-compression-canvases,output,[contenteditable]';
  const texts=[],attributes=[],untranslated=new Set(),groups=new Map();
  const originalTitle=document.title,description=document.querySelector('meta[name="description"]'),originalDescription=description?.content||'';
  const arabic=/\p{Script=Arabic}/u;
