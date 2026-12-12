@@ -54,3 +54,10 @@ test('leaves asynchronous Google tags, vendor libraries and inline bootstrap unt
  assert.match(out,/<script src="assets\/js\/vendor\/docmivo-qr-engine\.js"><\/script>/);
  assert.match(out,/<script>window\.inlineBootstrap=true;<\/script>/);
 });
+
+test('isolated workspaces keep their dedicated query-language runtime',()=>{
+ const html='<!doctype html><html lang="ar"><head><title>Isolated</title><script src="/assets/js/isolated-theme.js"></script></head><body><main><h1>Tool</h1></main><script src="/assets/js/isolated-tool.js"></script></body></html>';
+ const out=enhanceHtml(html,'isolated-tools/qr-code/index.html');
+ assert.match(out,/isolated-theme\.js/);
+ assert.doesNotMatch(out,/experience\.js|experience\.css|data-docmivo-experience/);
+});
