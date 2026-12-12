@@ -215,5 +215,13 @@ export const qualityPagePhrases = new Map([
       "Signaler un problème",
       "Informar de un problema"
     ]
+  ],
+  [
+    "وفي فحص الترجمة النصية الثابتة، راجعنا 116 مسارًا من الصفحات العربية المصدر؛ وجميع المسارات الـ116 لديها ترجمات مراجعة للإنجليزية والفرنسية والإسبانية. لا يشمل هذا الرقم الرسائل الديناميكية التي قد تظهر بعد التفاعل مع بعض الخدمات.",
+    [
+      "The static-text localization audit covered 116 Arabic-source routes; all 116 now have reviewed English, French, and Spanish translations. This count does not include dynamic messages that may appear after interacting with some services.",
+      "L'audit de localisation des textes statiques a couvert 116 routes de pages dont la source est en arabe ; les 116 disposent désormais de traductions révisées en anglais, français et espagnol. Ce chiffre n'inclut pas les messages dynamiques pouvant apparaître après certaines interactions.",
+      "La auditoría de localización de textos estáticos cubrió 116 rutas de páginas cuyo idioma de origen es el árabe; las 116 ya cuentan con traducciones revisadas al inglés, francés y español. Esta cifra no incluye los mensajes dinámicos que pueden aparecer al interactuar con algunos servicios."
+    ]
   ]
 ]);
