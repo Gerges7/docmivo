@@ -1,5 +1,5 @@
 /* DocMivo: accessible, preference-aware theme and progressive UI localization.
-   Tool documentation is authored in Arabic; do not claim a fully translated article. */
+   Static page copy is localized by site-localization.js; generated file content and processing results are not automatically translated. */
 (function () {
   'use strict';
   const root=document.documentElement;
@@ -7,10 +7,10 @@
   const home=Boolean(document.querySelector('[data-catalog="1"]'));
   const sourceLanguage=root.dataset.sourceLanguage||root.lang||'ar';
   const labels={
-    ar:{language:'لغة الواجهة',theme:'المظهر',auto:'تلقائي',light:'فاتح',dark:'داكن',note:'ترجمة القوائم والأزرار الأساسية فقط؛ شرح الأدوات التفصيلي متاح بالعربية حاليًا.'},
-    en:{language:'Interface language',theme:'Theme',auto:'System',light:'Light',dark:'Dark',note:'Navigation and basic controls are translated. Detailed tool guides are currently in Arabic.'},
-    fr:{language:"Langue de l’interface",theme:'Thème',auto:'Système',light:'Clair',dark:'Sombre',note:'Les menus et commandes principales sont traduits. Les guides détaillés restent en arabe.'},
-    es:{language:'Idioma de interfaz',theme:'Tema',auto:'Sistema',light:'Claro',dark:'Oscuro',note:'Los menús y controles básicos están traducidos. Las guías detalladas siguen en árabe.'}
+    ar:{language:'لغة الواجهة',theme:'المظهر',auto:'تلقائي',light:'فاتح',dark:'داكن',note:'تُترجم الصفحات الثابتة والقوائم؛ قد تبقى النتائج الديناميكية بلغة المصدر.'},
+    en:{language:'Interface language',theme:'Theme',auto:'System',light:'Light',dark:'Dark',note:'Static pages, navigation, and basic controls are translated. Generated content may remain in its source language.'},
+    fr:{language:"Langue de l’interface",theme:'Thème',auto:'Système',light:'Clair',dark:'Sombre',note:'Les pages statiques, les menus et les commandes principales sont traduits. Le contenu généré peut rester dans sa langue source.'},
+    es:{language:'Idioma de interfaz',theme:'Tema',auto:'Sistema',light:'Claro',dark:'Oscuro',note:'Las páginas estáticas, los menús y los controles básicos están traducidos. El contenido generado puede permanecer en su idioma de origen.'}
   };
   // All entries are reviewed UI labels, not automatic translation of substantive guidance.
   const phrases={
