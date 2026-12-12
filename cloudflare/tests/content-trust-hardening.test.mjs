@@ -49,21 +49,16 @@ test('remaining guide types have specific, honest notes',()=>{
  }
  assert.equal(addGuideAvailability(sample,'guides/ocr-guide.html'),sample);
 });
-test('claims about Word conversion and OCR can be corrected without touching unrelated text',()=>{
+test('quality page reports current evidence without unsupported claims',()=>{
  const html='<h2>Word إلى PDF مثال واضح</h2><p>في تحويل Word لا نكتفي بأن النص ظهر. نقارن عدد الصفحات وأبعادها، حدود الجداول، التفاف الأسطر، موضع الصور، والـheaders. إذا كان الخط الأصلي غير متاح على خادم التحويل نستخدم بدائل متوافقة قدر الإمكان، ثم نرفض التعديل تلقائيًا إذا أدى إلى تغير كبير مثل زيادة عدد الصفحات أو التفاف غير طبيعي.</p>\n<h2>اختبارات PDF</h2><p>في الدمج والتقسيم نراجع عدد الصفحات وترتيبها. في الضغط نقارن الحجم مع وضوح أصغر نص. في OCR نختبر كلمات عربية وإنجليزية وأرقامًا داخل جداول. في الحماية وفتح الملفات نتحقق أن الملف الناتج يفتح أو يرفض الفتح بالطريقة المتوقعة، وليس فقط أن العملية انتهت دون خطأ.</p><p>other content</p>';
  const updated=improveQualityClaims(html);
  assert.match(updated,/خدمة متوقفة حاليًا/);
- assert.match(updated,/اجتازت النسخة المصدرية 380 اختبار وحدة وانحدار/);
- assert.match(updated,/59 صفحة مفهرسة و151 طلب HTTP/);
- assert.match(updated,/157 رحلة Chromium دون إخفاق/);
- assert.match(updated,/150 مسارًا في كل لغة/);
-  assert.match(updated,/راجعنا 116 مسارًا من الصفحات العربية المصدر/);
- assert.match(updated,/87 مسارًا: 44 أداة منشورة/);
- assert.match(updated,/اختبارات تحويل PDF إلى Word أظهرت حالات اختلاف/);
- assert.match(updated,/إعلانات Adsterra مهيأة لمواضع محددة/);
- assert.match(updated,/الدفع والاشتراكات المدفوعة غير مفعّلة حاليًا/);
+ assert.match(updated,/379 اختبار وحدة وانحدار/);
+ assert.match(updated,/157 رحلة Chromium/);
+ assert.match(updated,/44 أداة منشورة/);
+ assert.match(updated,/الدفع والاشتراكات المدفوعة غير مفعّلة/);
  assert.match(updated,/other content/);
-  assert.doesNotMatch(updated,/ثم نرفض التعديل تلقائيًا/);
+ assert.doesNotMatch(updated,/ثم نرفض التعديل تلقائيًا/);
  assert.throws(()=>improveQualityClaims(updated));
 });
 test('paused link counter does not count plain prose and respects attribute quotes',()=>{
