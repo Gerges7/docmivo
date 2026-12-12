@@ -82,15 +82,6 @@ test('PDF workflows guide has reviewed EN FR ES translations',()=>{
  }
 });
 
-import {pdfWorkflowPhrases} from '../../assets/js/pdf-workflow-locales.mjs';
-test('PDF workflows guide has reviewed EN FR ES translations',()=>{
- assert.equal(pdfWorkflowPhrases.size,88);
- for(const [source,values] of pdfWorkflowPhrases){
-  assert.ok(source.trim());
-  assert.equal(values.length,3,source);
-  assert.ok(values.every(value=>value.trim()&&!/\p{Script=Arabic}/u.test(value)),source);
- }
-});
 
 import {adminMonetizationPhrases} from '../../assets/js/admin-monetization-locales.mjs';
 test('monetization admin dashboard has reviewed EN FR ES translations',()=>{
@@ -102,24 +93,16 @@ test('monetization admin dashboard has reviewed EN FR ES translations',()=>{
  }
 });
 
-import {monetizationAdminPhrases} from '../../assets/js/monetization-admin-locales.mjs';
-test('monetization dashboard has reviewed EN FR ES translations',()=>{
- assert.equal(monetizationAdminPhrases.size,54);
- for(const [source,values] of monetizationAdminPhrases){
-  assert.ok(source.trim());
-  assert.equal(values.length,3,source);
-  assert.ok(values.every(value=>value.trim()&&!/\p{Script=Arabic}/u.test(value)),source);
- }
-});
 
 test('all Arabic source pages receive the locale runtime, including static guides without experience.js',()=>{
  const temp=mkdtempSync(join(tmpdir(),'docmivo-locale-'));
  const root=join(temp,'source'),dist=join(temp,'dist');
  try{
-  mkdirSync(root,{recursive:true});mkdirSync(join(dist,'assets/js'),{recursive:true});mkdirSync(join(dist,'guides'),{recursive:true});
+  mkdirSync(root,{recursive:true});mkdirSync(join(dist,'assets/js'),{recursive:true});mkdirSync(join(dist,'guides'),{recursive:true});mkdirSync(join(dist,'admin/monetization'),{recursive:true});
   writeFileSync(join(root,'index.html'),'<html lang="ar"><body><a class="tool-card" href="/tools/merge-pdf"><h3>دمج PDF</h3><p>ادمج ملفات</p></a></body></html>');
   writeFileSync(join(dist,'index.html'),'<html lang="ar"><head></head><body>Home</body></html>');
   writeFileSync(join(dist,'guides/pdf-workflows.html'),'<html lang="ar" dir="rtl"><head></head><body><h1>أي أداة PDF تناسب مشكلتك؟</h1></body></html>');
+  writeFileSync(join(dist,'admin/monetization/index.html'),'<html lang="ar" dir="rtl"><head></head><body><h1>إدارة تحقيق الدخل</h1></body></html>');
   installSiteLocalization(dist,root);
   const page=readFileSync(join(dist,'guides/pdf-workflows.html'),'utf8');
   assert.match(page,/locale-boot\.js/);
