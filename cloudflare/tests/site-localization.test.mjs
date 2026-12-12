@@ -98,3 +98,13 @@ test('monetization admin dashboard has reviewed EN FR ES translations',()=>{
   assert.ok(values.every(value=>value.trim()&&!/\p{Script=Arabic}/u.test(value)),source);
  }
 });
+
+import {monetizationAdminPhrases} from '../../assets/js/monetization-admin-locales.mjs';
+test('monetization dashboard has reviewed EN FR ES translations',()=>{
+ assert.equal(monetizationAdminPhrases.size,54);
+ for(const [source,values] of monetizationAdminPhrases){
+  assert.ok(source.trim());
+  assert.equal(values.length,3,source);
+  assert.ok(values.every(value=>value.trim()&&!/\p{Script=Arabic}/u.test(value)),source);
+ }
+});
