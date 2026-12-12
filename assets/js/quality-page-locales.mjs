@@ -65,11 +65,11 @@ export const qualityPagePhrases = new Map([
     ]
   ],
   [
-    "اجتازت النسخة المصدرية 380 اختبار وحدة وانحدار دون إخفاق. هذا الاختبار يتحقق من منطق الأدوات وبناء الموقع، ولا يعني أن كل ملف مستخدم سيعطي النتيجة نفسها.",
+    "اجتازت النسخة المصدرية 386 اختبار وحدة وانحدار دون إخفاق. هذا الاختبار يتحقق من منطق الأدوات وبناء الموقع، ولا يعني أن كل ملف مستخدم سيعطي النتيجة نفسها.",
     [
-      "The current source passed 379 unit and regression tests with no failures. These tests check tool logic and the site build; they do not guarantee identical results for every user file.",
-      "La version actuelle du code a réussi 379 tests unitaires et de régression, sans échec. Ces tests vérifient la logique des outils et la compilation du site ; ils ne garantissent pas un résultat identique pour chaque fichier utilisateur.",
-      "El código actual superó 379 pruebas unitarias y de regresión sin fallos. Estas pruebas comprueban la lógica de las herramientas y la compilación del sitio, pero no garantizan el mismo resultado para todos los archivos."
+      "The current source passed 386 unit and regression tests with no failures. These tests check tool logic and the site build; they do not guarantee identical results for every user file.",
+      "La version actuelle du code a réussi 386 tests unitaires et de régression, sans échec. Ces tests vérifient la logique des outils et la compilation du site ; ils ne garantissent pas un résultat identique pour chaque fichier utilisateur.",
+      "El código actual superó 386 pruebas unitarias y de regresión sin fallos. Estas pruebas comprueban la lógica de las herramientas y la compilación del sitio, pero no garantizan el mismo resultado para todos los archivos."
     ]
   ],
   [
