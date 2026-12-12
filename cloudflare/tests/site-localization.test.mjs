@@ -25,3 +25,12 @@ test('inventory keeps authored text fragments separate around inline code',()=>{
  const dictionary=new Map([['قبل',['before','avant','antes']],['بعد',['after','après','después']]]);
  assert.deepEqual(inventory('<body><p>قبل <code>ABC</code> بعد</p></body>',dictionary).missing,[]);
 });
+import {activeToolPhrases} from '../../assets/js/active-tool-locales.mjs';
+test('active PDF information, signature and watermark tools have reviewed EN FR ES translations',()=>{
+ assert.equal(activeToolPhrases.size,76);
+ for(const [source,values] of activeToolPhrases){
+  assert.ok(source.trim(), 'source phrase must be present');
+  assert.equal(values.length,3,source);
+  assert.ok(values.every(value=>value.trim()&&!/\\p{Script=Arabic}/u.test(value)),source);
+ }
+});
