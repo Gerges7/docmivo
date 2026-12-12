@@ -25,7 +25,15 @@ const headers=()=>new Headers({'Cache-Control':'no-store, private','X-Robots-Tag
 function json(body,status=200){const h=headers();h.set('Content-Type','application/json; charset=utf-8');return new Response(JSON.stringify(body),{status,headers:h});}
 function redirect(path,values=[]){const h=headers();h.set('Location',path);for(const value of values)h.append('Set-Cookie',value);return new Response(null,{status:303,headers:h});}
 export function accountReady(env){return String(env.ACCOUNTS_ENABLED??'').trim().toLowerCase()==='true'&&typeof env.GOOGLE_OAUTH_CLIENT_ID==='string'&&env.GOOGLE_OAUTH_CLIENT_ID.endsWith('.apps.googleusercontent.com')&&typeof env.GOOGLE_OAUTH_CLIENT_SECRET==='string'&&env.GOOGLE_OAUTH_CLIENT_SECRET.length>=16&&!!env.ACCOUNT_STORE;}
-const sameOrigin=req=>req.headers.get('Origin')===ORIGIN&&req.headers.get('Sec-Fetch-Site')!=='cross-site';
+// Browsers send Origin on most POST requests. If a privacy layer omits it,
+ // accept only the browser-controlled same-origin Fetch Metadata value. Never
+ // fall back to Referer (this page intentionally uses Referrer-Policy: no-referrer).
+const sameOrigin=req=>{
+ const url=new URL(req.url),origin=req.headers.get('Origin'),site=req.headers.get('Sec-Fetch-Site');
+ if(url.origin!==ORIGIN||site==='cross-site')return false;
+ if(origin!==null)return origin===ORIGIN;
+ return site==='same-origin';
+};
 async function store(env,path,data){
  const stub=env.ACCOUNT_STORE.get(env.ACCOUNT_STORE.idFromName('accounts-v1'));
  const r=await stub.fetch('https://internal'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});

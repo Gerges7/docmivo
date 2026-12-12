@@ -58,7 +58,7 @@ await check('Google account activation is configured while paid billing remains 
  const {body:account}=await fetchText('/account?lang=en');
  assert.match(account,/Continue with Google/);
  assert.doesNotMatch(account,/Accounts are not enabled yet/);
- const start=await fetch(BASE+'/api/account/start',{method:'POST',headers:{'User-Agent':'DocMivo-GitHub-Production-QA/1.0','Origin':BASE,'Sec-Fetch-Site':'same-origin'},redirect:'manual',signal:AbortSignal.timeout(20000)});
+ const start=await fetch(BASE+'/api/account/start',{method:'POST',headers:{'User-Agent':'DocMivo-GitHub-Production-QA/1.0','Sec-Fetch-Site':'same-origin'},redirect:'manual',signal:AbortSignal.timeout(20000)});
  assert.equal(start.status,303,'Google OAuth start must return a redirect');
  const target=new URL(start.headers.get('location'));
  assert.equal(target.origin,'https://accounts.google.com');
