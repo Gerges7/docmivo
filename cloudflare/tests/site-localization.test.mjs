@@ -44,3 +44,13 @@ test('public quality page has reviewed EN FR ES translations for current evidenc
   assert.ok(values.every(value=>value.trim()&&!/\p{Script=Arabic}/u.test(value)),source);
  }
 });
+
+import {specificGuidePhrases} from '../../assets/js/specific-guide-locales.mjs';
+test('Office, signature and watermark guides have reviewed EN FR ES translations',()=>{
+ assert.equal(specificGuidePhrases.size,94);
+ for(const [source,values] of specificGuidePhrases){
+  assert.ok(source.trim(), 'source phrase must be present');
+  assert.equal(values.length,3,source);
+  assert.ok(values.every(value=>value.trim()&&!/\\p{Script=Arabic}/u.test(value)),source);
+ }
+});
