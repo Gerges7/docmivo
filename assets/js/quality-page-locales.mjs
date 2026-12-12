@@ -1,0 +1,139 @@
+// Reviewed EN, FR and ES translations for the public quality and testing page.
+export const qualityPagePhrases = new Map([
+  [
+    "الأداة التي تنتج ملفًا قابلًا للتنزيل ليست بالضرورة أداة جيدة. لذلك نختبر النتيجة نفسها: هل الصفحات كاملة؟ هل النص ما زال مقروءًا؟ هل ترتيب الصفحات صحيح؟ وهل التحويل غيّر التخطيط بشكل غير مقصود؟",
+    [
+      "A tool that produces a downloadable file is not necessarily a good tool. We test the result itself: Are all pages present? Is the text still readable? Is the page order correct? Did the conversion change the layout unintentionally?",
+      "Un outil qui produit un fichier téléchargeable n'est pas forcément un bon outil. Nous vérifions le résultat lui-même : toutes les pages sont-elles présentes ? Le texte reste-t-il lisible ? L'ordre des pages est-il correct ? La conversion a-t-elle modifié la mise en page involontairement ?",
+      "Una herramienta que genera un archivo descargable no es necesariamente una buena herramienta. Evaluamos el resultado: ¿están todas las páginas?, ¿el texto sigue siendo legible?, ¿el orden es correcto?, ¿la conversión modificó el diseño sin querer?"
+    ]
+  ],
+  [
+    "اختبارات الملفات الحقيقية",
+    [
+      "Real-file tests",
+      "Tests sur des fichiers réels",
+      "Pruebas con archivos reales"
+    ]
+  ],
+  [
+    "نستخدم ملفات تحتوي أكثر من حالة بسيطة: عربي وإنجليزي في السطر نفسه، جداول طويلة، صور، headers وfooters، صفحات portrait وlandscape، وملفات ممسوحة ضوئيًا. الهدف أن تظهر المشكلات التي لا تظهر في مستند تجريبي من سطر واحد.",
+    [
+      "We use files that go beyond simple examples: Arabic and English in the same line, long tables, images, headers and footers, portrait and landscape pages, and scanned documents. This helps reveal issues that a one-line sample cannot expose.",
+      "Nous utilisons des fichiers plus complexes que de simples exemples : arabe et anglais sur une même ligne, tableaux longs, images, en-têtes et pieds de page, pages portrait et paysage, ainsi que des documents numérisés. Cela permet de repérer des problèmes invisibles dans un exemple d'une seule ligne.",
+      "Usamos archivos más complejos que los ejemplos simples: árabe e inglés en una misma línea, tablas largas, imágenes, encabezados y pies de página, páginas verticales y apaisadas y documentos escaneados. Así detectamos problemas que no aparecen en un ejemplo de una sola línea."
+    ]
+  ],
+  [
+    "تحويل Word وExcel — خدمة متوقفة حاليًا",
+    [
+      "Word and Excel conversion — temporarily unavailable",
+      "Conversion Word et Excel — temporairement indisponible",
+      "Conversión de Word y Excel — no disponible temporalmente"
+    ]
+  ],
+  [
+    "خدمة تحويل Office الاحترافية غير مفعلة حاليًا على DocMivo، لذلك لا ندّعي اختبار نواتجها أو إمكانية استخدامها الآن. الدلائل المنشورة تشرح ما يجب التحقق منه عند استخدام محرك تحويل آخر، مثل الخطوط وتوزيع الصفحات والجداول وRTL.",
+    [
+      "DocMivo's professional Office conversion service is not currently enabled, so we do not claim that its output has been tested or that the service is available. Our published guides explain what to check when using another conversion engine, including fonts, pagination, tables, and right-to-left layout.",
+      "Le service professionnel de conversion Office de DocMivo n'est pas activé actuellement. Nous ne prétendons donc ni avoir testé ses résultats ni proposer ce service. Nos guides expliquent les points à vérifier avec un autre moteur de conversion, notamment les polices, la pagination, les tableaux et la mise en page de droite à gauche.",
+      "El servicio profesional de conversión de Office de DocMivo no está activado actualmente, por lo que no afirmamos que sus resultados estén probados ni que el servicio esté disponible. Nuestras guías explican qué revisar al usar otro motor de conversión, incluidas las fuentes, la paginación, las tablas y la escritura de derecha a izquierda."
+    ]
+  ],
+  [
+    "ما الذي اختبرناه على ملفات اختبار؟",
+    [
+      "What have we tested with sample files?",
+      "Qu'avons-nous testé avec des fichiers d'essai ?",
+      "¿Qué hemos probado con archivos de muestra?"
+    ]
+  ],
+  [
+    "شملت الاختبارات عمليات الدمج والتقسيم والتدوير والحذف والاستخراج وإعادة الترتيب والضغط، مع التحقق من عدد الصفحات وتسلسلها ومقاساتها ووضوح النص. واختبرنا تحويل PDF إلى صور، والصور إلى PDF، واستخراج النص وOCR، وأدوات الصور ورموز QR. استخدمنا ملفات متعددة الصفحات وعينات عربية وإنجليزية وجداول وصورًا وملفات ممسوحة ضوئيًا.",
+    [
+      "Tests covered merging, splitting, rotating, deleting, extracting, reordering, and compressing files. We checked page counts, sequence, dimensions, and text clarity. We also tested PDF-to-image and image-to-PDF conversion, text extraction and OCR, image tools, and QR codes, using multi-page files with Arabic and English samples, tables, images, and scanned pages.",
+      "Les tests ont porté sur la fusion, la division, la rotation, la suppression, l'extraction, le réordonnancement et la compression. Nous avons vérifié le nombre et l'ordre des pages, leurs dimensions et la lisibilité du texte. Nous avons également testé la conversion PDF-image et image-PDF, l'extraction de texte et l'OCR, les outils d'image et les codes QR, avec des fichiers multipages contenant de l'arabe, de l'anglais, des tableaux, des images et des pages numérisées.",
+      "Las pruebas incluyeron combinar, dividir, girar, eliminar, extraer, reordenar y comprimir archivos. Comprobamos el número y la secuencia de páginas, sus dimensiones y la claridad del texto. También probamos la conversión de PDF a imagen y de imagen a PDF, la extracción de texto y OCR, las herramientas de imagen y los códigos QR, con archivos de varias páginas, muestras en árabe e inglés, tablas, imágenes y páginas escaneadas."
+    ]
+  ],
+  [
+    "أحدث نتائج الاختبار — 12 ديسمبر 2026",
+    [
+      "Latest test results — 12 December 2026",
+      "Derniers résultats des tests — 12 décembre 2026",
+      "Últimos resultados de pruebas — 12 de diciembre de 2026"
+    ]
+  ],
+  [
+    "اجتازت النسخة المصدرية 379 اختبار وحدة وانحدار دون إخفاق. هذا الاختبار يتحقق من منطق الأدوات وبناء الموقع، ولا يعني أن كل ملف مستخدم سيعطي النتيجة نفسها.",
+    [
+      "The current source passed 379 unit and regression tests with no failures. These tests check tool logic and the site build; they do not guarantee identical results for every user file.",
+      "La version actuelle du code a réussi 379 tests unitaires et de régression, sans échec. Ces tests vérifient la logique des outils et la compilation du site ; ils ne garantissent pas un résultat identique pour chaque fichier utilisateur.",
+      "El código actual superó 379 pruebas unitarias y de regresión sin fallos. Estas pruebas comprueban la lógica de las herramientas y la compilación del sitio, pero no garantizan el mismo resultado para todos los archivos."
+    ]
+  ],
+  [
+    "في مراجعة الإنتاج الحي، استجابت 59 صفحة مفهرسة و151 طلب HTTP بنجاح دون إخفاق. بلغ زمن الاستجابة الوسيط 24 مللي ثانية والمئين 95 نحو 50 مللي ثانية في ذلك التشغيل؛ وقد تختلف الأرقام حسب الموقع والوقت والشبكة.",
+    [
+      "In the live production audit, all 59 indexed pages and 151 HTTP requests succeeded. Median response time was 24 ms and the 95th percentile was about 50 ms in that run; results may vary by location, time, and network.",
+      "Lors de l'audit de production, les 59 pages indexées et les 151 requêtes HTTP ont répondu sans échec. Le temps de réponse médian était de 24 ms et le 95e percentile d'environ 50 ms pendant ce test ; les résultats peuvent varier selon le lieu, l'heure et le réseau.",
+      "En la auditoría de producción, las 59 páginas indexadas y las 151 solicitudes HTTP respondieron correctamente. El tiempo de respuesta mediano fue de 24 ms y el percentil 95 rondó los 50 ms en esa ejecución; los resultados pueden variar según la ubicación, la hora y la red."
+    ]
+  ],
+  [
+    "على الموقع الحي، اجتازت 157 رحلة Chromium دون إخفاق، وشمل الفحص 87 مسار أداة. اختبرت الرحلات إنشاء الملفات وتنزيلها، والتحقق من الصفحات، والبحث والتنقل، والمظهر على الهاتف، والسمات واللغات.",
+    [
+      "On the live site, 157 Chromium browser journeys passed with no failures, and all 87 tool routes were inspected. The journeys tested file creation and downloads, page validation, search and navigation, mobile presentation, themes, and languages.",
+      "Sur le site en production, 157 parcours Chromium ont réussi sans échec et les 87 routes d'outils ont été inspectées. Les parcours ont testé la création et le téléchargement de fichiers, la validation des pages, la recherche et la navigation, l'affichage mobile, les thèmes et les langues.",
+      "En el sitio en producción, se completaron 157 recorridos de Chromium sin fallos y se inspeccionaron las 87 rutas de herramientas. Las pruebas cubrieron la creación y descarga de archivos, la validación de páginas, la búsqueda y navegación, la vista móvil, los temas y los idiomas."
+    ]
+  ],
+  [
+    "وفي مراجعة الواجهة المحلية، فُحص 150 مسارًا في كل لغة من العربية والإنجليزية والفرنسية والإسبانية، بواقع 600 حالة لكل لغة. لم يرصد الفحص الآلي مشكلات في التباين أو قص العناصر أو خروجها عن الشاشة. هذه مراجعة محلية وليست اختبارًا على كل جهاز أو متصفح.",
+    [
+      "In a local interface audit, 150 routes were checked in each of Arabic, English, French, and Spanish, with 600 cases per language. Automated checks found no contrast, clipping, or overflow issues. This was a local build audit, not a test on every device or browser.",
+      "Lors d'un audit local de l'interface, 150 routes ont été vérifiées dans chacune des langues arabe, anglaise, française et espagnole, soit 600 cas par langue. Les contrôles automatiques n'ont détecté aucun problème de contraste, de découpage ou de débordement. Il s'agissait d'un audit de la version locale, et non d'un test sur chaque appareil ou navigateur.",
+      "En una auditoría local de la interfaz, se revisaron 150 rutas en árabe, inglés, francés y español: 600 casos por idioma. Las comprobaciones automáticas no detectaron problemas de contraste, recorte ni desbordamiento. Fue una auditoría de la versión local, no una prueba en todos los dispositivos o navegadores."
+    ]
+  ],
+  [
+    "تضم قائمة الأدوات 87 مسارًا: 44 أداة منشورة، و21 أداة تجريبية، و20 أداة متوقفة مؤقتًا، ومسارين غير مدرجين. وصف الأداة بأنها منشورة لا يعني اعتمادها لكل أنواع الملفات؛ نحتفظ بحالة Beta عندما تكون النتيجة تقديرية أو تحتاج مراجعة إضافية.",
+    [
+      "The tool inventory contains 87 routes: 44 published tools, 21 beta tools, 20 temporarily paused tools, and 2 unlisted routes. A published status does not mean a tool is certified for every file type; we keep tools in beta when results are approximate or need further review.",
+      "L'inventaire comprend 87 routes : 44 outils publiés, 21 outils bêta, 20 outils temporairement suspendus et 2 routes non répertoriées. Le statut « publié » ne signifie pas qu'un outil est certifié pour tous les types de fichiers ; nous conservons le statut bêta lorsque les résultats sont approximatifs ou nécessitent une vérification supplémentaire.",
+      "El inventario contiene 87 rutas: 44 herramientas publicadas, 21 en beta, 20 pausadas temporalmente y 2 rutas no listadas. El estado de publicación no significa que una herramienta esté certificada para todos los tipos de archivo; mantenemos el estado beta cuando los resultados son aproximados o requieren más revisión."
+    ]
+  ],
+  [
+    "التحويلات الخادمية لـWord وExcel وبعض أدوات PDF المتقدمة متوقفة حاليًا لأن محركاتها غير مفعّلة. لذلك لا نطلب رفع ملف لتنفيذ خدمة غير جاهزة، وتظهر هذه الصفحات كمتوقفة أو تجريبية. تعمل أدوات PDF المحلية الأساسية داخل المتصفح قدر الإمكان.",
+    [
+      "Server-side Word and Excel conversion and some advanced PDF tools are currently paused because their processing engines are not enabled. We do not ask you to upload a file for a service that is not ready; those pages are marked as paused or beta. Core local PDF tools run in the browser whenever possible.",
+      "La conversion Word et Excel côté serveur ainsi que certains outils PDF avancés sont suspendus, car leurs moteurs de traitement ne sont pas activés. Nous ne vous demandons pas d'envoyer un fichier pour un service qui n'est pas prêt ; ces pages sont indiquées comme suspendues ou bêta. Les principaux outils PDF locaux fonctionnent dans le navigateur autant que possible.",
+      "La conversión de Word y Excel en el servidor y algunas herramientas PDF avanzadas están pausadas porque sus motores no están activados. No te pedimos que subas un archivo para un servicio que aún no está listo; esas páginas aparecen como pausadas o beta. Las herramientas PDF locales principales funcionan en el navegador siempre que es posible."
+    ]
+  ],
+  [
+    "اختبارات تحويل PDF إلى Word أظهرت حالات اختلاف في ترتيب القراءة داخل مستندات متعددة الأعمدة أو ذات ترتيب غير معتاد. لذلك تبقى الأداة تجريبية، ويجب مراجعة النص والجداول وترتيب القراءة في الناتج قبل الاعتماد عليه.",
+    [
+      "PDF-to-Word tests revealed reading-order differences in multi-column documents and documents with unusual layouts. The tool therefore remains in beta; review the text, tables, and reading order in the output before relying on it.",
+      "Les tests de conversion PDF vers Word ont révélé des différences dans l'ordre de lecture des documents à plusieurs colonnes ou à la mise en page inhabituelle. L'outil reste donc en version bêta ; vérifiez le texte, les tableaux et l'ordre de lecture du résultat avant de l'utiliser.",
+      "Las pruebas de conversión de PDF a Word detectaron diferencias en el orden de lectura de documentos con varias columnas o diseños poco habituales. Por eso la herramienta sigue en beta; revisa el texto, las tablas y el orden de lectura del resultado antes de utilizarlo."
+    ]
+  ],
+  [
+    "إعلانات Adsterra مهيأة لمواضع محددة وتظل مشروطة بموافقة المستخدم؛ ولا تُحمّل نصوص الإعلانات على صفحات خريطة الموقع قبل الموافقة. تسجيل الدخول بحساب Google مهيأ، بينما الدفع والاشتراكات المدفوعة غير مفعّلة حاليًا.",
+    [
+      "Adsterra ads are configured for selected placements and remain subject to user consent; ad scripts are not loaded on sitemap pages before consent. Google sign-in is configured, while payments and paid subscriptions are not currently enabled.",
+      "Les annonces Adsterra sont configurées pour certains emplacements et restent soumises au consentement de l'utilisateur ; les scripts publicitaires ne sont pas chargés sur les pages du sitemap avant ce consentement. La connexion Google est configurée, tandis que les paiements et abonnements payants ne sont pas encore activés.",
+      "Los anuncios de Adsterra están configurados para ubicaciones concretas y requieren el consentimiento del usuario; los scripts publicitarios no se cargan en las páginas del sitemap antes de obtenerlo. El inicio de sesión con Google está configurado, pero los pagos y las suscripciones de pago aún no están activados."
+    ]
+  ],
+  [
+    "هذه نتائج عينات واختبارات آلية محددة وليست ضمانًا بأن كل مستند أو متصفح سيعطي النتيجة نفسها. احتفظ بالأصل، وافتح الملف الناتج، وراجع الصفحات المهمة قبل الطباعة أو التوقيع أو المشاركة.",
+    [
+      "These results come from specific samples and automated tests; they do not guarantee the same outcome for every document or browser. Keep the original, open the output file, and review important pages before printing, signing, or sharing.",
+      "Ces résultats proviennent d'échantillons et de tests automatisés précis ; ils ne garantissent pas le même résultat pour chaque document ou navigateur. Conservez l'original, ouvrez le fichier obtenu et vérifiez les pages importantes avant l'impression, la signature ou le partage.",
+      "Estos resultados proceden de muestras y pruebas automatizadas concretas; no garantizan el mismo resultado para todos los documentos o navegadores. Conserva el original, abre el archivo resultante y revisa las páginas importantes antes de imprimir, firmar o compartir."
+    ]
+  ]
+]);
