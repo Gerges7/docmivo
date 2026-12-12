@@ -1373,7 +1373,7 @@ await check('Saved language prevents Arabic first-paint flash during delayed cat
 await check('Static translations extend beyond homepage without touching document values',async()=>{
  const p=await pageAt('/');
  try{
-  await p.locator('.dm-language').selectOption('en');await p.waitForFunction(()=>document.querySelector('.dm-language-notice')?.hidden===true);
+  await p.locator('.dm-language').selectOption('en');await p.waitForFunction(()=>document.documentElement.lang==='en'&&!document.documentElement.dataset.localePending);
   await p.goto(BASE+'/tools/compress-pdf',{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>document.querySelector('#compressMode')?.selectedOptions[0]?.textContent.includes('Smart'));
   assert.equal(await p.locator('h1').textContent(),'Compress PDF');assert.equal(await p.locator('#runTool').textContent(),'Start processing');
