@@ -98,7 +98,7 @@ test('all Arabic source pages receive the locale runtime, including static guide
  const temp=mkdtempSync(join(tmpdir(),'docmivo-locale-'));
  const root=join(temp,'source'),dist=join(temp,'dist');
  try{
-  mkdirSync(root,{recursive:true});mkdirSync(join(dist,'assets/js'),{recursive:true});mkdirSync(join(dist,'guides'),{recursive:true});mkdirSync(join(dist,'admin/monetization'),{recursive:true});mkdirSync(join(dist,'tools/merge-pdf'),{recursive:true});
+  mkdirSync(root,{recursive:true});mkdirSync(join(dist,'assets/js'),{recursive:true});mkdirSync(join(dist,'guides'),{recursive:true});mkdirSync(join(dist,'admin/monetization'),{recursive:true});mkdirSync(join(dist,'tools/merge-pdf'),{recursive:true});mkdirSync(join(dist,'isolated-tools/qr-code'),{recursive:true});
   writeFileSync(join(root,'index.html'),'<html lang="ar"><body><a class="tool-card" href="/tools/merge-pdf"><h3>دمج PDF</h3><p>ادمج ملفات</p></a></body></html>');
   writeFileSync(join(dist,'index.html'),'<html lang="ar"><head></head><body>Home</body></html>');
   writeFileSync(join(dist,'guides/pdf-workflows.html'),'<html lang="ar" dir="rtl"><head></head><body><h1>أي أداة PDF تناسب مشكلتك؟</h1></body></html>');
