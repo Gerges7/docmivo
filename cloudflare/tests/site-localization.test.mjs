@@ -120,7 +120,7 @@ test('all Arabic source pages receive the locale runtime, including static guide
   assert.ok(tool.indexOf('site-localization.js')<tool.indexOf('experience.js'));
   const home=readFileSync(join(dist,'index.html'),'utf8');
   assert.match(home,/locale-boot\.js/);
-  assert.match(home,/site-localization\.js/);
+  assert.doesNotMatch(home,/site-localization\.js/);
   const runtime=readFileSync(new URL('../../assets/js/site-localization.js',import.meta.url),'utf8');
   assert.doesNotMatch(runtime,/const skip=[^;]*\.nav/);
  }finally{rmSync(temp,{recursive:true,force:true});}
