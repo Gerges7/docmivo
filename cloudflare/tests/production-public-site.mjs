@@ -133,11 +133,20 @@ await check('Sitemap is canonical, nonempty and excludes paused tools',async()=>
  for(const url of urls)assert.ok(url.startsWith(BASE+'/'),'Noncanonical sitemap host '+url);
  for(const paused of ['word-to-pdf','excel-to-pdf','protect-pdf','repair-pdf','searchable-ocr-pdf','pdfa-converter'])assert.ok(!urls.includes(BASE+'/tools/'+paused),'Paused tool indexed: '+paused);
  for(const required of ['/','/guides','/guides/pdf-workflows','/guides/qr-code-guide','/guides/image-optimization-guide','/tools/qr-code','/tools/image-resize','/tools/image-compress'])assert.ok(urls.includes(BASE+required),'Missing important sitemap URL: '+required);
- for(const required of ['/guides/qr-code-guide','/guides/image-optimization-guide','/guides/pdf-workflows','/about','/privacy','/cookies','/quality']){
+ const expectedLastmod={
+  '/guides/qr-code-guide':'2026-11-24',
+  '/guides/image-optimization-guide':'2026-11-24',
+  '/guides/pdf-workflows':'2026-11-24',
+  '/about':'2026-11-24',
+  '/privacy':'2026-11-24',
+  '/cookies':'2026-11-24',
+  '/quality':'2026-12-12'
+ };
+ for(const [required,lastmod] of Object.entries(expectedLastmod)){
   const loc='<loc>'+BASE+required+'</loc>',at=sitemap.indexOf(loc);
   assert.ok(at>=0,'Missing lastmod target '+required);
   const a=sitemap.lastIndexOf('<url>',at),b=sitemap.indexOf('</url>',at)+6;
-  assert.match(sitemap.slice(a,b),/<lastmod>2026-11-24<\/lastmod>/,'Stale lastmod for '+required);
+  assert.ok(sitemap.slice(a,b).includes('<lastmod>'+lastmod+'</lastmod>'),'Stale lastmod for '+required+' (expected '+lastmod+')');
  }
 });
 const targets=urls.filter(u=>u.startsWith(BASE+'/'));
