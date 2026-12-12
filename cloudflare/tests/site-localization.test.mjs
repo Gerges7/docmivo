@@ -54,3 +54,17 @@ test('Office, signature and watermark guides have reviewed EN FR ES translations
   assert.ok(values.every(value=>value.trim()&&!/\p{Script=Arabic}/u.test(value)),source);
  }
 });
+
+import {pdfaGuidePhrases} from '../../assets/js/pdfa-guide-locales.mjs';
+import {repairGuidePhrases} from '../../assets/js/repair-guide-locales.mjs';
+test('PDF/A and repair guides have reviewed EN FR ES translations',()=>{
+ assert.equal(pdfaGuidePhrases.size,25);
+ assert.equal(repairGuidePhrases.size,25);
+ for(const dictionary of [pdfaGuidePhrases,repairGuidePhrases]){
+  for(const [source,values] of dictionary){
+   assert.ok(source.trim(), 'source phrase must be present');
+   assert.equal(values.length,3,source);
+   assert.ok(values.every(value=>value.trim()&&!/\p{Script=Arabic}/u.test(value)),source);
+  }
+ }
+});
