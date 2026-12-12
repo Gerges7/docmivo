@@ -87,8 +87,12 @@ export function installSiteLocalization(dist,root=sourceRoot){
   if(isolated){
    let localized=html;
    if(!localized.includes('/assets/js/isolated-runtime-locales.js'))localized=localized.replace('</head>','<script src="/assets/js/isolated-runtime-locales.js"></script></head>');
-   fs.writeFileSync(file,addLocaleBoot(localized,'ar,en,fr,es'));
-   pages.push({page:rel,strings:0,missing:0,untranslated:[],runtime:'isolated'});
+   const summary=inventory(html,dict);
+   pages.push({page:rel,strings:summary.strings,missing:summary.missing.length,untranslated:summary.missing,runtime:'isolated'});
+   const scripts='<script defer src="/assets/js/site-static-locales.js"></script><script defer src="/assets/js/site-localization.js"></script>';
+   const out=localized.replace('</body>',scripts+'</body>');
+   if(out===localized)throw Error('Isolated localization script insertion failed: '+rel);
+   fs.writeFileSync(file,addLocaleBoot(out,'ar,en,fr,es'));
    continue;
   }
   if(!sourceArabic){
