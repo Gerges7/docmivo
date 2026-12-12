@@ -57,6 +57,7 @@ test('claims about Word conversion and OCR can be corrected without touching unr
  assert.match(updated,/59 صفحة مفهرسة و151 طلب HTTP/);
  assert.match(updated,/157 رحلة Chromium دون إخفاق/);
  assert.match(updated,/150 مسارًا في كل لغة/);
+  assert.match(updated,/راجعنا 116 مسارًا من الصفحات العربية المصدر/);
  assert.match(updated,/87 مسارًا: 44 أداة منشورة/);
  assert.match(updated,/اختبارات تحويل PDF إلى Word أظهرت حالات اختلاف/);
  assert.match(updated,/إعلانات Adsterra مهيأة لمواضع محددة/);
