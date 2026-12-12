@@ -39,6 +39,8 @@ function pages(dir){const all=[];for(const entry of fs.readdirSync(dir,{withFile
 }return all;}
 export function enhanceHtml(html,relative){
   if(!/<html\b/i.test(html)||!/<\/head>/i.test(html)||!/<\/body>/i.test(html))throw new Error('Missing required HTML structure: '+relative);
+  // Isolated workspaces use query-string language and dedicated status translators; never inject the parent UI runtime.
+  if(relative.startsWith('isolated-tools/'))return deferUiScripts(html);
   if(html.includes('data-docmivo-experience'))throw new Error('Experience already installed: '+relative);
   let out=html;
   if(relative.startsWith('guides/')){
