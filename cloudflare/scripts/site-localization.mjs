@@ -55,7 +55,6 @@ export function addLocaleBoot(html,supported){
 }
 export function installSiteLocalization(dist,root=sourceRoot){
  const dict=makeDictionary(fs.readFileSync(path.join(root,'index.html'),'utf8'));
- // Correct blanket account claims in visible text after the translation inventory is compiled.
  const claims=new Map([
   ['مجاني • بدون تسجيل • بدون علامة مائية','أدوات مجانية • حساب اختياري'],
   ['مجاني • سريع • بدون تسجيل','أدوات مجانية • حساب اختياري'],
@@ -69,28 +68,36 @@ export function installSiteLocalization(dist,root=sourceRoot){
  for(const file of walk(dist)){
   const rel=path.relative(dist,file).replace(/\\/g,'/');
   let html=fs.readFileSync(file,'utf8');
-  html=html.replace(/>([^<>]+)</g,(m,t)=>claims.has(t.trim())? '>'+t.replace(t.trim(),claims.get(t.trim()))+'<':m);
+  html=html.replace(/>([^<>]+)</g,(m,t)=>claims.has(t.trim())?'>'+t.replace(t.trim(),claims.get(t.trim()))+'<':m);
   fs.writeFileSync(file,html);
   if(rel.startsWith('v17-preview/'))continue;
   const isHome=rel==='index.html';
   const hasExperience=html.includes('/assets/js/experience.js');
   const isolated=rel.startsWith('isolated-tools/');
   const sourceArabic=/<html\b[^>]*\blang=["']ar["']/i.test(html);
-  if(isHome){fs.writeFileSync(file,addLocaleBoot(html,'ar,en,fr,es'));continue;}
+  const scripts='<script defer src="/assets/js/site-static-locales.js"></script><script defer src="/assets/js/site-localization.js"></script>';
+  const experienceScript='<script defer src="/assets/js/experience.js"></script>';
+  if(isHome){
+   const out=hasExperience
+    ?html.replace(/<script defer src="\/assets\/js\/experience\.js"><\/script>/,scripts+'$&')
+    :html.replace('</body>',scripts+experienceScript+'</body>');
+   if(out===html)throw Error('Homepage localization insertion failed');
+   fs.writeFileSync(file,addLocaleBoot(out,'ar,en,fr,es'));
+   continue;
+  }
   if(!sourceArabic){
    if(html.includes('/assets/js/writing-preferences.mjs')&&html.includes('id="writing-language"'))fs.writeFileSync(file,addLocaleBoot(html,'en,ar,fr,es'));
    continue;
   }
   const summary=inventory(html,dict);
   pages.push({page:rel,strings:summary.strings,missing:summary.missing.length,untranslated:summary.missing});
-  // Every Arabic-source page needs the locale runtime, including static guides and admin pages.
-  const scripts='<script defer src="/assets/js/site-static-locales.js"></script><script defer src="/assets/js/site-localization.js"></script>';
-  const out=hasExperience?html.replace(/<script defer src="\/assets\/js\/experience\.js"><\/script>/,scripts+'$&'):html.replace('</body>',scripts+'</body>');
+  const out=hasExperience
+   ?html.replace(/<script defer src="\/assets\/js\/experience\.js"><\/script>/,scripts+'$&')
+   :html.replace('</body>',scripts+experienceScript+'</body>');
   if(out===html)throw Error('Localization script insertion failed: '+rel);
   const localized=isolated?out.replace('</head>','<script src="/assets/js/isolated-runtime-locales.js"></script></head>'):out;
   fs.writeFileSync(file,addLocaleBoot(localized,'ar,en,fr,es'));
  }
- // Report lives outside public dist; no source content from user inputs.
  fs.writeFileSync(path.join(path.dirname(dist),'localization-coverage.json'),JSON.stringify({schema:1,pages},null,2)+'\n');
  const gaps=pages.filter(p=>p.missing>0).map(p=>({page:p.page,strings:p.strings,missing:p.missing,untranslated:p.untranslated.slice(0,12),additional:p.untranslated.length>12?p.untranslated.length-12:0}));
  if(gaps.length)console.log('STATIC LOCALE GAPS: '+JSON.stringify(gaps));
