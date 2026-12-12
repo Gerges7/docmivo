@@ -78,3 +78,13 @@ test('PDF workflows guide has reviewed EN FR ES translations',()=>{
   assert.ok(values.every(value=>value.trim()&&!/\p{Script=Arabic}/u.test(value)),source);
  }
 });
+
+import {pdfWorkflowPhrases} from '../../assets/js/pdf-workflow-locales.mjs';
+test('PDF workflows guide has reviewed EN FR ES translations',()=>{
+ assert.equal(pdfWorkflowPhrases.size,88);
+ for(const [source,values] of pdfWorkflowPhrases){
+  assert.ok(source.trim());
+  assert.equal(values.length,3,source);
+  assert.ok(values.every(value=>value.trim()&&!/\p{Script=Arabic}/u.test(value)),source);
+ }
+});
