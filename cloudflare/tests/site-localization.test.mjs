@@ -68,3 +68,13 @@ test('PDF/A and repair guides have reviewed EN FR ES translations',()=>{
   }
  }
 });
+
+import {pdfWorkflowsPhrases} from '../../assets/js/pdf-workflows-locales.mjs';
+test('PDF workflows guide has reviewed EN FR ES translations',()=>{
+ assert.equal(pdfWorkflowsPhrases.size,90);
+ for(const [source,values] of pdfWorkflowsPhrases){
+  assert.ok(source.trim(), 'source phrase must be present');
+  assert.equal(values.length,3,source);
+  assert.ok(values.every(value=>value.trim()&&!/\p{Script=Arabic}/u.test(value)),source);
+ }
+});
