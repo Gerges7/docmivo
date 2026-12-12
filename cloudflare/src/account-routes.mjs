@@ -24,7 +24,7 @@ const tokenOk=v=>/^[a-f0-9]{64}$/.test(v);
 const headers=()=>new Headers({'Cache-Control':'no-store, private','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"});
 function json(body,status=200){const h=headers();h.set('Content-Type','application/json; charset=utf-8');return new Response(JSON.stringify(body),{status,headers:h});}
 function redirect(path,values=[]){const h=headers();h.set('Location',path);for(const value of values)h.append('Set-Cookie',value);return new Response(null,{status:303,headers:h});}
-export function accountReady(env){return env.ACCOUNTS_ENABLED==='true'&&typeof env.GOOGLE_OAUTH_CLIENT_ID==='string'&&env.GOOGLE_OAUTH_CLIENT_ID.endsWith('.apps.googleusercontent.com')&&typeof env.GOOGLE_OAUTH_CLIENT_SECRET==='string'&&env.GOOGLE_OAUTH_CLIENT_SECRET.length>=16&&!!env.ACCOUNT_STORE;}
+export function accountReady(env){return String(env.ACCOUNTS_ENABLED??'').trim().toLowerCase()==='true'&&typeof env.GOOGLE_OAUTH_CLIENT_ID==='string'&&env.GOOGLE_OAUTH_CLIENT_ID.endsWith('.apps.googleusercontent.com')&&typeof env.GOOGLE_OAUTH_CLIENT_SECRET==='string'&&env.GOOGLE_OAUTH_CLIENT_SECRET.length>=16&&!!env.ACCOUNT_STORE;}
 const sameOrigin=req=>req.headers.get('Origin')===ORIGIN&&req.headers.get('Sec-Fetch-Site')!=='cross-site';
 async function store(env,path,data){
  const stub=env.ACCOUNT_STORE.get(env.ACCOUNT_STORE.idFromName('accounts-v1'));

@@ -221,3 +221,17 @@ test('sandbox writing requires separate flag, authorized tester, consent and bot
  const expected=['/test-credits','budget','/test-credit-reserve','/test-credit-dispatch','provider','/test-credit-commit'];assert.deepEqual(order.splice(0),expected);
  providerFails=true;assert.equal((await accountRoute(req(),e)).status,502);assert.deepEqual(order.splice(0),expected);
 });
+
+test('account activation flag is normalized consistently with Worker feature flags',async()=>{
+ for(const value of ['true','True','TRUE',' true ','tRuE']){
+  const configured={...env,ACCOUNTS_ENABLED:value};
+  assert.equal(accountReady(configured),true,'should accept '+JSON.stringify(value));
+  const status=await accountRoute(make('/api/account/status'),configured);
+  assert.equal((await status.json()).configured,true);
+  const page=await accountRoute(make('/account'),configured);
+  assert.match(await page.text(),/Continue with Google/);
+ }
+ for(const value of ['false','False','0','','yes',null,undefined]){
+  assert.equal(accountReady({...env,ACCOUNTS_ENABLED:value}),false,'should reject '+JSON.stringify(value));
+ }
+});
