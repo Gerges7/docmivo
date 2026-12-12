@@ -3,6 +3,7 @@
   "name": "docmivo",
   "main": "src/worker.mjs",
   "compatibility_date": "2026-11-01",
+  "keep_vars": true,
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
@@ -19,10 +20,7 @@
     "GEMINI_MODEL": "gemini-3.5-flash-lite",
     "CONVERTER_MAX_UPLOAD_BYTES": "26214400",
     "WRITING_AI_ENABLED": "true",
-    "WRITING_AI_GATEWAY": "docmivo-writing",
-    "ACCOUNTS_ENABLED": "false",
-    "BILLING_SANDBOX_ENABLED": "false",
-    "COMMERCIAL_ADMIN_ENABLED": "false"
+    "WRITING_AI_GATEWAY": "docmivo-writing"
   },
   "kv_namespaces": [
     {
