@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeDictionary,inventory,addLocaleBoot} from '../scripts/site-localization.mjs';
+import {makeDictionary,inventory,addLocaleBoot,installSiteLocalization} from '../scripts/site-localization.mjs';
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 const home='<a class="tool-card" href="/tools/merge-pdf"><h3>دمج PDF</h3><p>ادمج ملفات</p></a>';
 test('static coverage is explicit rather than claiming unknown text is translated',()=>{
  const dict=makeDictionary(home);assert.deepEqual(dict.get('دمج PDF'),['Merge PDF','Fusionner des PDF','Unir PDF']);assert.equal(dict.get('ابدأ العملية')[0],'Start processing');
@@ -107,4 +110,22 @@ test('monetization dashboard has reviewed EN FR ES translations',()=>{
   assert.equal(values.length,3,source);
   assert.ok(values.every(value=>value.trim()&&!/\p{Script=Arabic}/u.test(value)),source);
  }
+});
+
+test('all Arabic source pages receive the locale runtime, including static guides without experience.js',()=>{
+ const temp=mkdtempSync(join(tmpdir(),'docmivo-locale-'));
+ const root=join(temp,'source'),dist=join(temp,'dist');
+ try{
+  mkdirSync(root,{recursive:true});mkdirSync(join(dist,'assets/js'),{recursive:true});mkdirSync(join(dist,'guides'),{recursive:true});
+  writeFileSync(join(root,'index.html'),'<html lang="ar"><body><a class="tool-card" href="/tools/merge-pdf"><h3>دمج PDF</h3><p>ادمج ملفات</p></a></body></html>');
+  writeFileSync(join(dist,'index.html'),'<html lang="ar"><head></head><body>Home</body></html>');
+  writeFileSync(join(dist,'guides/pdf-workflows.html'),'<html lang="ar" dir="rtl"><head></head><body><h1>أي أداة PDF تناسب مشكلتك؟</h1></body></html>');
+  installSiteLocalization(dist,root);
+  const page=readFileSync(join(dist,'guides/pdf-workflows.html'),'utf8');
+  assert.match(page,/locale-boot\.js/);
+  assert.match(page,/site-static-locales\.js/);
+  assert.match(page,/site-localization\.js/);
+  assert.ok(page.indexOf('locale-boot.js')<page.indexOf('<body>'));
+  assert.ok(page.indexOf('site-localization.js')>page.indexOf('<body>'));
+ }finally{rmSync(temp,{recursive:true,force:true});}
 });
