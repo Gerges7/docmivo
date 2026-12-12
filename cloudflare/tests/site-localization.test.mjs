@@ -94,7 +94,7 @@ test('PDF workflows guide has reviewed EN FR ES translations',()=>{
 
 import {adminMonetizationPhrases} from '../../assets/js/admin-monetization-locales.mjs';
 test('monetization admin dashboard has reviewed EN FR ES translations',()=>{
- assert.equal(adminMonetizationPhrases.size,54);
+ assert.equal(adminMonetizationPhrases.size,55);
  for(const [source,values] of adminMonetizationPhrases){
   assert.ok(source.trim(), 'source phrase must be present');
   assert.equal(values.length,3,source);
