@@ -46,6 +46,29 @@ await check('Production health reports Cloudflare Worker',async()=>{
  assert.match(headers.get('content-type')||'',/application\/json/i);
  console.log('INFO: converter='+h.converter+'; AI='+h.ai);
 });
+
+await check('Google account activation is configured while paid billing remains disabled',async()=>{
+ const {body,headers}=await fetchText('/api/account/status');
+ const status=JSON.parse(body);
+ assert.equal(status.ok,true);
+ assert.equal(status.configured,true,'Google account sign-in requires the activation flag, OAuth client ID and secret, and AccountStore binding');
+ assert.equal(status.billing,false,'Paid billing must remain disabled until separately verified');
+ assert.match(headers.get('cache-control')||'',/no-store/i);
+ assert.match(headers.get('x-robots-tag')||'',/noindex/i);
+ const {body:account}=await fetchText('/account?lang=en');
+ assert.match(account,/Continue with Google/);
+ assert.doesNotMatch(account,/Accounts are not enabled yet/);
+ const start=await fetch(BASE+'/api/account/start',{method:'POST',headers:{'User-Agent':'DocMivo-GitHub-Production-QA/1.0','Origin':BASE,'Sec-Fetch-Site':'same-origin'},redirect:'manual',signal:AbortSignal.timeout(20000)});
+ assert.equal(start.status,303,'Google OAuth start must return a redirect');
+ const target=new URL(start.headers.get('location'));
+ assert.equal(target.origin,'https://accounts.google.com');
+ assert.equal(target.searchParams.get('redirect_uri'),BASE+'/api/account/callback');
+ assert.equal(target.searchParams.get('response_type'),'code');
+ assert.equal(target.searchParams.get('code_challenge_method'),'S256');
+ assert.equal(target.searchParams.get('scope'),'openid email');
+ assert.match(start.headers.get('set-cookie')||'',/__Host-dm-oauth=/);
+});
+
 await check('Writing AI beta endpoint and pages are configured, noindex and ad-free',async()=>{
  const {body,headers}=await fetchText('/api/writing-ai');const h=JSON.parse(body);
  assert.equal(h.ok,true);assert.equal(h.configured,true);assert.equal(h.dailyNeuronBudget,4000);assert.equal(h.tasks.length,7);
