@@ -133,7 +133,9 @@ test('all Arabic source pages receive the locale runtime, including static guide
   const isolated=readFileSync(join(dist,'isolated-tools/qr-code/index.html'),'utf8');
   assert.match(isolated,/locale-boot\.js/);
   assert.match(isolated,/isolated-runtime-locales\.js/);
-  assert.doesNotMatch(isolated,/site-static-locales\.js|site-localization\.js|experience\.js/);
+  assert.match(isolated,/site-static-locales\.js/);
+  assert.match(isolated,/site-localization\.js/);
+  assert.doesNotMatch(isolated,/experience\.js/);
   assert.doesNotMatch(runtime,/const skip=[^;]*\.nav/);
  }finally{rmSync(temp,{recursive:true,force:true});}
 });
