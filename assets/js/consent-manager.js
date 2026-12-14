@@ -61,6 +61,7 @@
     var copy=copies[language]||null;
     if(!copy)copy=['Privacy choices','We use optional cookies for analytics and advertising to help keep DocMivo free. You can reject or customize them.','Accept all','Reject optional','Customize','Visit analytics','Advertising storage','Save choices','Back','Privacy details'];
     box.dir=language==='ar'?'rtl':'ltr';
+    var privacyHref=language==='en'?'/cookies?lang=en':language==='fr'?'/cookies?lang=fr':language==='es'?'/cookies?lang=es':'/cookies';
     box.innerHTML='<h2 id="dm-consent-title">'+copy[0]+'</h2><p>'+copy[1]+'</p>'+
       '<div class="dm-consent-actions" data-consent-main>'+
         '<button type="button" data-consent-all>'+copy[2]+'</button>'+
@@ -76,7 +77,7 @@
           '<button type="button" data-consent-save>'+copy[7]+'</button>'+
           '<button type="button" data-consent-back>'+copy[8]+'</button>'+
         '</div>'+
-      '</div><a href="/cookies">'+copy[9]+'</a>';
+      '</div><a href="'+privacyHref+'">'+copy[9]+'</a>';
     function customize(open){
       box.querySelector('#dm-consent-details').hidden=!open;
       box.querySelector('[data-consent-main]').hidden=open;
@@ -96,8 +97,9 @@
     document.addEventListener('docmivo:languagechange',function(){
       var lang=(document.documentElement.lang||'ar').split('-')[0],next=copies[lang];if(!next)return;
       box.dir=lang==='ar'?'rtl':'ltr';box.lang=lang;
-      var selectors=['#dm-consent-title','p','[data-consent-all]','[data-consent-reject]','[data-consent-customize]','#dm-consent-analytics','#dm-consent-ads','[data-consent-save]','[data-consent-back]','a[href="/cookies"]'];
+      var selectors=['#dm-consent-title','p','[data-consent-all]','[data-consent-reject]','[data-consent-customize]','#dm-consent-analytics','#dm-consent-ads','[data-consent-save]','[data-consent-back]','a[href*="/cookies"]'];
       selectors.forEach(function(s,i){var el=box.querySelector(s);if(!el)return;if(i===5||i===6){el.nextSibling.nodeValue=' '+next[i];}else el.textContent=next[i];});
+      var privacy=box.querySelector('a[href*="/cookies"]');if(privacy)privacy.href=lang==='en'?'/cookies?lang=en':lang==='fr'?'/cookies?lang=fr':lang==='es'?'/cookies?lang=es':'/cookies';
     });
     document.body.appendChild(box);
     return box;
@@ -124,7 +126,8 @@
   }
   function shouldPrompt(){
     var path=location.pathname;
-    return document.body.getAttribute('data-ads-enabled')==='true'||path==='/'||path==='/guides'||path.startsWith('/guides/')||path==='/cookies';
+    var englishRoute=path==='/en'||path==='/en/'||path==='/en/tools'||path==='/en/guides'||path.startsWith('/en/tools/')||path.startsWith('/en/guides/');
+    return document.body.getAttribute('data-ads-enabled')==='true'||path==='/'||path==='/guides'||path.startsWith('/guides/')||path==='/cookies'||englishRoute;
   }
   function init(){
     var link=document.getElementById('privacy-settings-link');
