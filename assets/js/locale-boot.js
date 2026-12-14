@@ -1,6 +1,6 @@
 (function(){
  const r=document.documentElement,allowed=['ar','en','fr','es'];
- const source=r.lang||'ar';r.dataset.sourceLanguage=source;
+ const source=r.dataset.localeSource||r.lang||'ar';r.dataset.sourceLanguage=source;
  const routeLocale=location.pathname.match(/^\/(en|fr|es)(?:\/|$)/)?.[1]||null;
  const requested=new URL(location.href).searchParams.get('lang');
  let wanted=source;
