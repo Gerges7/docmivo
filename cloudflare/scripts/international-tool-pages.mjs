@@ -105,6 +105,15 @@ function setEnglishStructuredData(html,route,englishUrl){
  const scripts='<script type="application/ld+json">'+JSON.stringify(app)+'</script><script type="application/ld+json">'+JSON.stringify(crumbs)+'</script>';
  return html.replace('</head>',scripts+'</head>');
 }
+function addConsentAnalytics(html,sample){
+ const analytics=(sample.match(/<script>window\\.docmivoAnalyticsId=[\\s\\S]*?<\\/script>/i)||[])[0];
+ const consent=(sample.match(/<script defer src=[\"']\\/assets\\/js\\/consent-manager\\.js(?:\\?[^\"']*)?[\"']><\\/script>/i)||[])[0];
+ if(!analytics||!consent)throw new Error('Consent-gated GA4 bootstrap is missing from the production homepage.');
+ if(!html.includes('window.docmivoAnalyticsId'))html=html.replace('</head>',analytics+'</head>');
+ if(!html.includes('consent-manager.js'))html=html.replace('</body>',consent+'</body>');
+ if(!html.includes('id=\"privacy-settings-link\"'))html=html.replace('</div></footer>','<a id=\"privacy-settings-link\" href=\"#privacy-settings\">Privacy settings</a></div></footer>');
+ return html;
+}
 function addArabicRouteLink(html,arabicUrl){
  if(html.includes('class="dm-language-route"'))return html;
  const link='<a class="dm-language-route" href="'+arabicUrl+'" hreflang="ar">العربية</a>';
@@ -172,10 +181,11 @@ export function installInternationalToolPages(dist,root=SOURCE_ROOT){
  arGuides=addAlternates(arGuides,'/guides','/en/guides');
  fs.writeFileSync(guideHub,arGuides);
  fs.mkdirSync(path.join(dist,'en','guides'),{recursive:true});
- fs.writeFileSync(path.join(dist,'en','index.html'),landingPage());
+ const analyticsSample=fs.readFileSync(rootPage,'utf8');
+ fs.writeFileSync(path.join(dist,'en','index.html'),addConsentAnalytics(landingPage(),analyticsSample));
  fs.mkdirSync(path.join(dist,'en','tools'),{recursive:true});
- fs.writeFileSync(path.join(dist,'en','tools','index.html'),toolsHubPage());
- fs.writeFileSync(path.join(dist,'en','guides','index.html'),guidesHubPage());
+ fs.writeFileSync(path.join(dist,'en','tools','index.html'),addConsentAnalytics(toolsHubPage(),analyticsSample));
+ fs.writeFileSync(path.join(dist,'en','guides','index.html'),addConsentAnalytics(guidesHubPage(),analyticsSample));
  sitemap=addEnglishSitemapUrl(sitemap,'/en/');
  sitemap=addEnglishSitemapUrl(sitemap,'/en/tools');
  sitemap=addEnglishSitemapUrl(sitemap,'/en/guides');
