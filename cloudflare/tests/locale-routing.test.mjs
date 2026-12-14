@@ -14,6 +14,7 @@ test('locale boot prioritizes a language route and accepts lang query on ordinar
  assert.ok(boot.includes("new URL(location.href).searchParams.get('lang')"));
  assert.ok(boot.includes('if(allowed.includes(requested))wanted=requested'));
  assert.ok(boot.includes('if(allowed.includes(routeLocale))wanted=routeLocale'));
+ assert.ok(boot.includes('r.dataset.localeSource||r.lang||\'ar\''));
 });
 
 test('static localization initializes from route or query before stored preference',()=>{
