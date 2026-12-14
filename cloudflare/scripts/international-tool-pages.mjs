@@ -1,0 +1,157 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {makeDictionary,inventory} from './site-localization.mjs';
+import {checkCrawling} from './seo-readiness.mjs';
+import {guides} from './english-guides.mjs';
+
+const ORIGIN='https://getdocmivo.com';
+const SOURCE_ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
+export const TOOL_ROUTES=Object.freeze([
+ {slug:'extract-text',title:'Extract Text from PDF to TXT Online Free | DocMivo',description:'Extract selectable Arabic or English text from PDF files to a TXT download. Files stay in your browser; scanned pages need OCR.'},
+ {slug:'remove-metadata',title:'Remove PDF Metadata Online Free | DocMivo',description:'Clear selected PDF properties: Title, Author, Subject, Keywords, Creator and Producer. Processing stays in your browser; this is not full redaction.'},
+ {slug:'reorder-pages',title:'Reorder PDF Pages Online Free | DocMivo',description:'Change PDF page order by entering a page sequence, then download a new PDF. Processing stays in your browser; review the result before sharing.'},
+ {slug:'merge-pdf',title:'Merge PDF Files Online Free | DocMivo',description:'Combine multiple PDFs in your chosen order, with page selection, rotation and selected metadata cleanup in one browser workflow.'},
+ {slug:'compress-pdf',title:'Compress PDF Online Free | DocMivo',description:'Reduce PDF size with adjustable image quality. This tool rebuilds pages as images, so selectable text may be lost; review the output.'},
+ {slug:'pdf-info',title:'PDF Info Online: Inspect Metadata and Pages | DocMivo',description:'Check PDF page count, file size, page dimensions, rotation and standard metadata locally in your browser.'},
+ {slug:'ocr-pdf',title:'OCR PDF Online: Extract Text from Scanned PDFs | DocMivo',description:'Recognize text in scanned PDF pages using OCR in your browser. Review names, numbers and Arabic text before relying on the result.'}
+]);
+const toolSlugs=new Set(TOOL_ROUTES.map(x=>x.slug));
+const guideSlugs=new Set(guides.map(x=>x.slug));
+const LASTMOD='2026-12-14';
+
+function escapeAttr(value){return String(value).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+function setTitle(html,title){
+ const tag='<title>'+escapeAttr(title)+'</title>';
+ return /<title\b[^>]*>[\s\S]*?<\/title>/i.test(html)?html.replace(/<title\b[^>]*>[\s\S]*?<\/title>/i,tag):html.replace('</head>',tag+'</head>');
+}
+function setMeta(html,attribute,key,value){
+ let found=false;
+ const pattern=new RegExp("\\b"+attribute+"\\s*=\\s*[\"']"+key+"[\"']","i");
+ html=html.replace(/<meta\b[^>]*>/gi,tag=>{
+  if(!pattern.test(tag))return tag;
+  found=true;
+  return '<meta '+attribute+'="'+escapeAttr(key)+'" content="'+escapeAttr(value)+'">';
+ });
+ if(!found)html=html.replace('</head>','<meta '+attribute+'="'+escapeAttr(key)+'" content="'+escapeAttr(value)+'"></head>');
+ return html;
+}
+function setCanonical(html,url){
+ const tag='<link rel="canonical" href="'+ORIGIN+url+'">';
+ const re=/<link\b(?=[^>]*\brel=["']canonical["'])[^>]*>/i;
+ return re.test(html)?html.replace(re,tag):html.replace('</head>',tag+'</head>');
+}
+function addAlternates(html,arabicUrl,englishUrl){
+ const tags='<link rel="alternate" hreflang="ar" href="'+ORIGIN+arabicUrl+'"><link rel="alternate" hreflang="en" href="'+ORIGIN+englishUrl+'"><link rel="alternate" hreflang="x-default" href="'+ORIGIN+arabicUrl+'">';
+ html=html.replace(/<link\b(?=[^>]*\brel=["']alternate["'])(?=[^>]*\bhreflang=["'])[^>]*>\s*/gi,'');
+ return html.replace('</head>',tags+'</head>');
+}
+function absoluteAssets(html){
+ return String(html)
+  .replace(/((?:href|src)=["'])(?:\.\.\/)+assets\//gi,'$1/assets/')
+  .replace(/((?:href|src)=["'])assets\//gi,'$1/assets/')
+  .replace(/((?:href|src)=["'])(?:\.\.\/)+favicon\.svg/gi,'$1/favicon.svg')
+  .replace(/((?:href|src)=["'])favicon\.svg/gi,'$1/favicon.svg')
+  .replace(/((?:href|src)=["'])(?:\.\.\/)+manifest\.webmanifest/gi,'$1/manifest.webmanifest')
+  .replace(/((?:href|src)=["'])manifest\.webmanifest/gi,'$1/manifest.webmanifest');
+}
+function rewriteInternalUrl(value){
+ let url;
+ try{url=new URL(value,ORIGIN);}catch{return value;}
+ if(url.origin!==ORIGIN)return value;
+ const p=url.pathname;
+ if(p==='/'){url.pathname='/en/';url.search='';}
+ else if(p==='/guides'){url.pathname='/en/guides';}
+ else if(p.startsWith('/tools/')){
+  const slug=p.split('/')[2]||'';
+  if(toolSlugs.has(slug)){url.pathname='/en'+p;url.searchParams.delete('lang');}
+  else url.searchParams.set('lang','en');
+ }
+ else if(p.startsWith('/guides/')){
+  const slug=p.split('/')[2]||'';
+  if(!guideSlugs.has(slug))url.searchParams.set('lang','en');
+ }
+ else if(['/about','/privacy','/terms','/cookies','/contact','/quality','/account','/pricing'].includes(p)){
+  url.searchParams.set('lang','en');
+ }else return value;
+ return url.pathname+url.search+url.hash;
+}
+function rewriteInternalLinks(html){
+ return String(html).replace(/\bhref=(["'])(\/[^"']*)\1/gi,(match,q,value)=>{
+  return 'href='+q+rewriteInternalUrl(value)+q;
+ });
+}
+function addArabicRouteLink(html,arabicUrl){
+ if(html.includes('class="dm-language-route"'))return html;
+ const link='<a class="dm-language-route" href="'+arabicUrl+'" hreflang="ar">العربية</a>';
+ const re=/(<div class="nav-actions dm-global-actions">)/;
+ if(re.test(html))return html.replace(re,'$1'+link);
+ return html.replace('</body>','<p class="container"><a href="'+arabicUrl+'" hreflang="ar">العربية</a></p></body>');
+}
+function addEnglishSitemapUrl(xml,url){
+ const loc='<loc>'+ORIGIN+url+'</loc>';
+ if(xml.includes(loc))return xml;
+ return xml.replace('</urlset>','  <url>'+loc+'<lastmod>'+LASTMOD+'</lastmod></url>\n</urlset>');
+}
+function landingPage(){
+ const cards=TOOL_ROUTES.map(t=>'<a class="tool-card" href="/en/tools/'+t.slug+'"><h3>'+t.title.replace(' | DocMivo','')+'</h3><p>'+t.description+'</p><span class="tool-meta">Free · Browser processing</span></a>').join('');
+ return '<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Free PDF Tools for Everyday Documents | DocMivo</title><meta name="description" content="Merge, compress, reorder and inspect PDF files or extract text with free browser-based tools. Core tools process files locally; no account is required."><link rel="canonical" href="'+ORIGIN+'/en/"><link rel="alternate" hreflang="ar" href="'+ORIGIN+'/"><link rel="alternate" hreflang="en" href="'+ORIGIN+'/en/"><link rel="alternate" hreflang="x-default" href="'+ORIGIN+'/"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/global-shell.css"><link rel="icon" href="/favicon.svg"><meta property="og:title" content="Free PDF Tools for Everyday Documents | DocMivo"><meta property="og:description" content="Merge, compress, reorder and inspect PDF files or extract text with free browser-based tools."><meta property="og:url" content="'+ORIGIN+'/en/"></head><body><header class="dm-global-header"><div class="dm-global-inner"><a class="dm-global-brand" href="/en/"><span class="dm-global-mark" aria-hidden="true">D</span>DocMivo</a><nav class="dm-global-links" aria-label="DocMivo"><a href="/en/#tools">Tools</a><a href="/en/guides">Guides</a><a href="/privacy?lang=en">Privacy</a></nav><div class="dm-global-actions"><a class="dm-language-route" href="/" hreflang="ar">العربية</a></div></div></header><main><section class="hero"><div class="container"><p class="eyebrow">Free browser-based document tools</p><h1>Free PDF tools that keep your work simple</h1><p class="lead">Merge files, reorder pages, extract selectable text, inspect document properties and reduce PDF size. The core tools below process files in your browser, so your documents are not sent to a conversion server.</p><div class="hero-actions"><a class="btn btn-primary" href="/en/tools/merge-pdf">Merge PDF files</a><a class="btn btn-ghost" href="/en/guides">Read practical guides</a></div><p class="muted">No account is required to use these core tools. Always review important documents before sharing or submitting them.</p></div></section><section class="section" id="tools"><div class="container"><div class="section-head"><h2>PDF tools</h2><p>Choose a task to open its tool. Each page explains the supported operation and its limitations.</p></div><div class="tools-grid">'+cards+'</div></div></section><section class="section"><div class="container content-block"><h2>Privacy and processing</h2><p>These core PDF tools run in your browser. Your device performs the selected operation; the site does not need to upload the PDF to a conversion server for these workflows. Very large files may still be limited by available device memory and browser capabilities.</p><h2>Check the result before relying on it</h2><p>After processing, open the downloaded file and verify page order, text, page count, dimensions and signatures where relevant. PDF compression can rasterize pages and remove selectable text. Removing standard metadata fields is not the same as redacting visible or hidden content.</p><h2>Practical PDF guides</h2><p>Use the <a href="/en/guides">DocMivo guides</a> for step-by-step checks on text extraction, metadata, file size and document submission.</p></div></section></main><footer class="dm-global-footer"><div class="container"><a href="/en/">DocMivo</a> · <a href="/en/guides">Guides</a> · <a href="/contact?lang=en">Contact</a> · <a href="/privacy?lang=en">Privacy</a> · <a href="/">العربية</a></div></footer></body></html>';
+}
+function guidesHubPage(){
+ const items=guides.map(g=>'<li><a href="/guides/'+g.slug+'">'+g.title+'</a><p>'+g.desc+'</p></li>').join('');
+ return '<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Practical PDF Guides and Checklists | DocMivo</title><meta name="description" content="Step-by-step PDF guides for text extraction, metadata, compression, merging and document submission, with practical checks and clear limitations."><link rel="canonical" href="'+ORIGIN+'/en/guides"><link rel="alternate" hreflang="ar" href="'+ORIGIN+'/guides"><link rel="alternate" hreflang="en" href="'+ORIGIN+'/en/guides"><link rel="alternate" hreflang="x-default" href="'+ORIGIN+'/guides"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/global-shell.css"><link rel="icon" href="/favicon.svg"></head><body><header class="dm-global-header"><div class="dm-global-inner"><a class="dm-global-brand" href="/en/"><span class="dm-global-mark" aria-hidden="true">D</span>DocMivo</a><nav class="dm-global-links" aria-label="DocMivo"><a href="/en/#tools">Tools</a><a href="/en/guides">Guides</a><a href="/privacy?lang=en">Privacy</a></nav><div class="dm-global-actions"><a class="dm-language-route" href="/guides" hreflang="ar">العربية</a></div></div></header><main class="page"><div class="container"><article class="prose"><h1>Practical PDF guides and checklists</h1><p class="lead">Task-specific guidance for common document problems. Each guide explains what the tool does, what it does not do, and how to verify the result.</p><ul>'+items+'</ul><h2>Open a PDF tool</h2><p><a href="/en/tools/extract-text">Extract text</a> · <a href="/en/tools/remove-metadata">Remove selected metadata</a> · <a href="/en/tools/reorder-pages">Reorder pages</a> · <a href="/en/tools/merge-pdf">Merge PDFs</a> · <a href="/en/tools/compress-pdf">Compress PDF</a></p></article></div></main><footer class="dm-global-footer"><div class="container"><a href="/en/">DocMivo</a> · <a href="/en/#tools">Tools</a> · <a href="/contact?lang=en">Contact</a> · <a href="/privacy?lang=en">Privacy</a> · <a href="/guides">العربية</a></div></footer></body></html>';
+}
+export function installInternationalToolPages(dist,root=SOURCE_ROOT){
+ const homeSource=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const dictionary=makeDictionary(homeSource);
+ let sitemap=fs.readFileSync(path.join(dist,'sitemap.xml'),'utf8');
+ const rootPage=path.join(dist,'index.html');
+ const guideHub=path.join(dist,'guides','index.html');
+ if(!fs.existsSync(rootPage)||!fs.existsSync(guideHub))throw new Error('Missing Arabic homepage or guides hub for international SEO routes.');
+ for(const route of TOOL_ROUTES){
+  const sourceFile=path.join(root,'tools',route.slug,'index.html');
+  const sourceHtml=fs.readFileSync(sourceFile,'utf8');
+  const coverage=inventory(sourceHtml,dictionary);
+  if(coverage.missing.length)throw new Error('English route translation gaps for '+route.slug+': '+coverage.missing.slice(0,8).join(' | '));
+  const arabicUrl='/tools/'+route.slug;
+  const englishUrl='/en/tools/'+route.slug;
+  const originalFile=path.join(dist,'tools',route.slug,'index.html');
+  if(!fs.existsSync(originalFile))throw new Error('Missing built tool page '+route.slug);
+  let original=fs.readFileSync(originalFile,'utf8');
+  original=addAlternates(original,arabicUrl,englishUrl);
+  fs.writeFileSync(originalFile,original);
+  let html=fs.readFileSync(originalFile,'utf8');
+  html=absoluteAssets(html);
+  html=rewriteInternalLinks(html);
+  html=setTitle(html,route.title);
+  html=setMeta(html,'name','description',route.description);
+  html=setMeta(html,'property','og:title',route.title);
+  html=setMeta(html,'property','og:description',route.description);
+  html=setMeta(html,'property','og:url',ORIGIN+englishUrl);
+  html=setMeta(html,'name','twitter:title',route.title);
+  html=setMeta(html,'name','twitter:description',route.description);
+  html=setCanonical(html,englishUrl);
+  html=addAlternates(html,arabicUrl,englishUrl);
+  html=addArabicRouteLink(html,arabicUrl);
+  const target=path.join(dist,'en','tools',route.slug,'index.html');
+  fs.mkdirSync(path.dirname(target),{recursive:true});
+  fs.writeFileSync(target,html);
+  sitemap=addEnglishSitemapUrl(sitemap,englishUrl);
+ }
+ let arHome=fs.readFileSync(rootPage,'utf8');
+ arHome=addAlternates(arHome,'/','/en/');
+ fs.writeFileSync(rootPage,arHome);
+ let arGuides=fs.readFileSync(guideHub,'utf8');
+ arGuides=addAlternates(arGuides,'/guides','/en/guides');
+ fs.writeFileSync(guideHub,arGuides);
+ fs.mkdirSync(path.join(dist,'en','guides'),{recursive:true});
+ fs.writeFileSync(path.join(dist,'en','index.html'),landingPage());
+ fs.writeFileSync(path.join(dist,'en','guides','index.html'),guidesHubPage());
+ sitemap=addEnglishSitemapUrl(sitemap,'/en/');
+ sitemap=addEnglishSitemapUrl(sitemap,'/en/guides');
+ fs.writeFileSync(path.join(dist,'sitemap.xml'),sitemap);
+ const checked=checkCrawling(dist);
+ console.log('International SEO routes: '+TOOL_ROUTES.length+' English tool pages, English home and guide hub; sitemap '+checked.sitemapUrls+' valid URLs.');
+ return {toolPages:TOOL_ROUTES.length,sitemapUrls:checked.sitemapUrls};
+}
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url))installInternationalToolPages(path.resolve('dist'));
