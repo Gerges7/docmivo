@@ -29,4 +29,5 @@ test('language selector opens the dedicated English route and returns to Arabic'
  assert.ok(experience.includes("path.replace(/^\\/en(?=\\/|$)/,'')"));
  assert.ok(experience.includes("'/tools/extract-text'"));
  assert.ok(experience.includes("'/tools/remove-metadata'"));
+ assert.ok(experience.includes("'/tools/extract-pages'"));
 });
