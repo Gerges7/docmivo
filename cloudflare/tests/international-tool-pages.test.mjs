@@ -12,7 +12,10 @@ test('builds crawlable English home, guide hub and localized core tool routes',(
  const dist=fs.mkdtempSync(path.join(os.tmpdir(),'docmivo-international-'));
  try{
   fs.mkdirSync(path.join(dist,'guides'),{recursive:true});
-  fs.copyFileSync(path.join(ROOT,'index.html'),path.join(dist,'index.html'));
+  let homeSource=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
+  homeSource=homeSource.replace('</head>','<script>window.docmivoAnalyticsId="G-TEST";window.docmivoAnalyticsAllowed=false;gtag("consent","default",{analytics_storage:"denied"});</script></head>');
+  homeSource=homeSource.replace('</body>','<script defer src="/assets/js/consent-manager.js?v=3"></script></body>');
+  fs.writeFileSync(path.join(dist,'index.html'),homeSource);
   fs.copyFileSync(path.join(ROOT,'guides','index.html'),path.join(dist,'guides','index.html'));
   fs.copyFileSync(path.join(ROOT,'robots.txt'),path.join(dist,'robots.txt'));
   fs.mkdirSync(path.join(dist,'assets','js'),{recursive:true});
