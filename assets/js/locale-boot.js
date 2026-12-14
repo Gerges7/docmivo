@@ -15,6 +15,11 @@
  if(wanted!==source){r.lang=wanted;r.dir=wanted==='ar'?'rtl':'ltr';}
  if(wanted!==source||awaitParent)r.dataset.localePending='1';
  window.DocMivoLocaleReady=function(){delete r.dataset.localePending;delete r.dataset.localeAwaitParent;};
- // Do not leave the entire page inaccessible if an asset fails.
- window.setTimeout(window.DocMivoLocaleReady,2500);
+ // Parser-blocking tool libraries (for example Tesseract) can delay deferred
+ // localization scripts. Start the safety fallback only after parsing and
+ // deferred scripts finish, otherwise the timer can expose Arabic text before
+ // the selected locale has been applied.
+ const localeFallback=()=>window.setTimeout(window.DocMivoLocaleReady,2500);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',localeFallback,{once:true});
+ else localeFallback();
 })();
