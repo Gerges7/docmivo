@@ -1086,6 +1086,11 @@ await check('Isolated Split PDF downloads verified parts and rejects invalid gro
   assert.equal(await p.locator('[data-ad-placement="isolatedTool"]').count(),1);
   const frame=p.frameLocator('iframe');
   await frame.locator('#fileInput').waitFor({state:'attached'});
+  // The outer page's DOMContentLoaded does not mean the sandboxed frame's
+  // scripts have initialized. Wait for its initial disabled state before
+  // dispatching the file input change event, otherwise the test can race
+  // the isolated workspace bootstrap and leave its controls hidden.
+  await frame.locator('#runTool:disabled').waitFor({state:'attached'});
   assert.equal(await p.evaluate(()=>{try{void document.querySelector('iframe').contentWindow.document;return false;}catch(e){return e.name==='SecurityError';}}),true);
   await frame.locator('#fileInput').setInputFiles([{name:'synthetic.pdf',mimeType:'application/pdf',buffer:await makePdf([320,420,620])}]);
   await frame.locator('#pageRanges').fill('3,1;2');
