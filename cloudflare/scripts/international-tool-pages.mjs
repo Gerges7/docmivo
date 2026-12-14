@@ -117,7 +117,6 @@ function addConsentAnalytics(html,sample){
  if(!html.includes('id="privacy-settings-link"'))html=html.replace('</div></footer>','<a id="privacy-settings-link" href="#privacy-settings">Privacy settings</a></div></footer>');
  return html;
 }
-}
 function addArabicRouteLink(html,arabicUrl){
  if(html.includes('class="dm-language-route"'))return html;
  const link='<a class="dm-language-route" href="'+arabicUrl+'" hreflang="ar">العربية</a>';
