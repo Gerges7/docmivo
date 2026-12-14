@@ -96,7 +96,7 @@ test('builds crawlable English home, guide hub and localized core tool routes',(
   assert.deepEqual(untranslated,[],'English routes contain untranslated Arabic fragments: '+JSON.stringify(untranslated));
   const sitemap=fs.readFileSync(path.join(dist,'sitemap.xml'),'utf8');
   assert.ok(sitemap.includes('https://getdocmivo.com/en'));
-  assert.ok(!sitemap.includes('https://getdocmivo.com/en/'));
+  assert.ok(!sitemap.includes('<loc>https://getdocmivo.com/en/</loc>'));
   assert.ok(sitemap.includes('https://getdocmivo.com/en/guides'));
   for(const route of TOOL_ROUTES)assert.ok(sitemap.includes('https://getdocmivo.com/en/tools/'+route.slug));
  }finally{fs.rmSync(dist,{recursive:true,force:true});}

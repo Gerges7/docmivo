@@ -26,7 +26,7 @@ test('static localization initializes from route or query before stored preferen
 test('language selector opens the dedicated English route and returns to Arabic',()=>{
  assert.ok(experience.includes('const routeLocale=location.pathname.match'));
  assert.ok(experience.includes("const queryLocale=new URL(location.href).searchParams.get('lang')"));
- assert.ok(experience.includes("return clean==='/'?'/en/':'/en'+clean"));
+ assert.ok(experience.includes("return clean==='/'?'/en':'/en'+clean"));
  assert.ok(experience.includes("path.replace(/^\\/en(?=\\/|$)/,'')"));
  assert.ok(experience.includes("'/tools/extract-text'"));
  assert.ok(experience.includes("'/tools/remove-metadata'"));
