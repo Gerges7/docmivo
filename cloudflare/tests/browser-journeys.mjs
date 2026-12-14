@@ -75,7 +75,7 @@ await check('Arabic tools directory is reachable and lists the public tool catal
  try{
   assert.equal(await p.locator('html').getAttribute('lang'),'ar');
   assert.match(await p.locator('h1').textContent(),/كل أدوات DocMivo/);
-  assert.equal(await p.locator('.tool-card').count(),23);
+  assert.equal(await p.locator('.tool-card').count(),18);
   assert.ok(await p.locator('a[href="/tools/merge-pdf"]').count()>=1);
  }finally{await p.close()}
 });

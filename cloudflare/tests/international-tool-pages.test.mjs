@@ -57,7 +57,8 @@ test('builds crawlable English home, guide hub and localized core tool routes',(
   assert.match(arabicTools,/<link rel="canonical" href="https:\/\/getdocmivo\.com\/tools">/);
   assert.match(arabicTools,/hreflang="ar" href="https:\/\/getdocmivo\.com\/tools"/);
   assert.match(arabicTools,/hreflang="en" href="https:\/\/getdocmivo\.com\/en\/tools"/);
-  assert.equal((arabicTools.match(/class="tool-card"/g)||[]).length,23);
+  assert.equal((arabicTools.match(/class="tool-card"/g)||[]).length,18);
+  for(const slug of ['excel-to-pdf','word-to-pdf','protect-pdf','unlock-pdf','searchable-ocr-pdf'])assert.doesNotMatch(arabicTools,new RegExp('/tools/'+slug));
   assert.match(arabicTools,/href="\/tools\/qr-code"/);
   assert.match(arabicTools,/window\.docmivoAnalyticsId/);
   assert.match(arabicTools,/consent-manager\.js/);
