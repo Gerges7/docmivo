@@ -82,7 +82,6 @@ test('builds crawlable English home, guide hub and localized core tool routes',(
    assert.match(english,/site-static-locales\.js/);
    assert.match(english,/site-localization\.js/);
    assert.match(english,/experience\.js/);
-   assert.match(english,/experience\.js/);
    assert.match(english,/<main[^>]*lang="en"[^>]*dir="ltr"/);
    assert.deepEqual(inventory(english,dictionary).missing,[],route.slug+' must be English in the initial HTML');
    assert.match(english,/name="description" content="/);
