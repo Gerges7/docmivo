@@ -41,6 +41,7 @@ test('builds crawlable English home, guide hub and localized core tool routes',(
   assert.match(home,/id="privacy-settings-link"/);
   assert.match(home,/theme-bootstrap\.js/);
   assert.match(home,/id="dm-guide-theme"/);
+  assert.match(home,/dm-global-theme/);
   assert.match(home,/color:#4b5563!important/);
   assert.match(home,/color:#cbd5e1!important/);
   const toolsHub=fs.readFileSync(path.join(dist,'en','tools','index.html'),'utf8');
