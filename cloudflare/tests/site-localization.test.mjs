@@ -84,6 +84,7 @@ test('PDF workflows guide has reviewed EN FR ES translations',()=>{
 
 
 import {adminMonetizationPhrases} from '../../assets/js/admin-monetization-locales.mjs';
+import {toolsDirectoryPhrases} from '../../assets/js/tools-directory-locales.mjs';
 test('monetization admin dashboard has reviewed EN FR ES translations',()=>{
  assert.equal(adminMonetizationPhrases.size,55);
  for(const [source,values] of adminMonetizationPhrases){
@@ -138,4 +139,16 @@ test('all Arabic source pages receive the locale runtime, including static guide
   assert.doesNotMatch(isolated,/experience\.js/);
   assert.doesNotMatch(runtime,/const skip=[^;]*\.nav/);
  }finally{rmSync(temp,{recursive:true,force:true});}
+});
+
+test('Arabic tools directory has reviewed EN FR ES translations for every visible fragment',()=>{
+ assert.equal(toolsDirectoryPhrases.size,26);
+ for(const [source,values] of toolsDirectoryPhrases){
+  assert.ok(source.trim(),'source phrase must be present');
+  assert.equal(values.length,3,source);
+  assert.ok(values.every(value=>value.trim()&&!/\\p{Script=Arabic}/u.test(value)),source);
+ }
+ const html=readFileSync(new URL('../../tools/index.html',import.meta.url),'utf8');
+ const coverage=inventory(html,makeDictionary(''));
+ assert.deepEqual(coverage.missing,[]);
 });
