@@ -21,6 +21,9 @@ test('English guides have useful standalone content, self-canonicals, navigation
    assert.ok(html.includes('href="https://getdocmivo.com/guides/'+g.slug+'"'));
    assert.ok(g.body.replace(/<[^>]*>/g,' ').split(/\s+/).length>250);
    assert.ok(hub.includes('href="/guides/'+g.slug+'"'));
+   assert.match(html,/href="\/en\/tools\//);
+   assert.doesNotMatch(html,/href="\/tools\//);
+   assert.ok(html.includes('href="/en/guides"'));
    assert.equal(map.split('<loc>https://getdocmivo.com/guides/'+g.slug+'</loc>').length,2);
    const scoped=scopeAdSensePage(html,'guides/'+g.slug+'.html','1551519098591089');
    assert.equal((scoped.match(/data-ad-placement="guideArticle"/g)||[]).length,1);
