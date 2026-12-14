@@ -146,7 +146,7 @@ test('Arabic tools directory has reviewed EN FR ES translations for every visibl
  for(const [source,values] of toolsDirectoryPhrases){
   assert.ok(source.trim(),'source phrase must be present');
   assert.equal(values.length,3,source);
-  assert.ok(values.every(value=>value.trim()&&!/\\p{Script=Arabic}/u.test(value)),source);
+  assert.ok(values.every(value=>value.trim()&&!/\p{Script=Arabic}/u.test(value)),source);
  }
  const html=readFileSync(new URL('../../tools/index.html',import.meta.url),'utf8');
  const coverage=inventory(html,makeDictionary(''));
