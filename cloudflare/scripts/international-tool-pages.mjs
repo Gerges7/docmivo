@@ -116,9 +116,9 @@ function addConsentAnalytics(html,sample){
 function addArabicRouteLink(html,arabicUrl){
  if(html.includes('class="dm-language-route"'))return html;
  const link='<a class="dm-language-route" href="'+arabicUrl+'" hreflang="ar">العربية</a>';
- const re=/(<div class="nav-actions dm-global-actions">)/;
+ const re=/(<div class="nav-actions(?: [^"]*)?">)/;
  if(re.test(html))return html.replace(re,'$1'+link);
- return html.replace('</body>','<p class="container"><a href="'+arabicUrl+'" hreflang="ar">العربية</a></p></body>');
+ return html.replace('</body>','<p class="container"><a class="dm-language-route" href="'+arabicUrl+'" hreflang="ar">العربية</a></p></body>');
 }
 function addEnglishSitemapUrl(xml,url){
  const loc='<loc>'+ORIGIN+url+'</loc>';
