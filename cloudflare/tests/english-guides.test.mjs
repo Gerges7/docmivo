@@ -22,7 +22,8 @@ test('English guides have useful standalone content, self-canonicals, navigation
    assert.ok(g.body.replace(/<[^>]*>/g,' ').split(/\s+/).length>250);
    assert.ok(hub.includes('href="/guides/'+g.slug+'"'));
    assert.match(html,/href="\/en\/tools\//);
-   assert.doesNotMatch(html,/href="\/tools\//);
+   const utilityLinks=[...html.matchAll(/href="(\/tools\/[^\"]+)"/g)].map(match=>match[1]);
+   assert.ok(utilityLinks.every(link=>link==='/tools/pdf-info?lang=en'));
    assert.ok(html.includes('href="/en/guides"'));
    assert.ok(html.includes('id="privacy-settings-link"'));
    assert.equal(map.split('<loc>https://getdocmivo.com/guides/'+g.slug+'</loc>').length,2);
