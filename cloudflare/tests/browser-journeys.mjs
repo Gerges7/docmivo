@@ -463,6 +463,7 @@ await check('V20 local workspace persists favorites and opt-in recent tool visit
   assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('docmivo.workspace.v1')).favorites),['compress-pdf']);
   await p.goto(BASE+'/',{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>document.querySelector('#dmFavorites a')?.textContent==='Compress PDF');
+  await p.locator('.dm-local-workspace summary').click();
   await p.locator('#dmClearRecent').click();
   assert.equal(await p.locator('#dmRecentTools a').count(),0);
   await p.locator('#dmRememberTools').uncheck();
@@ -1773,6 +1774,7 @@ await check('PDF privacy and metadata guides and removal tool translate authored
    const scope=p.locator(route.startsWith('/guides/')?'article.prose':'main');
    for(const lang of ['en','fr','es']){
     await p.locator('.dm-language').selectOption(lang);
+    if(lang==='en')await p.waitForURL('**/en/tools/remove-metadata',{waitUntil:'domcontentloaded'});
     await p.waitForFunction(l=>document.documentElement.lang===l&&!document.documentElement.dataset.localePending,lang);
     const remaining=await scope.evaluate(el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),out=[];let n;while(n=w.nextNode())if(!n.parentElement.closest('script,style,pre,code,textarea,#fileList,#status,#result,.dm-language-notice,.dm-preferences')&&/\p{Script=Arabic}/u.test(n.nodeValue.trim()))out.push(n.nodeValue.trim());return out;});
     assert.deepEqual(remaining,[],route+' '+lang);
