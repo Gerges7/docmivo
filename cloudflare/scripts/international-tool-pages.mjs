@@ -81,6 +81,16 @@ function rewriteInternalLinks(html){
   return 'href='+q+rewriteInternalUrl(value)+q;
  });
 }
+function ensureLocaleRuntime(html){
+ if(!html.includes('/assets/js/locale-boot.js'))html=html.replace('</head>','<link rel="stylesheet" href="/assets/css/locale-boot.css"><script src="/assets/js/locale-boot.js"></script></head>');
+ if(!html.includes('/assets/js/site-localization.js')){
+  const scripts='<script defer src="/assets/js/site-static-locales.js"></script><script defer src="/assets/js/site-localization.js"></script>';
+  const experience='<script defer src="/assets/js/experience.js"></script>';
+  if(html.includes(experience))html=html.replace(experience,scripts+experience);
+  else html=html.replace('</body>',scripts+experience+'</body>');
+ }else if(!html.includes('/assets/js/experience.js'))html=html.replace('</body>','<script defer src="/assets/js/experience.js"></script></body>');
+ return html;
+}
 function addArabicRouteLink(html,arabicUrl){
  if(html.includes('class="dm-language-route"'))return html;
  const link='<a class="dm-language-route" href="'+arabicUrl+'" hreflang="ar">العربية</a>';
@@ -122,6 +132,7 @@ export function installInternationalToolPages(dist,root=SOURCE_ROOT){
   fs.writeFileSync(originalFile,original);
   let html=fs.readFileSync(originalFile,'utf8');
   html=absoluteAssets(html);
+  html=ensureLocaleRuntime(html);
   html=rewriteInternalLinks(html);
   html=setTitle(html,route.title);
   html=setMeta(html,'name','description',route.description);
