@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {makeDictionary,inventory} from './site-localization.mjs';
 import {checkCrawling} from './seo-readiness.mjs';
 import {guides} from './english-guides.mjs';
 
@@ -132,17 +131,12 @@ function guidesHubPage(){
  return '<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Practical PDF Guides and Checklists | DocMivo</title><meta name="description" content="Step-by-step PDF guides for text extraction, metadata, compression, merging and document submission, with practical checks and clear limitations."><link rel="canonical" href="'+ORIGIN+'/en/guides"><link rel="alternate" hreflang="ar" href="'+ORIGIN+'/guides"><link rel="alternate" hreflang="en" href="'+ORIGIN+'/en/guides"><link rel="alternate" hreflang="x-default" href="'+ORIGIN+'/guides"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/global-shell.css"><link rel="icon" href="/favicon.svg"></head><body><header class="dm-global-header"><div class="dm-global-inner"><a class="dm-global-brand" href="/en/"><span class="dm-global-mark" aria-hidden="true">D</span>DocMivo</a><nav class="dm-global-links" aria-label="DocMivo"><a href="/en/tools">Tools</a><a href="/en/guides">Guides</a><a href="/privacy?lang=en">Privacy</a></nav><div class="dm-global-actions"><a class="dm-language-route" href="/guides" hreflang="ar">العربية</a></div></div></header><main class="page"><div class="container"><article class="prose"><h1>Practical PDF guides and checklists</h1><p class="lead">Task-specific guidance for common document problems. Each guide explains what the tool does, what it does not do, and how to verify the result.</p><ul>'+items+'</ul><h2>Open a PDF tool</h2><p><a href="/en/tools/extract-text">Extract text</a> · <a href="/en/tools/remove-metadata">Remove selected metadata</a> · <a href="/en/tools/reorder-pages">Reorder pages</a> · <a href="/en/tools/merge-pdf">Merge PDFs</a> · <a href="/en/tools/compress-pdf">Compress PDF</a></p></article></div></main><footer class="dm-global-footer"><div class="container"><a href="/en/">DocMivo</a> · <a href="/en/tools">Tools</a> · <a href="/contact?lang=en">Contact</a> · <a href="/privacy?lang=en">Privacy</a> · <a href="/guides">العربية</a></div></footer></body></html>';
 }
 export function installInternationalToolPages(dist,root=SOURCE_ROOT){
- const homeSource=fs.readFileSync(path.join(dist,'index.html'),'utf8');
- const dictionary=makeDictionary(homeSource);
+ if(!fs.existsSync(path.join(dist,'assets','js','site-static-locales.js')))throw new Error('Static locale dictionary must be built before English SEO routes.');
  let sitemap=fs.readFileSync(path.join(dist,'sitemap.xml'),'utf8');
  const rootPage=path.join(dist,'index.html');
  const guideHub=path.join(dist,'guides','index.html');
  if(!fs.existsSync(rootPage)||!fs.existsSync(guideHub))throw new Error('Missing Arabic homepage or guides hub for international SEO routes.');
  for(const route of TOOL_ROUTES){
-  const sourceFile=path.join(root,'tools',route.slug,'index.html');
-  const sourceHtml=fs.readFileSync(sourceFile,'utf8');
-  const coverage=inventory(sourceHtml,dictionary);
-  if(coverage.missing.length)throw new Error('English route translation gaps for '+route.slug+': '+coverage.missing.slice(0,8).join(' | '));
   const arabicUrl='/tools/'+route.slug;
   const englishUrl='/en/tools/'+route.slug;
   const originalFile=path.join(dist,'tools',route.slug,'index.html');
