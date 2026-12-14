@@ -74,7 +74,7 @@ test('builds crawlable English home, guide hub and localized core tool routes',(
    assert.match(english,/site-static-locales\.js/);
    assert.match(english,/site-localization\.js/);
    assert.match(english,/experience\.js/);
-   assert.match(english,/class="dm-language-route"/);
+   assert.match(english,/dm-language-route btn btn-ghost/);
    assert.match(english,/name="description" content="/);
    assert.match(english,/inLanguage":"en"/);
    assert.doesNotMatch(english,/"inLanguage":"ar"|"@type":"FAQPage"/);
