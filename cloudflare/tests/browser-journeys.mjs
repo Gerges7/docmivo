@@ -2582,6 +2582,15 @@ await check('Legacy image and QR guides share site navigation and preserve tool 
   }
  }finally{await c.close();}
 });
+await check('Arabic tools hub follows H1 to H2 to tool-card H3 heading order',async()=>{
+ const p=await pageAt('/tools',390);
+ try{
+  const levels=await p.locator('main h1,main h2,main h3').evaluateAll(nodes=>nodes.map(n=>n.tagName));
+  assert.equal(levels[0],'H1');
+  assert.equal(levels[1],'H2');
+  assert.ok(levels.indexOf('H3')>1);
+ }finally{await p.close()}
+});
 await browser.close();
 console.log('BROWSER QA RESULT '+passed+' passed, '+failed+' failed');
 if(failed)process.exit(1);
