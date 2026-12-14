@@ -1774,7 +1774,7 @@ await check('PDF privacy and metadata guides and removal tool translate authored
    const scope=p.locator(route.startsWith('/guides/')?'article.prose':'main');
    for(const lang of ['en','fr','es']){
     await p.locator('.dm-language').selectOption(lang);
-    if(lang==='en')await p.waitForURL('**/en/tools/remove-metadata',{waitUntil:'domcontentloaded'});
+    if(lang==='en'&&route==='/tools/remove-metadata')await p.waitForURL('**/en/tools/remove-metadata',{waitUntil:'domcontentloaded'});
     await p.waitForFunction(l=>document.documentElement.lang===l&&!document.documentElement.dataset.localePending,lang);
     const remaining=await scope.evaluate(el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),out=[];let n;while(n=w.nextNode())if(!n.parentElement.closest('script,style,pre,code,textarea,#fileList,#status,#result,.dm-language-notice,.dm-preferences')&&/\p{Script=Arabic}/u.test(n.nodeValue.trim()))out.push(n.nodeValue.trim());return out;});
     assert.deepEqual(remaining,[],route+' '+lang);
