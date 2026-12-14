@@ -84,17 +84,12 @@ function rewriteInternalLinks(html){
 function setEnglishHtmlLanguage(html){
  return html.replace(/<html\b([^>]*)>/i,(match,attrs)=>{
   const cleaned=attrs.replace(/\s+lang=[\"'][^\"']*[\"']/i,'').replace(/\s+dir=[\"'][^\"']*[\"']/i,'').replace(/\s+data-locale-source=[\"'][^\"']*[\"']/i,'');
-  return '<html'+cleaned+' lang="en" dir="ltr" data-locale-source="ar">';
- });
-}function setEnglishHtmlLanguage(html){
- return html.replace(/<html\b([^>]*)>/i,(match,attrs)=>{
-  const cleaned=attrs.replace(/\s+lang=[\"'][^\"']*[\"']/i,'').replace(/\s+dir=[\"'][^\"']*[\"']/i,'').replace(/\s+data-locale-source=[\"'][^\"']*[\"']/i,'');
   return '<html'+cleaned+' lang="en" dir="ltr" data-locale-source="en">';
  });
 }
 function translateEnglishTextNodes(html,dict){
  const protectedBlocks=[];
- html=html.replace(/<(script|style|pre|code|textarea|noscript)\\b[^>]*>[\\s\\S]*?<\\/\\1>/gi,block=>{
+ html=html.replace(/<(script|style|pre|code|textarea|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi,block=>{
   const token='DOCMIVO_PROTECTED_'+protectedBlocks.length+'_END';
   protectedBlocks.push(block);return token;
  });
@@ -104,17 +99,17 @@ function translateEnglishTextNodes(html,dict){
   if(typeof english!=='string'||!english)return match;
   return '>'+text.replace(key,english)+'<';
  });
- html=html.replace(/\\b(aria-label|title|placeholder|alt)=(["'])(.*?)\\2/gi,(match,name,quote,value)=>{
+ html=html.replace(/\b(aria-label|title|placeholder|alt)=(["'])(.*?)\2/gi,(match,name,quote,value)=>{
   const key=value.trim();if(!key||!dict.has(key))return match;
   const values=dict.get(key),english=Array.isArray(values)?values[0]:values;
   if(typeof english!=='string'||!english)return match;
   return name+'='+quote+escapeAttr(value.replace(key,english)).replace(/'/g,'&#39;')+quote;
  });
- return html.replace(/DOCMIVO_PROTECTED_(\\d+)_END/g,(_,index)=>protectedBlocks[Number(index)]);
+ return html.replace(/DOCMIVO_PROTECTED_(\d+)_END/g,(_,index)=>protectedBlocks[Number(index)]);
 }
 function setEnglishMainLanguage(html){
- return html.replace(/<main\\b([^>]*)>/i,(match,attrs)=>{
-  const cleaned=attrs.replace(/\\s+lang=["'][^"']*["']/i,'').replace(/\\s+dir=["'][^"']*["']/i,'');
+ return html.replace(/<main\b([^>]*)>/i,(match,attrs)=>{
+  const cleaned=attrs.replace(/\s+lang=["'][^"']*["']/i,'').replace(/\s+dir=["'][^"']*["']/i,'');
   return '<main'+cleaned+' lang="en" dir="ltr">';
  });
 }
