@@ -73,12 +73,21 @@ async function toolDownload(route,files,field,value){
 await check('Arabic tools directory is reachable and lists the public tool catalog',async()=>{
  const p=await pageAt('/tools');
  try{
-  assert.equal(await p.locator('html').getAttribute('lang'),'ar');
-  assert.match(await p.locator('h1').textContent(),/كل أدوات DocMivo/);
-  assert.equal(await p.locator('.tool-card').count(),18);
   await p.waitForSelector('.dm-language');
   assert.equal(await p.locator('.dm-language').count(),1);
+  await p.locator('.dm-language').selectOption('ar');
+  await p.waitForFunction(()=>document.documentElement.lang==='ar');
+  assert.match(await p.locator('h1').textContent(),/كل أدوات DocMivo/);
+  assert.equal(await p.locator('.tool-card').count(),18);
   assert.ok(await p.locator('a[href="/tools/merge-pdf"]').count()>=1);
+  await p.locator('.dm-language').selectOption('fr');
+  await p.waitForFunction(()=>document.documentElement.lang==='fr');
+  assert.equal(await p.locator('h1').textContent(),'Tous les outils DocMivo');
+  assert.match(await p.locator('.tool-card').first().locator('p').textContent(),/Réduisez la taille du PDF/);
+  await p.locator('.dm-language').selectOption('es');
+  await p.waitForFunction(()=>document.documentElement.lang==='es');
+  assert.equal(await p.locator('h1').textContent(),'Todas las herramientas de DocMivo');
+  assert.match(await p.locator('.tool-card').first().locator('p').textContent(),/Reduce el tamaño del PDF/);
   await p.locator('.dm-language').selectOption('en');
   await p.waitForURL('**/en/tools',{waitUntil:'domcontentloaded',timeout:15000});
   await p.waitForFunction(()=>document.documentElement.lang==='en');
