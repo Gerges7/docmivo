@@ -149,6 +149,7 @@ test('Arabic tools directory has reviewed EN FR ES translations for every visibl
   assert.ok(values.every(value=>value.trim()&&!/\p{Script=Arabic}/u.test(value)),source);
  }
  const html=readFileSync(new URL('../../tools/index.html',import.meta.url),'utf8');
- const coverage=inventory(html,makeDictionary(''));
+ const home=readFileSync(new URL('../../index.html',import.meta.url),'utf8');
+ const coverage=inventory(html,makeDictionary(home));
  assert.deepEqual(coverage.missing,[]);
 });
