@@ -60,6 +60,6 @@
   }};
   document.addEventListener('docmivo:languagechange',e=>update(e.detail.language));
   for(const f of document.querySelectorAll('iframe.dm-isolated-image-frame'))f.addEventListener('load',()=>update(root.lang));
-  update(pref()||'ar');
+  update(routeLocale||queryLocale||pref()||'ar');
  }
 })();
