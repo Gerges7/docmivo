@@ -33,14 +33,23 @@ test('builds crawlable English home, guide hub and localized core tool routes',(
   assert.equal((home.match(/class="tool-card"/g)||[]).length,3);
   assert.match(home,/href="\/en\/tools"/);
   assert.match(home,/hreflang="x-default"/);
+  assert.match(home,/window\.docmivoAnalyticsId/);
+  assert.match(home,/consent-manager\.js/);
+  assert.match(home,/id="privacy-settings-link"/);
   const toolsHub=fs.readFileSync(path.join(dist,'en','tools','index.html'),'utf8');
   assert.match(toolsHub,/<h1>Free PDF tools/);
   assert.equal((toolsHub.match(/class="tool-card"/g)||[]).length,TOOL_ROUTES.length);
   assert.match(toolsHub,/extract-pages/);
+  assert.match(toolsHub,/window\.docmivoAnalyticsId/);
+  assert.match(toolsHub,/consent-manager\.js/);
+  assert.match(toolsHub,/id="privacy-settings-link"/);
   const hub=fs.readFileSync(path.join(dist,'en','guides','index.html'),'utf8');
   assert.match(hub,/<h1>Practical PDF guides/);
   assert.match(hub,/extract-text-from-pdf/);
   assert.match(hub,/remove-pdf-metadata/);
+  assert.match(hub,/window\.docmivoAnalyticsId/);
+  assert.match(hub,/consent-manager\.js/);
+  assert.match(hub,/id="privacy-settings-link"/);
   for(const route of TOOL_ROUTES){
    const english=fs.readFileSync(path.join(dist,'en','tools',route.slug,'index.html'),'utf8');
    const arabic=fs.readFileSync(path.join(dist,'tools',route.slug,'index.html'),'utf8');
