@@ -57,7 +57,7 @@
  }else{
   const update=lang=>{set(lang);for(const f of document.querySelectorAll('iframe.dm-isolated-image-frame')){
    const url=new URL(f.getAttribute('src'),location.href);if(url.origin===location.origin&&url.pathname.startsWith('/isolated-tools/'))f.contentWindow?.postMessage({type:'docmivo:locale',language:lang},'*');
-  }};
+  }window.DocMivoLocaleReady?.();};
   document.addEventListener('docmivo:languagechange',e=>update(e.detail.language));
   for(const f of document.querySelectorAll('iframe.dm-isolated-image-frame'))f.addEventListener('load',()=>update(root.lang));
   update(routeLocale||queryLocale||pref()||'ar');

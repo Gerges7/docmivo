@@ -113,6 +113,9 @@
     if(notice){notice.hidden=home||language==='ar'||!window.DocMivoStaticLocale||window.DocMivoStaticLocale.missing===0;notice.textContent=labels[language].note;}
     setTheme(theme,false);
     document.dispatchEvent(new CustomEvent('docmivo:languagechange',{detail:{language:language}}));
+    // Apply the authored-page dictionary directly as well as broadcasting the event.
+    // This keeps route-driven language switches deterministic on first load.
+    window.DocMivoStaticLocale?.set(language);
     if(!home)window.DocMivoLocaleReady?.();
   }
   function createControls(){

@@ -138,6 +138,9 @@ test('all Arabic source pages receive the locale runtime, including static guide
   assert.match(isolated,/site-localization\.js/);
   assert.doesNotMatch(isolated,/experience\.js/);
   assert.doesNotMatch(runtime,/const skip=[^;]*\.nav/);
+  assert.match(runtime,/window\.DocMivoLocaleReady\?\.\(\)/);
+  const experience=readFileSync(new URL('../../assets/js/experience.js',import.meta.url),'utf8');
+  assert.match(experience,/window\.DocMivoStaticLocale\?\.set\(language\)/);
  }finally{rmSync(temp,{recursive:true,force:true});}
 });
 
