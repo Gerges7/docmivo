@@ -1048,9 +1048,13 @@ await check('Four isolated PDF page tools verify page order, rotation and invali
    assert.equal(await p.locator('[data-ad-placement="isolatedTool"]').count(),1);
    const frame=p.frameLocator('iframe');
    await frame.locator('#fileInput').waitFor({state:'attached'});
+   // Wait for the isolated workspace bootstrap before dispatching the file change.
+   // The input exists before its listeners are ready on slower production loads.
+   await frame.locator('#runTool:disabled').waitFor({state:'attached'});
    assert.equal(await p.evaluate(()=>{try{void document.querySelector('iframe').contentWindow.document;return false;}catch(e){return e.name==='SecurityError';}}),true);
    await frame.locator('#fileInput').setInputFiles([{name:'synthetic.pdf',mimeType:'application/pdf',buffer:source}]);
    const option=frame.locator(field);
+   await option.waitFor({state:'visible'});
    if(slug==='rotate-pdf')await option.selectOption(value);else await option.fill(value);
    const [dl]=await Promise.all([p.waitForEvent('download',{timeout:30000}),frame.locator('#runTool').click()]);
    assert.equal(dl.suggestedFilename(),filename);
