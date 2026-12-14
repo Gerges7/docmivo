@@ -82,6 +82,12 @@ function rewriteInternalLinks(html){
   return 'href='+q+rewriteInternalUrl(value)+q;
  });
 }
+function setEnglishHtmlLanguage(html){
+ return html.replace(/<html\\b([^>]*)>/i,(match,attrs)=>{
+  const cleaned=attrs.replace(/\\s+lang=[\"'][^\"']*[\"']/i,'').replace(/\\s+dir=[\"'][^\"']*[\"']/i,'').replace(/\\s+data-locale-source=[\"'][^\"']*[\"']/i,'');
+  return '<html'+cleaned+' lang="en" dir="ltr" data-locale-source="ar">';
+ });
+}
 function ensureLocaleRuntime(html){
  if(!html.includes('/assets/js/locale-boot.js'))html=html.replace('</head>','<link rel="stylesheet" href="/assets/css/locale-boot.css"><script src="/assets/js/locale-boot.js"></script></head>');
  if(!html.includes('/assets/js/site-localization.js')){
@@ -146,6 +152,7 @@ export function installInternationalToolPages(dist,root=SOURCE_ROOT){
   fs.writeFileSync(originalFile,original);
   let html=fs.readFileSync(originalFile,'utf8');
   html=absoluteAssets(html);
+  html=setEnglishHtmlLanguage(html);
   html=ensureLocaleRuntime(html);
   html=rewriteInternalLinks(html);
   html=setTitle(html,route.title);
