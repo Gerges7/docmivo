@@ -23,11 +23,15 @@ const guideLabels={en:['Tools','Guides','Account','Pricing','About','Privacy','L
 export function normalizeGuideShell(html){
  if(!/<header class="container (?:english-nav|intl-nav)">/.test(html))return html;
  const lang=html.match(/<html\b[^>]*\blang="(ar|en|fr|es)"/)?.[1]||'en',t=guideLabels[lang];
- const links=['/#tools','/guides','/account?lang='+lang,'/pricing?lang='+lang,'/about','/privacy'].map((href,i)=>'<a href="'+href+'">'+t[i]+'</a>').join('');
+ const home=lang==='en'?'/en':lang==='ar'?'/':'/?lang='+lang;
+ const tools=lang==='en'?'/en/tools':home+'#tools';
+ const guides=lang==='en'?'/en/guides':lang==='ar'?'/guides':'/guides?lang='+lang;
+ const localized=href=>lang==='ar'?href:href+'?lang='+lang;
+ const links=[tools,guides,localized('/account'),localized('/pricing'),localized('/about'),localized('/privacy')].map((href,i)=>'<a href="'+href+'">'+t[i]+'</a>').join('');
  const alternatives=[...html.matchAll(/<link rel="alternate" hreflang="(ar|en|fr|es)" href="https:\/\/getdocmivo\.com(\/[^"]+)">/g)];
  const names={ar:'العربية',en:'English',fr:'Français',es:'Español'};
  const language=alternatives.length===4?'<select id="dm-guide-language" aria-label="'+t[6]+'">'+alternatives.map(([,code,href])=>'<option value="'+code+'" data-route="'+href+'"'+(code===lang?' selected':'')+'>'+names[code]+'</option>').join('')+'</select>':'';
- const header='<header class="dm-global-header"><div class="dm-global-inner"><a class="dm-global-brand" href="/"><span class="dm-global-mark" aria-hidden="true">D</span>DocMivo</a><nav class="dm-global-links" aria-label="DocMivo">'+links+'</nav><div class="dm-global-actions">'+language+'<button type="button" id="dm-guide-theme" class="dm-global-theme" aria-label="'+t[7]+'" disabled>◐</button></div></div></header>';
+ const header='<header class="dm-global-header"><div class="dm-global-inner"><a class="dm-global-brand" href="'+home+'"><span class="dm-global-mark" aria-hidden="true">D</span>DocMivo</a><nav class="dm-global-links" aria-label="DocMivo">'+links+'</nav><div class="dm-global-actions">'+language+'<button type="button" id="dm-guide-theme" class="dm-global-theme" aria-label="'+t[7]+'" disabled>◐</button></div></div></header>';
  let out=html.replace(/<header class="container (?:english-nav|intl-nav)">[\s\S]*?<\/header>/,header);
  if(!out.includes('/assets/js/theme-bootstrap.js'))out=out.replace('</head>','<script src="/assets/js/theme-bootstrap.js"></script></head>');
  return out.replace('</head>','<link rel="stylesheet" href="/assets/css/global-shell.css"></head>');
