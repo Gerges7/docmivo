@@ -43,6 +43,7 @@ test('builds crawlable English home, guide hub and localized core tool routes',(
    const english=fs.readFileSync(path.join(dist,'en','tools',route.slug,'index.html'),'utf8');
    const arabic=fs.readFileSync(path.join(dist,'tools',route.slug,'index.html'),'utf8');
    assert.match(english,new RegExp('<link rel="canonical" href="https://getdocmivo.com/en/tools/'+route.slug+'">'));
+   assert.match(english,/<html[^>]*lang="en"[^>]*dir="ltr"[^>]*data-locale-source="ar"/);
    assert.match(english,/hreflang="ar"/);
    assert.match(english,/hreflang="en"/);
    assert.match(english,/locale-boot\.js/);
