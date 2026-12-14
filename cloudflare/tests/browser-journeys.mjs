@@ -1767,7 +1767,7 @@ await check('Image and QR ad shells and isolated workspaces translate authored c
  }
 });
 await check('Core PDF tool authored content is fully localized',async()=>{
- for(const route of ['/tools/compress-pdf','/tools/merge-pdf','/tools/split-pdf','/tools/grayscale-pdf','/tools/remove-blank-pages','/ad-tool-shells/merge-pdf','/ad-tool-shells/split-pdf']){
+ for(const route of ['/tools/compress-pdf','/tools/merge-pdf','/tools/split-pdf','/tools/grayscale-pdf','/tools/remove-blank-pages','/tools/pdf-info','/ad-tool-shells/merge-pdf','/ad-tool-shells/split-pdf']){
   const p=await pageAt(route,390);
   try{
    for(const lang of ['en','fr','es']){
