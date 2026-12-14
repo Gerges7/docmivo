@@ -15,6 +15,8 @@ test('builds crawlable English home, guide hub and localized core tool routes',(
   fs.copyFileSync(path.join(ROOT,'index.html'),path.join(dist,'index.html'));
   fs.copyFileSync(path.join(ROOT,'guides','index.html'),path.join(dist,'guides','index.html'));
   fs.copyFileSync(path.join(ROOT,'robots.txt'),path.join(dist,'robots.txt'));
+  fs.mkdirSync(path.join(dist,'assets','js'),{recursive:true});
+  fs.writeFileSync(path.join(dist,'assets','js','site-static-locales.js'),'window.DocMivoStaticLocale={};');
   fs.writeFileSync(path.join(dist,'sitemap.xml'),'<urlset><url><loc>https://getdocmivo.com/</loc></url><url><loc>https://getdocmivo.com/guides</loc></url></urlset>');
   for(const route of TOOL_ROUTES){
    const target=path.join(dist,'tools',route.slug,'index.html');
