@@ -92,6 +92,14 @@ function ensureLocaleRuntime(html){
  }else if(!html.includes('/assets/js/experience.js'))html=html.replace('</body>','<script defer src="/assets/js/experience.js"></script></body>');
  return html;
 }
+function setEnglishStructuredData(html,route,englishUrl){
+ const name=route.title.replace(' | DocMivo','');
+ const app={"@context":"https://schema.org","@type":"WebApplication",name:name+' | DocMivo',url:ORIGIN+englishUrl,applicationCategory:'UtilitiesApplication',operatingSystem:'Any',browserRequirements:'Requires JavaScript and a modern browser',offers:{"@type":"Offer",price:'0',priceCurrency:'USD'},description:route.description,inLanguage:'en'};
+ const crumbs={"@context":"https://schema.org","@type":"BreadcrumbList",itemListElement:[{"@type":"ListItem",position:1,name:'Home',item:ORIGIN+'/en/'},{"@type":"ListItem",position:2,name:'Tools',item:ORIGIN+'/en/#tools'},{"@type":"ListItem",position:3,name:name,item:ORIGIN+englishUrl}]};
+ html=html.replace(/<script\\b(?=[^>]*type=[\"']application\\/ld\\+json[\"'])[^>]*>[\\s\\S]*?<\\/script>\\s*/gi,'');
+ const scripts='<script type="application/ld+json">'+JSON.stringify(app)+'</script><script type="application/ld+json">'+JSON.stringify(crumbs)+'</script>';
+ return html.replace('</head>',scripts+'</head>');
+}
 function addArabicRouteLink(html,arabicUrl){
  if(html.includes('class="dm-language-route"'))return html;
  const link='<a class="dm-language-route" href="'+arabicUrl+'" hreflang="ar">العربية</a>';
@@ -143,6 +151,7 @@ export function installInternationalToolPages(dist,root=SOURCE_ROOT){
   html=setMeta(html,'name','twitter:title',route.title);
   html=setMeta(html,'name','twitter:description',route.description);
   html=setCanonical(html,englishUrl);
+  html=setEnglishStructuredData(html,route,englishUrl);
   html=addAlternates(html,arabicUrl,englishUrl);
   html=addArabicRouteLink(html,arabicUrl);
   const target=path.join(dist,'en','tools',route.slug,'index.html');
