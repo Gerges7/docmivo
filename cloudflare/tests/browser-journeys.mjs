@@ -1783,6 +1783,11 @@ await check('Text extraction and OCR authored content are localized in EN FR ES'
  for(const route of ['/tools/extract-text','/tools/ocr-pdf']){
   const p=await pageAt(route,390);
   try{
+   if(route==='/tools/extract-text'){
+    const arabicContent=await p.locator('main').innerText();
+    assert.match(arabicContent,/طبقة النص المخزنة داخل PDF/);
+    assert.doesNotMatch(arabicContent,/تحويل مستند ممسوح ضوئيًا إلى نص/);
+   }
    for(const lang of ['en','fr','es']){
     await p.locator('.dm-language').selectOption(lang);
     await p.waitForFunction(l=>document.documentElement.lang===l&&!document.documentElement.dataset.localePending,lang);
