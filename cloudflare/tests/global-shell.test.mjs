@@ -21,7 +21,7 @@ test('Fixed guide preserves content, actual alternate URLs and consent footer',(
  assert.match(out,/dm-global-header/);assert.match(out,/id="dm-guide-language"/);assert.match(out,/data-route="\/fr\/guides\/example" selected/);assert.match(out,/id="dm-guide-theme"/);
  assert.ok(out.includes(alternate));assert.match(out,/<h1>Guide français<\/h1>/);assert.match(out,/hreflang="en" href="\/guides\/example"/);
  assert.match(out,/dm-global-footer-legacy/);assert.match(out,/id="privacy-settings-link"/);
- assert.match(out,/href="\/?lang=fr"/);
+ assert.match(out,/href="\/\?lang=fr"/);
  assert.match(out,/href="\/guides\?lang=fr"/);
  assert.match(out,/href="\/about\?lang=fr"/);
  assert.equal(normalizeFooter(normalizeGuideShell(out)),out);
