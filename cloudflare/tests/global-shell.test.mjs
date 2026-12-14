@@ -21,9 +21,20 @@ test('Fixed guide preserves content, actual alternate URLs and consent footer',(
  assert.match(out,/dm-global-header/);assert.match(out,/id="dm-guide-language"/);assert.match(out,/data-route="\/fr\/guides\/example" selected/);assert.match(out,/id="dm-guide-theme"/);
  assert.ok(out.includes(alternate));assert.match(out,/<h1>Guide français<\/h1>/);assert.match(out,/hreflang="en" href="\/guides\/example"/);
  assert.match(out,/dm-global-footer-legacy/);assert.match(out,/id="privacy-settings-link"/);
+ assert.match(out,/href="\/\?lang=fr"/);
+ assert.match(out,/href="\/guides\?lang=fr"/);
+ assert.match(out,/href="\/about\?lang=fr"/);
  assert.equal(normalizeFooter(normalizeGuideShell(out)),out);
 });
 
+test('English guide shell keeps navigation in English and home links canonical',()=>{
+ const english='<html lang="en" dir="ltr"><head></head><body><header class="container english-nav">Old navigation</header><main><article><h1>English guide</h1></article></main><footer class="container english-nav">Footer</footer></body></html>';
+ const englishOut=normalizeGuideShell(english);
+ assert.match(englishOut,/dm-global-brand" href="\/en"/);
+ assert.match(englishOut,/href="\/en\/tools"/);
+ assert.match(englishOut,/href="\/en\/guides"/);
+ assert.match(englishOut,/href="\/about\?lang=en"/);
+});
 test('Legacy image and QR guides receive the shared shell without changing article content',()=>{
  const body='<main class="v17-wrap" id="main-content"><header class="v17-intro"><h1>دليل</h1></header><article class="v17-content"><p>Original content</p></article></main>';
  const html='<html lang="ar" dir="rtl"><head><meta name="robots" content="noindex,follow"></head><body>'+body+'<script defer src="/assets/js/experience.js"></script></body></html>';

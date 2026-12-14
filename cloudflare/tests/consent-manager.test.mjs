@@ -18,6 +18,9 @@ test('consent and ad runtime scripts parse and keep third-party tags behind the 
   assert.match(consent,/globalPrivacyControl/);
   assert.match(consent,/doNotTrack/);
   assert.match(consent,/shouldPrompt/);
+  assert.ok(consent.includes("path==='/en'"));
+  assert.ok(consent.includes("path.startsWith('/en/tools/')"));
+  assert.ok(consent.includes('/cookies?lang=en'));
   assert.match(consent,/Privacy choices/);
   assert.match(consent,/data-consent-reject/);
   assert.match(ads,/data-ads-enabled/);
