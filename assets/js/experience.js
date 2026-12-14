@@ -66,7 +66,7 @@
     if(routeLocale==='en'&&nextLanguage!=='en'){
       const original=(path.replace(/^\/en(?=\/|$)/,'')||'/').replace(/\/+$/,'')||'/';
       const suffix=nextLanguage==='ar'?'':'?lang='+encodeURIComponent(nextLanguage);
-      if(original==='/tools')return '/'+suffix+'#tools';
+      if(original==='/tools')return '/tools'+suffix;
       return original+suffix;
     }
     return null;

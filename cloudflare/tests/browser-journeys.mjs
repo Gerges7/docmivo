@@ -92,6 +92,13 @@ await check('Arabic tools directory is reachable and lists the public tool catal
   await p.waitForURL('**/en/tools',{waitUntil:'domcontentloaded',timeout:15000});
   await p.waitForFunction(()=>document.documentElement.lang==='en');
   assert.match(await p.locator('h1').textContent(),/Free PDF tools/);
+  await p.locator('.dm-language').selectOption('fr');
+  await p.waitForURL('**/tools?lang=fr',{waitUntil:'domcontentloaded',timeout:15000});
+  await p.waitForFunction(()=>document.documentElement.lang==='fr');
+  assert.equal(await p.locator('h1').textContent(),'Tous les outils DocMivo');
+  await p.locator('.dm-language').selectOption('ar');
+  await p.waitForFunction(()=>document.documentElement.lang==='ar'&&!new URL(location.href).searchParams.has('lang'));
+  assert.match(await p.locator('h1').textContent(),/كل أدوات DocMivo/);
   await p.evaluate(()=>localStorage.removeItem('docmivo.language'));
  }finally{await p.close()}
 });
