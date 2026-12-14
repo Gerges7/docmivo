@@ -14,6 +14,8 @@ test('builds crawlable English home, guide hub and localized core tool routes',(
  const dist=fs.mkdtempSync(path.join(os.tmpdir(),'docmivo-international-'));
  try{
   fs.mkdirSync(path.join(dist,'guides'),{recursive:true});
+  fs.mkdirSync(path.join(dist,'tools'),{recursive:true});
+  fs.copyFileSync(path.join(ROOT,'tools','index.html'),path.join(dist,'tools','index.html'));
   let homeSource=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
   homeSource=homeSource.replace('</head>','<script>window.docmivoAnalyticsId="G-TEST";window.docmivoAnalyticsAllowed=false;gtag("consent","default",{analytics_storage:"denied"});</script></head>');
   homeSource=homeSource.replace('</body>','<script defer src="/assets/js/consent-manager.js?v=3"></script></body>');
@@ -30,7 +32,7 @@ test('builds crawlable English home, guide hub and localized core tool routes',(
   }
   const result=installInternationalToolPages(dist,ROOT);
   assert.equal(result.toolPages,TOOL_ROUTES.length);
-  assert.ok(result.sitemapUrls>=TOOL_ROUTES.length+4);
+  assert.ok(result.sitemapUrls>=TOOL_ROUTES.length+5);
   const home=fs.readFileSync(path.join(dist,'en','index.html'),'utf8');
   assert.match(home,/<html lang="en" dir="ltr">/);
   assert.match(home,/<h1>Free PDF tools/);
@@ -50,8 +52,23 @@ test('builds crawlable English home, guide hub and localized core tool routes',(
   assert.match(home,/class="dm-global-actions"/);
   assert.match(home,/color:#4b5563!important/);
   assert.match(home,/color:#cbd5e1!important/);
+  const arabicTools=fs.readFileSync(path.join(dist,'tools','index.html'),'utf8');
+  assert.match(arabicTools,/<h1>كل أدوات DocMivo<\/h1>/);
+  assert.match(arabicTools,/<link rel="canonical" href="https:\/\/getdocmivo\.com\/tools">/);
+  assert.match(arabicTools,/hreflang="ar" href="https:\/\/getdocmivo\.com\/tools"/);
+  assert.match(arabicTools,/hreflang="en" href="https:\/\/getdocmivo\.com\/en\/tools"/);
+  assert.equal((arabicTools.match(/class="tool-card"/g)||[]).length,23);
+  assert.match(arabicTools,/href="\/tools\/qr-code"/);
+  assert.match(arabicTools,/window\.docmivoAnalyticsId/);
+  assert.match(arabicTools,/consent-manager\.js/);
+  assert.match(arabicTools,/theme-bootstrap\.js/);
+  assert.match(arabicTools,/experience\.js/);
+  assert.match(arabicTools,/experience\.css/);
   const toolsHub=fs.readFileSync(path.join(dist,'en','tools','index.html'),'utf8');
   assert.match(toolsHub,/<h1>Free PDF tools/);
+  assert.match(toolsHub,/hreflang="ar" href="https:\/\/getdocmivo\.com\/tools"/);
+  assert.match(toolsHub,/hreflang="en" href="https:\/\/getdocmivo\.com\/en\/tools"/);
+  assert.match(toolsHub,/"@type":"CollectionPage"/);
   assert.equal((toolsHub.match(/class="tool-card"/g)||[]).length,TOOL_ROUTES.length+1);
   assert.match(toolsHub,/extract-pages/);
   assert.match(toolsHub,/href="\/tools\/pdf-info\?lang=en"/);
@@ -98,6 +115,7 @@ test('builds crawlable English home, guide hub and localized core tool routes',(
   assert.ok(sitemap.includes('https://getdocmivo.com/en'));
   assert.ok(!sitemap.includes('<loc>https://getdocmivo.com/en/</loc>'));
   assert.ok(sitemap.includes('https://getdocmivo.com/en/guides'));
+  assert.ok(sitemap.includes('https://getdocmivo.com/tools'));
   for(const route of TOOL_ROUTES)assert.ok(sitemap.includes('https://getdocmivo.com/en/tools/'+route.slug));
  }finally{fs.rmSync(dist,{recursive:true,force:true});}
 });

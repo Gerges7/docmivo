@@ -70,6 +70,15 @@ async function toolDownload(route,files,field,value){
   return {data,name:download.suggestedFilename()};
  }finally{await p.close();}
 }
+await check('Arabic tools directory is reachable and lists the public tool catalog',async()=>{
+ const p=await pageAt('/tools');
+ try{
+  assert.equal(await p.locator('html').getAttribute('lang'),'ar');
+  assert.match(await p.locator('h1').textContent(),/كل أدوات DocMivo/);
+  assert.equal(await p.locator('.tool-card').count(),23);
+  assert.ok(await p.locator('a[href="/tools/merge-pdf"]').count()>=1);
+ }finally{await p.close()}
+});
 // Cross-engine benchmark: inspect actual downloaded bytes with PDF.js, not the PDF-lib writer.
 const pdfReferenceManifest=fixtureManifest();
 const referenceInputs=new Map(referenceFixtures().map(f=>[f.id,f]));

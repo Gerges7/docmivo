@@ -131,7 +131,7 @@ function setEnglishStructuredData(html,route,englishUrl){
  const scripts='<script type="application/ld+json">'+JSON.stringify(app)+'</script><script type="application/ld+json">'+JSON.stringify(crumbs)+'</script>';
  return html.replace('</head>',scripts+'</head>');
 }
-function addConsentAnalytics(html,sample){
+function addConsentAnalytics(html,sample,{english=true}={}){
  const analytics=(sample.match(/<script>window\.docmivoAnalyticsId=[\s\S]*?<\/script>/i)||[])[0];
  const consent=(sample.match(/<script defer src=["']\/assets\/js\/consent-manager\.js(?:\?[^"']*)?["']><\/script>/i)||[])[0];
  if(!analytics||!consent)throw new Error('Consent-gated GA4 bootstrap is missing from the production homepage.');
@@ -139,8 +139,8 @@ function addConsentAnalytics(html,sample){
  if(!html.includes('theme-bootstrap.js'))html=html.replace('</head>','<script src="/assets/js/theme-bootstrap.js"></script></head>');
  if(!html.includes('/assets/css/experience.css'))html=html.replace('</head>','<link rel="stylesheet" href="/assets/css/experience.css"></head>');
  const contrast='<style>body.dm-english-recovery .eyebrow,body.dm-english-recovery .muted,body.dm-english-recovery .section-head p{color:#4b5563!important}html[data-theme=dark] body.dm-english-recovery .eyebrow,html[data-theme=dark] body.dm-english-recovery .muted,html[data-theme=dark] body.dm-english-recovery .section-head p{color:#cbd5e1!important}</style>';
- if(!html.includes('class="dm-english-recovery"'))html=html.replace('<body>','<body class="dm-english-recovery">');
- if(!html.includes('dm-english-recovery .eyebrow'))html=html.replace('</head>',contrast+'</head>');
+ if(english&&!html.includes('class="dm-english-recovery"'))html=html.replace('<body>','<body class="dm-english-recovery">');
+ if(english&&!html.includes('dm-english-recovery .eyebrow'))html=html.replace('</head>',contrast+'</head>');
  if(!html.includes('consent-manager.js'))html=html.replace('</body>',consent+'</body>');
  if(!html.includes('/assets/js/experience.js'))html=html.replace('</body>','<script defer src="/assets/js/experience.js"></script></body>');
  if(!html.includes('id="privacy-settings-link"'))html=html.replace('</div></footer>','<a id="privacy-settings-link" href="#privacy-settings">Privacy settings</a></div></footer>');
@@ -153,7 +153,7 @@ function addArabicRouteLink(html,arabicUrl){
  if(re.test(html))return html.replace(re,'$1'+link);
  return html.replace('</body>','<p class="container"><a class="dm-language-route btn btn-ghost" href="'+arabicUrl+'" hreflang="ar">Arabic</a></p></body>');
 }
-function addEnglishSitemapUrl(xml,url){
+function addSitemapUrl(xml,url){
  const loc='<loc>'+ORIGIN+url+'</loc>';
  if(xml.includes(loc))return xml;
  return xml.replace('</urlset>','  <url>'+loc+'<lastmod>'+LASTMOD+'</lastmod></url>\n</urlset>');
@@ -166,7 +166,8 @@ function landingPage(){
 function toolsHubPage(){
  const pdfInfoCard='<a class="tool-card" href="/tools/pdf-info?lang=en"><h3>Inspect PDF information</h3><p>Check page count, file size, dimensions, rotation and standard document properties.</p><span class="tool-meta">Free · Browser processing</span></a>';
  const cards=TOOL_ROUTES.map(t=>'<a class="tool-card" href="/en/tools/'+t.slug+'"><h3>'+t.title.replace(' | DocMivo','')+'</h3><p>'+t.description+'</p><span class="tool-meta">Free · Browser processing</span></a>').join('')+pdfInfoCard;
- return '<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Free PDF Tools | DocMivo</title><meta name="description" content="Browse DocMivo PDF tools for text extraction, OCR, metadata, page selection, reordering, merging, compression and document inspection."><link rel="canonical" href="'+ORIGIN+'/en/tools"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/global-shell.css"><link rel="icon" href="/favicon.svg"></head><body><header class="dm-global-header"><div class="dm-global-inner"><a class="dm-global-brand" href="/en"><span class="dm-global-mark" aria-hidden="true">D</span>DocMivo</a><nav class="dm-global-links" aria-label="DocMivo"><a href="/en/tools">Tools</a><a href="/en/guides">Guides</a><a href="/privacy?lang=en">Privacy</a></nav><div class="dm-global-actions"></div></div></header><main class="page" lang="en" dir="ltr"><div class="container"><div class="section-head"><h1>Free PDF tools</h1><p>Choose a focused task. Each tool explains its supported operation, privacy model and limitations before you process a document.</p></div><div class="tools-grid">'+cards+'</div></div></main><footer class="dm-global-footer"><div class="container"><a href="/en">DocMivo</a> · <a href="/en/guides">Guides</a> · <a href="/contact?lang=en">Contact</a> · <a href="/privacy?lang=en">Privacy</a> · <a href="/">Arabic</a></div></footer></body></html>';
+ const schema={"@context":"https://schema.org","@type":"CollectionPage",name:"Free PDF Tools | DocMivo",url:ORIGIN+"/en/tools",inLanguage:"en",mainEntity:{"@type":"ItemList",itemListElement:TOOL_ROUTES.map((t,i)=>({"@type":"ListItem",position:i+1,name:t.title.replace(" | DocMivo",""),item:ORIGIN+"/en/tools/"+t.slug}))}};
+ return '<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Free PDF Tools | DocMivo</title><meta name="description" content="Browse DocMivo PDF tools for text extraction, OCR, metadata, page selection, reordering, merging, compression and document inspection."><link rel="canonical" href="'+ORIGIN+'/en/tools"><link rel="alternate" hreflang="ar" href="'+ORIGIN+'/tools"><link rel="alternate" hreflang="en" href="'+ORIGIN+'/en/tools"><link rel="alternate" hreflang="x-default" href="'+ORIGIN+'/tools"><link rel="stylesheet" href="/assets/css/styles.css"><link rel="stylesheet" href="/assets/css/global-shell.css"><link rel="icon" href="/favicon.svg"><script type="application/ld+json">'+JSON.stringify(schema)+'</script></head><body><header class="dm-global-header"><div class="dm-global-inner"><a class="dm-global-brand" href="/en"><span class="dm-global-mark" aria-hidden="true">D</span>DocMivo</a><nav class="dm-global-links" aria-label="DocMivo"><a href="/en/tools">Tools</a><a href="/en/guides">Guides</a><a href="/privacy?lang=en">Privacy</a></nav><div class="dm-global-actions"></div></div></header><main class="page" lang="en" dir="ltr"><div class="container"><div class="section-head"><h1>Free PDF tools</h1><p>Choose a focused task. Each tool explains its supported operation, privacy model and limitations before you process a document.</p></div><div class="tools-grid">'+cards+'</div></div></main><footer class="dm-global-footer"><div class="container"><a href="/en">DocMivo</a> · <a href="/en/guides">Guides</a> · <a href="/contact?lang=en">Contact</a> · <a href="/privacy?lang=en">Privacy</a> · <a href="/tools">Arabic tools</a></div></footer></body></html>';
 }
 function guidesHubPage(){
  const items=guides.map(g=>'<li><a href="/guides/'+g.slug+'">'+g.title+'</a><p>'+g.desc+'</p></li>').join('');
@@ -178,7 +179,8 @@ export function installInternationalToolPages(dist,root=SOURCE_ROOT){
  const dictionary=makeDictionary(fs.readFileSync(path.join(root,'index.html'),'utf8'));
  const rootPage=path.join(dist,'index.html');
  const guideHub=path.join(dist,'guides','index.html');
- if(!fs.existsSync(rootPage)||!fs.existsSync(guideHub))throw new Error('Missing Arabic homepage or guides hub for international SEO routes.');
+ const arabicToolsHub=path.join(dist,'tools','index.html');
+ if(!fs.existsSync(rootPage)||!fs.existsSync(guideHub)||!fs.existsSync(arabicToolsHub))throw new Error('Missing Arabic homepage, tools hub or guides hub for international SEO routes.');
  for(const route of TOOL_ROUTES){
   const arabicUrl='/tools/'+route.slug;
   const englishUrl='/en/tools/'+route.slug;
@@ -207,7 +209,7 @@ export function installInternationalToolPages(dist,root=SOURCE_ROOT){
   const target=path.join(dist,'en','tools',route.slug,'index.html');
   fs.mkdirSync(path.dirname(target),{recursive:true});
   fs.writeFileSync(target,html);
-  sitemap=addEnglishSitemapUrl(sitemap,englishUrl);
+  sitemap=addSitemapUrl(sitemap,englishUrl);
  }
  let arHome=fs.readFileSync(rootPage,'utf8');
  arHome=addAlternates(arHome,'/','/en');
@@ -217,16 +219,21 @@ export function installInternationalToolPages(dist,root=SOURCE_ROOT){
  fs.writeFileSync(guideHub,arGuides);
  fs.mkdirSync(path.join(dist,'en','guides'),{recursive:true});
  const analyticsSample=fs.readFileSync(rootPage,'utf8');
+ let arTools=fs.readFileSync(arabicToolsHub,'utf8');
+ arTools=addAlternates(arTools,'/tools','/en/tools');
+ arTools=addConsentAnalytics(arTools,analyticsSample,{english:false});
+ fs.writeFileSync(arabicToolsHub,arTools);
  fs.writeFileSync(path.join(dist,'en','index.html'),addConsentAnalytics(landingPage(),analyticsSample));
  fs.mkdirSync(path.join(dist,'en','tools'),{recursive:true});
  fs.writeFileSync(path.join(dist,'en','tools','index.html'),addConsentAnalytics(toolsHubPage(),analyticsSample));
  fs.writeFileSync(path.join(dist,'en','guides','index.html'),addConsentAnalytics(guidesHubPage(),analyticsSample));
- sitemap=addEnglishSitemapUrl(sitemap,'/en');
- sitemap=addEnglishSitemapUrl(sitemap,'/en/tools');
- sitemap=addEnglishSitemapUrl(sitemap,'/en/guides');
+ sitemap=addSitemapUrl(sitemap,'/tools');
+ sitemap=addSitemapUrl(sitemap,'/en');
+ sitemap=addSitemapUrl(sitemap,'/en/tools');
+ sitemap=addSitemapUrl(sitemap,'/en/guides');
  fs.writeFileSync(path.join(dist,'sitemap.xml'),sitemap);
  const checked=checkCrawling(dist);
- console.log('International SEO routes: '+TOOL_ROUTES.length+' English tool pages, English home and guide hub; sitemap '+checked.sitemapUrls+' valid URLs.');
+ console.log('International SEO routes: '+TOOL_ROUTES.length+' English tool pages, Arabic/English tools hubs and English home/guide hubs; sitemap '+checked.sitemapUrls+' valid URLs.');
  return {toolPages:TOOL_ROUTES.length,sitemapUrls:checked.sitemapUrls};
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url))installInternationalToolPages(path.resolve('dist'));
