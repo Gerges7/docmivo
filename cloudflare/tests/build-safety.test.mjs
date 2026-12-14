@@ -28,7 +28,7 @@ function fixture(){
  put(repo,'index.html','<html><head><title>DocMivo — أدوات PDF مجانية وسهلة</title></head><body><section class="section ai-section" id="ai-tools"></section></body></html>');
  put(repo,'404.html','<html><body>Not Found</body></html>');
  put(repo,'favicon.svg','<svg/>');put(repo,'robots.txt','User-agent: *\nAllow: /');
- put(repo,'sitemap.xml','<urlset></urlset>');put(repo,'ads.txt','google.com, pub-test, DIRECT');
+ put(repo,'sitemap.xml','<urlset></urlset>');put(repo,'ads.txt','google.com, pub-test, DIRECT');put(repo,'ddc3445dddf04a59bc70a1f5a83aa76d.txt','ddc3445dddf04a59bc70a1f5a83aa76d');
  put(repo,'api/ai.py','CONFIDENTIAL NOT FOR PUBLIC DISTRIBUTION');
  put(repo,'cloudrun/converter/app.py','SERVER SOURCE NOT STATIC');
  return repo;
@@ -43,6 +43,7 @@ test('Build keeps original file tree, overlays QR fix, and excludes all private 
   assert.equal(fs.existsSync(path.join(dist,'cloudrun/converter/app.py')),false);
   assert.equal(fs.existsSync(path.join(dist,'index.html')),true);
   assert.equal(fs.existsSync(path.join(dist,'tools/merge-pdf/index.html')),true);
+  assert.equal(fs.readFileSync(path.join(dist,'ddc3445dddf04a59bc70a1f5a83aa76d.txt'),'utf8'),'ddc3445dddf04a59bc70a1f5a83aa76d');
   const qr=fs.readFileSync(path.join(dist,'tools/qr-code/index.html'),'utf8');
   assert.match(qr,/vendor\/docmivo-qr-engine/);
   assert.doesNotMatch(qr,/qrcode@1\.5\.4/);

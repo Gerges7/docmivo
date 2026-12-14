@@ -80,14 +80,14 @@ export function build(){
   for(const name of fs.readdirSync(root)){
     if(/\.html$/i.test(name)&&fs.statSync(abs(name)).isFile())copyFile(abs(name),path.join(dist,name));
   }
-  for(const name of ['favicon.svg','robots.txt','sitemap.xml','ads.txt','manifest.webmanifest'])
+  for(const name of ['favicon.svg','robots.txt','sitemap.xml','ads.txt','manifest.webmanifest','ddc3445dddf04a59bc70a1f5a83aa76d.txt'])
     if(fs.existsSync(abs(name)))copyFile(abs(name),path.join(dist,name));
   for(const src of walkFiles(overlays))copyFile(src,path.join(dist,path.relative(overlays,src)));
   const enginePath=path.join(dist,'assets/js/tool-engine.v14.js');
   fs.writeFileSync(enginePath,patchEngine(fs.readFileSync(enginePath,'utf8')));
   const homePath=path.join(dist,'index.html');
   fs.writeFileSync(homePath,addHomeTools(fs.readFileSync(homePath,'utf8')));
-  const required=['index.html','404.html','robots.txt','sitemap.xml','ads.txt','tools/merge-pdf/index.html',
+  const required=['index.html','404.html','robots.txt','sitemap.xml','ads.txt','ddc3445dddf04a59bc70a1f5a83aa76d.txt','tools/merge-pdf/index.html',
     'tools/qr-code/index.html','assets/js/vendor/docmivo-qr-engine.js','assets/js/consent-manager.js',
     'assets/js/monetization.js','admin/monetization/index.html'];
   required.forEach(f=>assert(fs.existsSync(path.join(dist,f)),'Missing output '+f));
