@@ -109,9 +109,14 @@ function addConsentAnalytics(html,sample){
  const consent=(sample.match(/<script defer src=["']\/assets\/js\/consent-manager\.js(?:\?[^"']*)?["']><\/script>/i)||[])[0];
  if(!analytics||!consent)throw new Error('Consent-gated GA4 bootstrap is missing from the production homepage.');
  if(!html.includes('window.docmivoAnalyticsId'))html=html.replace('</head>',analytics+'</head>');
+ if(!html.includes('site.v14.js'))html=html.replace('</head>','<script defer src="/assets/js/site.v14.js"></script></head>');
+ const contrast='<style>body.dm-english-recovery .eyebrow,body.dm-english-recovery .muted,body.dm-english-recovery .section-head p{color:#4b5563!important}html[data-theme=dark] body.dm-english-recovery .eyebrow,html[data-theme=dark] body.dm-english-recovery .muted,html[data-theme=dark] body.dm-english-recovery .section-head p{color:#cbd5e1!important}</style>';
+ if(!html.includes('class="dm-english-recovery"'))html=html.replace('<body>','<body class="dm-english-recovery">');
+ if(!html.includes('dm-english-recovery .eyebrow'))html=html.replace('</head>',contrast+'</head>');
  if(!html.includes('consent-manager.js'))html=html.replace('</body>',consent+'</body>');
- if(!html.includes('id=\"privacy-settings-link\"'))html=html.replace('</div></footer>','<a id=\"privacy-settings-link\" href=\"#privacy-settings\">Privacy settings</a></div></footer>');
+ if(!html.includes('id="privacy-settings-link"'))html=html.replace('</div></footer>','<a id="privacy-settings-link" href="#privacy-settings">Privacy settings</a></div></footer>');
  return html;
+}
 }
 function addArabicRouteLink(html,arabicUrl){
  if(html.includes('class="dm-language-route"'))return html;
