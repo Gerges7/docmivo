@@ -61,7 +61,7 @@
   if(!allowed.includes(language))language='ar';
   function localizedRoute(path,nextLanguage){
     const clean=path.replace(/\/+$/,'')||'/';
-    const englishRoutes=new Set(['/','/guides','/tools/extract-text','/tools/remove-metadata','/tools/reorder-pages','/tools/extract-pages','/tools/merge-pdf','/tools/compress-pdf','/tools/pdf-info','/tools/ocr-pdf']);
+    const englishRoutes=new Set(['/','/guides','/tools/extract-text','/tools/remove-metadata','/tools/reorder-pages','/tools/extract-pages','/tools/merge-pdf','/tools/compress-pdf','/tools/ocr-pdf']);
     if(nextLanguage==='en'&&englishRoutes.has(clean))return clean==='/'?'/en/':'/en'+clean;
     if(nextLanguage==='ar'&&/^\/en(?:\/|$)/.test(path))return path.replace(/^\/en(?=\/|$)/,'')||'/';
     return null;
