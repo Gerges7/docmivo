@@ -1802,7 +1802,7 @@ await check('Text extraction and OCR authored content are localized in EN FR ES'
      experience:document.querySelector('script[src*="experience.js"]')?.getAttribute('src'),
      localeCss:document.querySelector('link[href*="locale-boot.css"]')?.getAttribute('href')
     }));
-    for(const [asset,url] of Object.entries(refs))assert.match(url||'',/\\?release=[a-f0-9]{64}$/,asset+' must be release-versioned');
+    for(const [asset,url] of Object.entries(refs))assert.match(url||'',/\?release=[a-f0-9]{64}$/,asset+' must be release-versioned');
    }
   }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
  }
