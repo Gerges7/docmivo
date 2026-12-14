@@ -83,8 +83,8 @@ function rewriteInternalLinks(html){
  });
 }
 function setEnglishHtmlLanguage(html){
- return html.replace(/<html\\b([^>]*)>/i,(match,attrs)=>{
-  const cleaned=attrs.replace(/\\s+lang=[\"'][^\"']*[\"']/i,'').replace(/\\s+dir=[\"'][^\"']*[\"']/i,'').replace(/\\s+data-locale-source=[\"'][^\"']*[\"']/i,'');
+ return html.replace(/<html\b([^>]*)>/i,(match,attrs)=>{
+  const cleaned=attrs.replace(/\s+lang=[\"'][^\"']*[\"']/i,'').replace(/\s+dir=[\"'][^\"']*[\"']/i,'').replace(/\s+data-locale-source=[\"'][^\"']*[\"']/i,'');
   return '<html'+cleaned+' lang="en" dir="ltr" data-locale-source="ar">';
  });
 }
