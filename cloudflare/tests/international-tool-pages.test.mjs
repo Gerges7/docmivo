@@ -28,7 +28,13 @@ test('builds crawlable English home, guide hub and localized core tool routes',(
   assert.match(home,/<html lang="en" dir="ltr">/);
   assert.match(home,/<h1>Free PDF tools/);
   assert.match(home,/href="\/en\/tools\/extract-text"/);
+  assert.equal((home.match(/class="tool-card"/g)||[]).length,3);
+  assert.match(home,/href="\/en\/tools"/);
   assert.match(home,/hreflang="x-default"/);
+  const toolsHub=fs.readFileSync(path.join(dist,'en','tools','index.html'),'utf8');
+  assert.match(toolsHub,/<h1>Free PDF tools/);
+  assert.equal((toolsHub.match(/class="tool-card"/g)||[]).length,TOOL_ROUTES.length);
+  assert.match(toolsHub,/extract-pages/);
   const hub=fs.readFileSync(path.join(dist,'en','guides','index.html'),'utf8');
   assert.match(hub,/<h1>Practical PDF guides/);
   assert.match(hub,/extract-text-from-pdf/);
