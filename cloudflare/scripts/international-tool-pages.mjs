@@ -96,7 +96,7 @@ function setEnglishStructuredData(html,route,englishUrl){
  const name=route.title.replace(' | DocMivo','');
  const app={"@context":"https://schema.org","@type":"WebApplication",name:name+' | DocMivo',url:ORIGIN+englishUrl,applicationCategory:'UtilitiesApplication',operatingSystem:'Any',browserRequirements:'Requires JavaScript and a modern browser',offers:{"@type":"Offer",price:'0',priceCurrency:'USD'},description:route.description,inLanguage:'en'};
  const crumbs={"@context":"https://schema.org","@type":"BreadcrumbList",itemListElement:[{"@type":"ListItem",position:1,name:'Home',item:ORIGIN+'/en/'},{"@type":"ListItem",position:2,name:'Tools',item:ORIGIN+'/en/#tools'},{"@type":"ListItem",position:3,name:name,item:ORIGIN+englishUrl}]};
- html=html.replace(/<script\\b(?=[^>]*type=[\"']application\\/ld\\+json[\"'])[^>]*>[\\s\\S]*?<\\/script>\\s*/gi,'');
+ html=html.replace(/<script\b(?=[^>]*type=["']application\/ld\+json["'])[^>]*>[\s\S]*?<\/script>\s*/gi,'');
  const scripts='<script type="application/ld+json">'+JSON.stringify(app)+'</script><script type="application/ld+json">'+JSON.stringify(crumbs)+'</script>';
  return html.replace('</head>',scripts+'</head>');
 }
