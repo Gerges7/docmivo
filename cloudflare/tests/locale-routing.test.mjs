@@ -10,23 +10,23 @@ const staticLocale=fs.readFileSync(path.join(ROOT,'assets/js/site-localization.j
 const experience=fs.readFileSync(path.join(ROOT,'assets/js/experience.js'),'utf8');
 
 test('locale boot prioritizes a language route and accepts lang query on ordinary pages',()=>{
- assert.match(boot,/location\.pathname\.match\(\/\^\\\/\(en\|fr\|es\)/);
- assert.match(boot,/new URL\(location\.href\)\.searchParams\.get\('lang'\)/);
- assert.match(boot,/if\(allowed\.includes\(requested\)\)wanted=requested/);
- assert.match(boot,/if\(allowed\.includes\(routeLocale\)\)wanted=routeLocale/);
+ assert.ok(boot.includes("const routeLocale=location.pathname.match(/^\\/(en|fr|es)"));
+ assert.ok(boot.includes("new URL(location.href).searchParams.get('lang')"));
+ assert.ok(boot.includes('if(allowed.includes(requested))wanted=requested'));
+ assert.ok(boot.includes('if(allowed.includes(routeLocale))wanted=routeLocale'));
 });
 
 test('static localization initializes from route or query before stored preference',()=>{
- assert.match(staticLocale,/const routeLocale=location\.pathname\.match/);
- assert.match(staticLocale,/const queryLocale=new URL\(location\.href\)\.searchParams\.get\('lang'\)/);
- assert.match(staticLocale,/update\(routeLocale\|\|queryLocale\|\|pref\(\)\|\|'ar'\)/);
+ assert.ok(staticLocale.includes('const routeLocale=location.pathname.match'));
+ assert.ok(staticLocale.includes("const queryLocale=new URL(location.href).searchParams.get('lang')"));
+ assert.ok(staticLocale.includes("update(routeLocale||queryLocale||pref()||'ar')"));
 });
 
 test('language selector opens the dedicated English route and returns to Arabic',()=>{
- assert.match(experience,/const routeLocale=location\.pathname\.match/);
- assert.match(experience,/const queryLocale=new URL\(location\.href\)\.searchParams\.get\('lang'\)/);
- assert.match(experience,/\/en\+clean/);
- assert.match(experience,/path\.replace\(\/\^\\\/en/);
- assert.match(experience,/\/tools\/extract-text/);
- assert.match(experience,/\/tools\/remove-metadata/);
+ assert.ok(experience.includes('const routeLocale=location.pathname.match'));
+ assert.ok(experience.includes("const queryLocale=new URL(location.href).searchParams.get('lang')"));
+ assert.ok(experience.includes("return clean==='/'?'/en/':'/en'+clean"));
+ assert.ok(experience.includes("path.replace(/^\\/en(?=\\/|$)/,'')"));
+ assert.ok(experience.includes("'/tools/extract-text'"));
+ assert.ok(experience.includes("'/tools/remove-metadata'"));
 });
