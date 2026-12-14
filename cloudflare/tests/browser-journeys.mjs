@@ -83,6 +83,7 @@ await check('Arabic tools directory is reachable and lists the public tool catal
   await p.waitForURL('**/en/tools',{waitUntil:'domcontentloaded',timeout:15000});
   await p.waitForFunction(()=>document.documentElement.lang==='en');
   assert.match(await p.locator('h1').textContent(),/Free PDF tools/);
+  await p.evaluate(()=>localStorage.removeItem('docmivo.language'));
  }finally{await p.close()}
 });
 // Cross-engine benchmark: inspect actual downloaded bytes with PDF.js, not the PDF-lib writer.
