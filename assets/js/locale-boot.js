@@ -1,11 +1,13 @@
 (function(){
  const r=document.documentElement,allowed=['ar','en','fr','es'];
  const source=r.lang||'ar';r.dataset.sourceLanguage=source;
+ const routeLocale=location.pathname.match(/^\/(en|fr|es)(?:\/|$)/)?.[1]||null;
+ const requested=new URL(location.href).searchParams.get('lang');
  let wanted=source;
  try{const stored=localStorage.getItem('docmivo.language');if(allowed.includes(stored))wanted=stored;}catch{}
- const isolated=location.pathname.startsWith('/isolated-tools/');
- const requested=isolated?new URL(location.href).searchParams.get('lang'):null;
  if(allowed.includes(requested))wanted=requested;
+ if(allowed.includes(routeLocale))wanted=routeLocale;
+ const isolated=location.pathname.startsWith('/isolated-tools/');
  const awaitParent=isolated&&window.parent!==window&&!allowed.includes(requested);
  if(awaitParent)r.dataset.localeAwaitParent='1';
  const supported=(r.dataset.localeSupported||'ar,en,fr,es').split(',');
