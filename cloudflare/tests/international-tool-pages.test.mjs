@@ -5,8 +5,10 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {installInternationalToolPages,TOOL_ROUTES} from '../scripts/international-tool-pages.mjs';
+import {makeDictionary,inventory} from '../scripts/site-localization.mjs';
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
+const dictionary=makeDictionary(fs.readFileSync(path.join(ROOT,'index.html'),'utf8'));
 
 test('builds crawlable English home, guide hub and localized core tool routes',()=>{
  const dist=fs.mkdtempSync(path.join(os.tmpdir(),'docmivo-international-'));
@@ -40,8 +42,10 @@ test('builds crawlable English home, guide hub and localized core tool routes',(
   assert.match(home,/consent-manager\.js/);
   assert.match(home,/id="privacy-settings-link"/);
   assert.match(home,/theme-bootstrap\.js/);
-  assert.match(home,/id="dm-guide-theme"/);
-  assert.match(home,/dm-global-theme/);
+  assert.match(home,/experience\.js/);
+  assert.match(home,/experience\.css/);
+  assert.doesNotMatch(home,/id="dm-guide-theme"|disabled>◐/);
+  assert.match(home,/class="dm-global-actions"/);
   assert.match(home,/color:#4b5563!important/);
   assert.match(home,/color:#cbd5e1!important/);
   const toolsHub=fs.readFileSync(path.join(dist,'en','tools','index.html'),'utf8');
@@ -53,7 +57,9 @@ test('builds crawlable English home, guide hub and localized core tool routes',(
   assert.match(toolsHub,/consent-manager\.js/);
   assert.match(toolsHub,/id="privacy-settings-link"/);
   assert.match(toolsHub,/theme-bootstrap\.js/);
-  assert.match(toolsHub,/id="dm-guide-theme"/);
+  assert.match(toolsHub,/experience\.js/);
+  assert.match(toolsHub,/experience\.css/);
+  assert.doesNotMatch(toolsHub,/id="dm-guide-theme"|disabled>◐/);
   const hub=fs.readFileSync(path.join(dist,'en','guides','index.html'),'utf8');
   assert.match(hub,/<h1>Practical PDF guides/);
   assert.match(hub,/extract-text-from-pdf/);
@@ -62,19 +68,23 @@ test('builds crawlable English home, guide hub and localized core tool routes',(
   assert.match(hub,/consent-manager\.js/);
   assert.match(hub,/id="privacy-settings-link"/);
   assert.match(hub,/theme-bootstrap\.js/);
-  assert.match(hub,/id="dm-guide-theme"/);
+  assert.match(hub,/experience\.js/);
+  assert.match(hub,/experience\.css/);
+  assert.doesNotMatch(hub,/id="dm-guide-theme"|disabled>◐/);
   for(const route of TOOL_ROUTES){
    const english=fs.readFileSync(path.join(dist,'en','tools',route.slug,'index.html'),'utf8');
    const arabic=fs.readFileSync(path.join(dist,'tools',route.slug,'index.html'),'utf8');
    assert.match(english,new RegExp('<link rel="canonical" href="https://getdocmivo.com/en/tools/'+route.slug+'">'));
-   assert.match(english,/<html[^>]*lang="en"[^>]*dir="ltr"[^>]*data-locale-source="ar"/);
+   assert.match(english,/<html[^>]*lang="en"[^>]*dir="ltr"[^>]*data-locale-source="en"/);
    assert.match(english,/hreflang="ar"/);
    assert.match(english,/hreflang="en"/);
    assert.match(english,/locale-boot\.js/);
    assert.match(english,/site-static-locales\.js/);
    assert.match(english,/site-localization\.js/);
    assert.match(english,/experience\.js/);
-   assert.match(english,/dm-language-route btn btn-ghost/);
+   assert.match(english,/experience\.js/);
+   assert.match(english,/<main[^>]*lang="en"[^>]*dir="ltr"/);
+   assert.deepEqual(inventory(english,dictionary).missing,[],route.slug+' must be English in the initial HTML');
    assert.match(english,/name="description" content="/);
    assert.match(english,/inLanguage":"en"/);
    assert.doesNotMatch(english,/"inLanguage":"ar"|"@type":"FAQPage"/);

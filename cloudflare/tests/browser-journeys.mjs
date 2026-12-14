@@ -459,7 +459,10 @@ await check('V20 local workspace persists favorites and opt-in recent tool visit
   await p.locator('.dm-local-workspace summary').click();
   await p.locator('#dmRecentTools a[href="/tools/compress-pdf"]').waitFor({state:'visible'});
   await p.locator('.dm-language').selectOption('en');
-  assert.equal(await p.locator('#dmFavorites a').textContent(),'Compress PDF');
+  await p.waitForURL('**/en/');
+  assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('docmivo.workspace.v1')).favorites),['compress-pdf']);
+  await p.goto(BASE+'/',{waitUntil:'domcontentloaded'});
+  await p.waitForFunction(()=>document.querySelector('#dmFavorites a')?.textContent==='Compress PDF');
   await p.locator('#dmClearRecent').click();
   assert.equal(await p.locator('#dmRecentTools a').count(),0);
   await p.locator('#dmRememberTools').uncheck();
@@ -1305,7 +1308,7 @@ await check('V20 homepage quick links, mobile readability and keyboard focus',as
  try{
   const quick=p.locator('.dm-quick-grid a');
   assert.deepEqual(await quick.evaluateAll(els=>els.map(a=>a.getAttribute('href'))),['/tools/compress-pdf','/tools/extract-pages','/tools/merge-pdf']);
-  for(const lang of ['ar','en','fr','es']){
+  for(const lang of ['ar','fr','es']){
    await p.locator('.dm-language').selectOption(lang);
    await p.waitForFunction(l=>document.querySelector('#tools')?.lang===l,lang);
    if(lang!=='ar')assert.doesNotMatch(await p.locator('.dm-quick-start').innerText(),/\p{Script=Arabic}/u);
@@ -1315,6 +1318,11 @@ await check('V20 homepage quick links, mobile readability and keyboard focus',as
   assert.equal(widths.trim().split(/\s+/).length,1);
   await quick.first().focus();
   assert.equal(await p.evaluate(()=>document.activeElement===document.querySelector('.dm-quick-grid a')),true);
+  await p.locator('.dm-language').selectOption('en');
+  await p.waitForURL('**/en/');
+  await p.waitForFunction(()=>document.documentElement.lang==='en');
+  assert.deepEqual(await p.locator('#tools .tool-card').evaluateAll(els=>els.map(a=>a.getAttribute('href'))),['/en/tools/extract-text','/en/tools/remove-metadata','/en/tools/reorder-pages']);
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
  }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
 });
 await check('Homepage localization covers legacy and new catalog cards in four languages',async()=>{
@@ -1323,7 +1331,6 @@ await check('Homepage localization covers legacy and new catalog cards in four l
   const select=p.locator('.dm-language');
   await select.waitFor({state:'visible'});
   for(const [lang,title,merge,ai,feature,placeholder] of [
-   ['en','Document, image and writing tools','Merge PDF','AI Humanizer','Privacy first','Search tools'],
    ['fr','Outils de documents','Fusionner des PDF','Reformulation naturelle par IA','Confidentialité d’abord','Rechercher'],
    ['es','Herramientas de documentos','Unir PDF','Humanizador de IA','Privacidad primero','Buscar'],
    ['ar','أدوات المستندات والصور والكتابة','دمج PDF','تحسين الأسلوب الطبيعي','خصوصية أولًا','ابحث']
@@ -1345,29 +1352,26 @@ await check('Homepage localization covers legacy and new catalog cards in four l
   assert.equal(await p.locator('[data-tool="merge-pdf"]:visible').count(),1);
   await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.querySelector('.hero h1').textContent.includes('Outils de documents'));
   assert.equal(await select.inputValue(),'fr');
+  await select.selectOption('en');await p.waitForURL('**/en/');
+  await p.waitForFunction(()=>document.querySelector('h1')?.textContent.includes('Free PDF tools'));
+  assert.equal(await p.locator('main').getAttribute('lang'),'en');
+  assert.deepEqual(await p.locator('#tools .tool-card').evaluateAll(els=>els.map(a=>a.getAttribute('href'))),['/en/tools/extract-text','/en/tools/remove-metadata','/en/tools/reorder-pages']);
  }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
 });
-await check('Saved language prevents Arabic first-paint flash during delayed catalog loading',async()=>{
+await check('Saved language keeps English SEO pages in English on the first paint',async()=>{
  const p=await pageAt('/');
  try{
   await p.locator('.dm-language').selectOption('en');
-  await p.waitForFunction(()=>document.querySelector('.hero h1').textContent.includes('Document, image and writing tools'));
-  let release,started=false;const gate=new Promise(r=>{release=r});
-  await p.route('**/assets/js/home-locales.mjs',async r=>{started=true;await gate;await r.continue()});
-  const loading=p.reload({waitUntil:'domcontentloaded'});
-  try{
-   for(let i=0;i<80&&!started;i++)await new Promise(r=>setTimeout(r,25));
-   assert.ok(started,'Translation asset was not delayed');
-   await p.waitForFunction(()=>document.body&&document.documentElement.dataset.localePending==='1',undefined,{timeout:1500});
-   const state=await p.evaluate(()=>({lang:document.documentElement.lang,dir:document.documentElement.dir,visibility:getComputedStyle(document.body).visibility}));
-   assert.deepEqual(state,{lang:'en',dir:'ltr',visibility:'hidden'});
-  }finally{release();await loading;}
-  await p.waitForFunction(()=>!document.documentElement.dataset.localePending&&document.querySelector('.hero h1').textContent.includes('Document, image and writing tools'));
-  assert.equal(await p.evaluate(()=>getComputedStyle(document.body).visibility),'visible');
-  await p.goto(BASE+'/tools/compress-pdf',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>!document.documentElement.dataset.localePending);
-  assert.equal(await p.locator('h1').textContent(),'Compress PDF');
-  await p.locator('.dm-language').selectOption('ar');await p.reload({waitUntil:'domcontentloaded'});assert.equal(await p.locator('h1').textContent(),'ضغط PDF');
-  assert.equal(await p.locator('html').getAttribute('data-locale-pending'),null);
+  await p.waitForURL('**/en/');
+  await p.waitForFunction(()=>document.documentElement.lang==='en'&&document.querySelector('h1')?.textContent.includes('Free PDF tools'));
+  const state=await p.evaluate(()=>({lang:document.documentElement.lang,dir:document.documentElement.dir,visibility:getComputedStyle(document.body).visibility,hasArabic:/\p{Script=Arabic}/u.test(document.querySelector('main')?.innerText||'')}));
+  assert.deepEqual(state,{lang:'en',dir:'ltr',visibility:'visible',hasArabic:false});
+  await p.reload({waitUntil:'domcontentloaded'});
+  await p.waitForFunction(()=>document.documentElement.lang==='en'&&document.querySelector('h1')?.textContent.includes('Free PDF tools'));
+  await p.goto(BASE+'/tools/compress-pdf',{waitUntil:'domcontentloaded'});
+  await p.waitForFunction(()=>document.documentElement.lang==='en'&&!document.documentElement.dataset.localePending&&document.querySelector('h1')?.textContent==='Compress PDF');
+  await p.locator('.dm-language').selectOption('ar');
+  await p.waitForFunction(()=>document.documentElement.lang==='ar'&&!document.documentElement.dataset.localePending&&document.querySelector('h1')?.textContent==='ضغط PDF');
  }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
 });
 await check('Static translations extend beyond homepage without touching document values',async()=>{
@@ -1420,17 +1424,18 @@ await check('V20 Office and writing surfaces fit narrow phones and preserve disa
   }finally{await p.evaluate(()=>{localStorage.removeItem('docmivo.theme');localStorage.removeItem('docmivo.language')});await p.close()}
  }
 });
-await check('Theme preferences persist and EN FR ES navigation stays usable',async()=>{
+await check('Theme preferences persist across the English landing route and all languages',async()=>{
  const p=await pageAt('/');
  try{
-  const select=p.locator('.dm-language'),theme=p.locator('.dm-theme-button');
+  const select=p.locator('.dm-language');
   await select.waitFor({state:'visible',timeout:15000});
   await select.selectOption('en');
-  assert.equal(await p.locator('html').getAttribute('lang'),'en');
-  assert.equal(await p.locator('main').getAttribute('lang'),'en');
+  await p.waitForURL('**/en/');
+  await p.waitForFunction(()=>document.documentElement.lang==='en'&&document.querySelector('main')?.getAttribute('lang')==='en');
   assert.equal(await p.locator('main').getAttribute('dir'),'ltr');
-  assert.equal(await p.locator('.nav').getAttribute('dir'),'ltr');
-  assert.match(await p.locator('.nav-links a[href="/#tools"]').first().innerText(),/Tools/);
+  assert.match(await p.locator('.dm-global-links a[href="/en/tools"]').innerText(),/Tools/);
+  const theme=p.locator('.dm-theme-button');
+  await theme.waitFor({state:'visible'});
   await theme.click();
   assert.equal(await p.locator('html').getAttribute('data-theme'),'dark');
   await p.reload();
@@ -1438,8 +1443,11 @@ await check('Theme preferences persist and EN FR ES navigation stays usable',asy
   assert.equal(await p.locator('.dm-language').inputValue(),'en');
   assert.equal(await p.locator('html').getAttribute('data-theme'),'dark');
   await p.locator('.dm-language').selectOption('fr');
+  await p.waitForURL('**/?lang=fr');
+  await p.waitForFunction(()=>document.documentElement.lang==='fr');
   assert.match(await p.locator('.nav-links a[href="/#tools"]').first().innerText(),/Outils/);
   await p.locator('.dm-language').selectOption('es');
+  await p.waitForFunction(()=>document.documentElement.lang==='es');
   assert.match(await p.locator('.nav-links a[href="/#tools"]').first().innerText(),/Herramientas/);
  } finally{await p.evaluate(()=>{localStorage.removeItem('docmivo.language');localStorage.removeItem('docmivo.theme')});await p.close();}
 });
@@ -1726,6 +1734,7 @@ await check('Core PDF tool authored content is fully localized',async()=>{
   try{
    for(const lang of ['en','fr','es']){
     await p.locator('.dm-language').selectOption(lang);
+    await p.waitForFunction(l=>document.documentElement.lang===l&&!document.documentElement.dataset.localePending,lang);
     const remaining=await p.locator('main').evaluate(el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),out=[];let n;while(n=w.nextNode())if(!n.parentElement.closest('script,style,pre,code,textarea,#fileList,#status,#result,.dm-language-notice,.dm-preferences')&&/\p{Script=Arabic}/u.test(n.nodeValue.trim()))out.push(n.nodeValue.trim());return out;});
     assert.deepEqual(remaining,[],route+' '+lang);
    }
@@ -1738,6 +1747,7 @@ await check('Text extraction and OCR authored content are localized in EN FR ES'
   try{
    for(const lang of ['en','fr','es']){
     await p.locator('.dm-language').selectOption(lang);
+    await p.waitForFunction(l=>document.documentElement.lang===l&&!document.documentElement.dataset.localePending,lang);
     const remaining=await p.locator('main').evaluate(el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),out=[];let n;while(n=w.nextNode())if(!n.parentElement.closest('script,style,pre,code,textarea,#fileList,#status,#result,#ocrReviewText,.dm-language-notice,.dm-preferences')&&/\p{Script=Arabic}/u.test(n.nodeValue.trim()))out.push(n.nodeValue.trim());return out;});
     assert.deepEqual(remaining,[],route+' '+lang);
    }
@@ -1812,6 +1822,7 @@ await check('Guide index titles and descriptions are localized in EN FR ES',asyn
   const links=p.locator('main a[href^="/guides/"]');
   for(const lang of ['en','fr','es']){
    await p.locator('.dm-language').selectOption(lang);
+   await p.waitForFunction(l=>document.documentElement.lang===l&&!document.documentElement.dataset.localePending,lang);
    const remaining=await links.evaluateAll(els=>els.map(e=>e.innerText).filter(s=>/\p{Script=Arabic}/u.test(s)));
    assert.deepEqual(remaining,[],lang+' guide links');
   }
@@ -1888,6 +1899,7 @@ await check('Sandboxed PDF workspace follows parent language without losing sele
  const p=await pageAt('/');
  try{
   await p.locator('.dm-language').selectOption('en');
+  await p.waitForURL('**/en/');
   await p.goto(BASE+'/ad-tool-shells/extract-pages',{waitUntil:'domcontentloaded'});
   const frame=p.frameLocator('iframe.dm-isolated-image-frame');
   await frame.locator('html[lang=en]:not([data-locale-pending])').waitFor({state:'attached'});
