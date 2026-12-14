@@ -459,7 +459,7 @@ await check('V20 local workspace persists favorites and opt-in recent tool visit
   await p.locator('.dm-local-workspace summary').click();
   await p.locator('#dmRecentTools a[href="/tools/compress-pdf"]').waitFor({state:'visible'});
   await p.locator('.dm-language').selectOption('en');
-  await p.waitForURL('**/en/');
+  await p.waitForURL('**/en',{waitUntil:'domcontentloaded'});
   assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('docmivo.workspace.v1')).favorites),['compress-pdf']);
   await p.goto(BASE+'/',{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>document.querySelector('#dmFavorites a')?.textContent==='Compress PDF');
@@ -1319,7 +1319,7 @@ await check('V20 homepage quick links, mobile readability and keyboard focus',as
   await quick.first().focus();
   assert.equal(await p.evaluate(()=>document.activeElement===document.querySelector('.dm-quick-grid a')),true);
   await p.locator('.dm-language').selectOption('en');
-  await p.waitForURL('**/en/');
+  await p.waitForURL('**/en',{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>document.documentElement.lang==='en');
   assert.deepEqual(await p.locator('#tools .tool-card').evaluateAll(els=>els.map(a=>a.getAttribute('href'))),['/en/tools/extract-text','/en/tools/remove-metadata','/en/tools/reorder-pages']);
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
@@ -1352,7 +1352,7 @@ await check('Homepage localization covers legacy and new catalog cards in four l
   assert.equal(await p.locator('[data-tool="merge-pdf"]:visible').count(),1);
   await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.querySelector('.hero h1').textContent.includes('Outils de documents'));
   assert.equal(await select.inputValue(),'fr');
-  await select.selectOption('en');await p.waitForURL('**/en/');
+  await select.selectOption('en');await p.waitForURL('**/en',{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>document.querySelector('h1')?.textContent.includes('Free PDF tools'));
   assert.equal(await p.locator('main').getAttribute('lang'),'en');
   assert.deepEqual(await p.locator('#tools .tool-card').evaluateAll(els=>els.map(a=>a.getAttribute('href'))),['/en/tools/extract-text','/en/tools/remove-metadata','/en/tools/reorder-pages']);
@@ -1362,7 +1362,7 @@ await check('Saved language keeps English SEO pages in English on the first pain
  const p=await pageAt('/');
  try{
   await p.locator('.dm-language').selectOption('en');
-  await p.waitForURL('**/en/');
+  await p.waitForURL('**/en',{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>document.documentElement.lang==='en'&&document.querySelector('h1')?.textContent.includes('Free PDF tools'));
   const state=await p.evaluate(()=>({lang:document.documentElement.lang,dir:document.documentElement.dir,visibility:getComputedStyle(document.body).visibility,hasArabic:/\p{Script=Arabic}/u.test(document.querySelector('main')?.innerText||'')}));
   assert.deepEqual(state,{lang:'en',dir:'ltr',visibility:'visible',hasArabic:false});
@@ -1377,7 +1377,7 @@ await check('Saved language keeps English SEO pages in English on the first pain
 await check('Static translations extend beyond homepage without touching document values',async()=>{
  const p=await pageAt('/');
  try{
-  await p.locator('.dm-language').selectOption('en');await p.waitForURL('**/en/');await p.waitForFunction(()=>document.documentElement.lang==='en'&&!document.documentElement.dataset.localePending);
+  await p.locator('.dm-language').selectOption('en');await p.waitForURL('**/en',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.documentElement.lang==='en'&&!document.documentElement.dataset.localePending);
   await p.goto(BASE+'/tools/compress-pdf',{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>document.querySelector('#compressMode')?.selectedOptions[0]?.textContent.includes('Smart'));
   assert.equal(await p.locator('h1').textContent(),'Compress PDF');assert.equal(await p.locator('#runTool').textContent(),'Start processing');
@@ -1430,7 +1430,7 @@ await check('Theme preferences persist across the English landing route and all 
   const select=p.locator('.dm-language');
   await select.waitFor({state:'visible',timeout:15000});
   await select.selectOption('en');
-  await p.waitForURL('**/en/');
+  await p.waitForURL('**/en',{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>document.documentElement.lang==='en'&&document.querySelector('main')?.getAttribute('lang')==='en');
   assert.equal(await p.locator('main').getAttribute('dir'),'ltr');
   assert.match(await p.locator('.dm-global-links a[href="/en/tools"]').innerText(),/Tools/);
@@ -1773,6 +1773,7 @@ await check('PDF privacy and metadata guides and removal tool translate authored
    const scope=p.locator(route.startsWith('/guides/')?'article.prose':'main');
    for(const lang of ['en','fr','es']){
     await p.locator('.dm-language').selectOption(lang);
+    await p.waitForFunction(l=>document.documentElement.lang===l&&!document.documentElement.dataset.localePending,lang);
     const remaining=await scope.evaluate(el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),out=[];let n;while(n=w.nextNode())if(!n.parentElement.closest('script,style,pre,code,textarea,#fileList,#status,#result,.dm-language-notice,.dm-preferences')&&/\p{Script=Arabic}/u.test(n.nodeValue.trim()))out.push(n.nodeValue.trim());return out;});
     assert.deepEqual(remaining,[],route+' '+lang);
    }
@@ -1899,7 +1900,7 @@ await check('Sandboxed PDF workspace follows parent language without losing sele
  const p=await pageAt('/');
  try{
   await p.locator('.dm-language').selectOption('en');
-  await p.waitForURL('**/en/');
+  await p.waitForURL('**/en',{waitUntil:'domcontentloaded'});
   await p.goto(BASE+'/ad-tool-shells/extract-pages',{waitUntil:'domcontentloaded'});
   const frame=p.frameLocator('iframe.dm-isolated-image-frame');
   await frame.locator('html[lang=en]:not([data-locale-pending])').waitFor({state:'attached'});

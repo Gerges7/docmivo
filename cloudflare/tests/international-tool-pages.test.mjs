@@ -34,6 +34,8 @@ test('builds crawlable English home, guide hub and localized core tool routes',(
   const home=fs.readFileSync(path.join(dist,'en','index.html'),'utf8');
   assert.match(home,/<html lang="en" dir="ltr">/);
   assert.match(home,/<h1>Free PDF tools/);
+  assert.match(home,/<link rel="canonical" href="https:\/\/getdocmivo\.com\/en">/);
+  assert.match(home,/hreflang="en" href="https:\/\/getdocmivo\.com\/en"/);
   assert.match(home,/href="\/en\/tools\/extract-text"/);
   assert.equal((home.match(/class="tool-card"/g)||[]).length,3);
   assert.match(home,/href="\/en\/tools"/);
@@ -93,7 +95,8 @@ test('builds crawlable English home, guide hub and localized core tool routes',(
   }
   assert.deepEqual(untranslated,[],'English routes contain untranslated Arabic fragments: '+JSON.stringify(untranslated));
   const sitemap=fs.readFileSync(path.join(dist,'sitemap.xml'),'utf8');
-  assert.ok(sitemap.includes('https://getdocmivo.com/en/'));
+  assert.ok(sitemap.includes('https://getdocmivo.com/en'));
+  assert.ok(!sitemap.includes('https://getdocmivo.com/en/'));
   assert.ok(sitemap.includes('https://getdocmivo.com/en/guides'));
   for(const route of TOOL_ROUTES)assert.ok(sitemap.includes('https://getdocmivo.com/en/tools/'+route.slug));
  }finally{fs.rmSync(dist,{recursive:true,force:true});}
