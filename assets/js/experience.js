@@ -55,8 +55,17 @@
   const original=new WeakMap();
   function storeRead(key,fallback){try{return localStorage.getItem(key)||fallback;}catch{return fallback;}}
   function storeWrite(key,val){try{localStorage.setItem(key,val);}catch{}}
-  let language=storeRead('docmivo.language','ar');
+  const routeLocale=location.pathname.match(/^\/(en|fr|es)(?:\/|$)/)?.[1]||null;
+  const queryLocale=new URL(location.href).searchParams.get('lang');
+  let language=routeLocale||queryLocale||storeRead('docmivo.language','ar');
   if(!allowed.includes(language))language='ar';
+  function localizedRoute(path,nextLanguage){
+    const clean=path.replace(/\/+$/,'')||'/';
+    const englishRoutes=new Set(['/','/guides','/tools/extract-text','/tools/remove-metadata','/tools/reorder-pages','/tools/merge-pdf','/tools/compress-pdf','/tools/pdf-info','/tools/ocr-pdf']);
+    if(nextLanguage==='en'&&englishRoutes.has(clean))return clean==='/'?'/en/':'/en'+clean;
+    if(nextLanguage==='ar'&&/^\/en(?:\/|$)/.test(path))return path.replace(/^\/en(?=\/|$)/,'')||'/';
+    return null;
+  }
   let theme=storeRead('docmivo.theme','system');
   if(!['light','dark','system'].includes(theme))theme='system';
   const mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)');
@@ -116,7 +125,10 @@
     }
     select.value=language;
     select.addEventListener('change',()=>{
-      language=allowed.includes(select.value)?select.value:'ar';
+      const nextLanguage=allowed.includes(select.value)?select.value:'ar';
+      const target=localizedRoute(location.pathname,nextLanguage);
+      if(target){location.assign(target+location.hash);return;}
+      language=nextLanguage;
       storeWrite('docmivo.language',language);translate();
     });
     languageSelect=select;
