@@ -71,6 +71,7 @@ test('builds crawlable English home, guide hub and localized core tool routes',(
   assert.match(hub,/experience\.js/);
   assert.match(hub,/experience\.css/);
   assert.doesNotMatch(hub,/id="dm-guide-theme"|disabled>◐/);
+  const untranslated=[];
   for(const route of TOOL_ROUTES){
    const english=fs.readFileSync(path.join(dist,'en','tools',route.slug,'index.html'),'utf8');
    const arabic=fs.readFileSync(path.join(dist,'tools',route.slug,'index.html'),'utf8');
@@ -83,12 +84,14 @@ test('builds crawlable English home, guide hub and localized core tool routes',(
    assert.match(english,/site-localization\.js/);
    assert.match(english,/experience\.js/);
    assert.match(english,/<main[^>]*lang="en"[^>]*dir="ltr"/);
-   assert.deepEqual(inventory(english,dictionary).missing,[],route.slug+' must be English in the initial HTML');
+   const missing=inventory(english,dictionary).missing;
+   if(missing.length)untranslated.push({slug:route.slug,missing});
    assert.match(english,/name="description" content="/);
    assert.match(english,/inLanguage":"en"/);
    assert.doesNotMatch(english,/"inLanguage":"ar"|"@type":"FAQPage"/);
    assert.match(arabic,/hreflang="en"/);
   }
+  assert.deepEqual(untranslated,[],'English routes contain untranslated Arabic fragments: '+JSON.stringify(untranslated));
   const sitemap=fs.readFileSync(path.join(dist,'sitemap.xml'),'utf8');
   assert.ok(sitemap.includes('https://getdocmivo.com/en/'));
   assert.ok(sitemap.includes('https://getdocmivo.com/en/guides'));
