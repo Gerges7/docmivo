@@ -4,6 +4,8 @@
  'use strict';
  const dict=window.DOCMIVO_STATIC_LOCALES;if(!dict)return;
  const languages=['ar','en','fr','es'],root=document.documentElement;
+ const routeLocale=location.pathname.match(/^\/(en|fr|es)(?:\/|$)/)?.[1]||null;
+ const queryLocale=new URL(location.href).searchParams.get('lang');
  const isolated=location.pathname.startsWith('/isolated-tools/');
  const scope=document.body;
  const skip='script,style,pre,code,textarea,noscript,.dm-preferences,.dm-language-notice,.dm-consent-banner,#fileList,#status,#infoBox,#result,#ocrReviewText,#dm-compression-summary,#dm-compression-canvases,output,[contenteditable]';
