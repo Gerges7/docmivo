@@ -1794,6 +1794,16 @@ await check('Text extraction and OCR authored content are localized in EN FR ES'
     const remaining=await p.locator('main').evaluate(el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),out=[];let n;while(n=w.nextNode())if(!n.parentElement.closest('script,style,pre,code,textarea,#fileList,#status,#result,#ocrReviewText,.dm-language-notice,.dm-preferences')&&/\p{Script=Arabic}/u.test(n.nodeValue.trim()))out.push(n.nodeValue.trim());return out;});
     assert.deepEqual(remaining,[],route+' '+lang);
    }
+   if(route==='/tools/ocr-pdf'){
+    const refs=await p.evaluate(()=>({
+     staticLocales:document.querySelector('script[src*="site-static-locales.js"]')?.getAttribute('src'),
+     localeRuntime:document.querySelector('script[src*="site-localization.js"]')?.getAttribute('src'),
+     localeBoot:document.querySelector('script[src*="locale-boot.js"]')?.getAttribute('src'),
+     experience:document.querySelector('script[src*="experience.js"]')?.getAttribute('src'),
+     localeCss:document.querySelector('link[href*="locale-boot.css"]')?.getAttribute('href')
+    }));
+    for(const [asset,url] of Object.entries(refs))assert.match(url||'',/\?release=[a-f0-9]{64}$/,asset+' must be release-versioned');
+   }
   }finally{await p.evaluate(()=>localStorage.removeItem('docmivo.language'));await p.close()}
  }
 });

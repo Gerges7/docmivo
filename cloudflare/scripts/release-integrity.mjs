@@ -20,19 +20,39 @@ export function pinConsentScript(html,hash){
  if(!/^[a-f0-9]{64}$/.test(hash))throw Error('Invalid consent asset hash');
  return html.replace(/(<script\b[^>]*\bsrc=["'])([^"']*\/consent-manager\.js)(?:\?[^"']*)?(["'])/gi,(_all,prefix,src,quote)=>prefix+src+'?release='+hash+quote);
 }
-function pinConsentTree(dir,hash){
+const localeAssetAttributes={
+ 'assets/js/site-static-locales.js':'src',
+ 'assets/js/site-localization.js':'src',
+ 'assets/js/locale-boot.js':'src',
+ 'assets/js/experience.js':'src',
+ 'assets/css/locale-boot.css':'href'
+};
+export function pinLocaleAssetUrls(html,hashes){
+ for(const [asset,attribute] of Object.entries(localeAssetAttributes)){
+  const hash=hashes[asset];
+  if(!/^[a-f0-9]{64}$/.test(hash||''))throw Error('Invalid locale asset hash: '+asset);
+  const filename=asset.slice(asset.lastIndexOf('/')+1).replace(/\./g,'\\.');
+  const tag=attribute==='href'?'link':'script';
+  const re=new RegExp('(<'+tag+'\\b[^>]*\\b'+attribute+'="[^"]*\\/'+filename+')(?:\\?[^"]*)?(")','gi');
+  html=html.replace(re,(_all,prefix,quote)=>prefix+'?release='+hash+quote);
+ }
+ return html;
+}
+function pinReleaseAssetsTree(dir,hashes){
  for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
   const file=path.join(dir,entry.name);
-  if(entry.isDirectory()){if(entry.name!=='assets')pinConsentTree(file,hash);}
+  if(entry.isDirectory()){if(entry.name!=='assets')pinReleaseAssetsTree(file,hashes);}
   else if(entry.isFile()&&entry.name.endsWith('.html')){
-   const before=fs.readFileSync(file,'utf8'),after=pinConsentScript(before,hash);
+   const before=fs.readFileSync(file,'utf8');
+   const after=pinLocaleAssetUrls(pinConsentScript(before,hashes['assets/js/consent-manager.js']),hashes);
    if(after!==before)fs.writeFileSync(file,after);
   }
  }
 }
 export function stampRelease(dist){
- pinConsentTree(dist,sha(fs.readFileSync(path.join(dist,'assets/js/consent-manager.js'))));
- const pages={},assets={};
+ const hashes={'assets/js/consent-manager.js':sha(fs.readFileSync(path.join(dist,'assets/js/consent-manager.js')))};
+ for(const asset of Object.keys(localeAssetAttributes))hashes[asset]=sha(fs.readFileSync(path.join(dist,asset)));
+ pinReleaseAssetsTree(dist,hashes); const pages={},assets={};
  const home=path.join(dist,'index.html'),homeStamp=stampHtml(fs.readFileSync(home,'utf8'));pages['/']=homeStamp.hash;fs.writeFileSync(home,homeStamp.html);
  for(const dir of ['isolated-tools','ad-tool-shells']){
   const folder=path.join(dist,dir);
