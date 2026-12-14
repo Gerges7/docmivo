@@ -41,8 +41,9 @@ test('builds crawlable English home, guide hub and localized core tool routes',(
   assert.match(home,/id="privacy-settings-link"/);
   const toolsHub=fs.readFileSync(path.join(dist,'en','tools','index.html'),'utf8');
   assert.match(toolsHub,/<h1>Free PDF tools/);
-  assert.equal((toolsHub.match(/class="tool-card"/g)||[]).length,TOOL_ROUTES.length);
+  assert.equal((toolsHub.match(/class="tool-card"/g)||[]).length,TOOL_ROUTES.length+1);
   assert.match(toolsHub,/extract-pages/);
+  assert.match(toolsHub,/href="\/tools\/pdf-info\?lang=en"/);
   assert.match(toolsHub,/window\.docmivoAnalyticsId/);
   assert.match(toolsHub,/consent-manager\.js/);
   assert.match(toolsHub,/id="privacy-settings-link"/);
