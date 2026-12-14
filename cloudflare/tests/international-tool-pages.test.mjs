@@ -39,6 +39,8 @@ test('builds crawlable English home, guide hub and localized core tool routes',(
   assert.match(home,/window\.docmivoAnalyticsId/);
   assert.match(home,/consent-manager\.js/);
   assert.match(home,/id="privacy-settings-link"/);
+  assert.match(home,/theme-bootstrap\.js/);
+  assert.match(home,/id="dm-guide-theme"/);
   const toolsHub=fs.readFileSync(path.join(dist,'en','tools','index.html'),'utf8');
   assert.match(toolsHub,/<h1>Free PDF tools/);
   assert.equal((toolsHub.match(/class="tool-card"/g)||[]).length,TOOL_ROUTES.length+1);
@@ -47,6 +49,8 @@ test('builds crawlable English home, guide hub and localized core tool routes',(
   assert.match(toolsHub,/window\.docmivoAnalyticsId/);
   assert.match(toolsHub,/consent-manager\.js/);
   assert.match(toolsHub,/id="privacy-settings-link"/);
+  assert.match(toolsHub,/theme-bootstrap\.js/);
+  assert.match(toolsHub,/id="dm-guide-theme"/);
   const hub=fs.readFileSync(path.join(dist,'en','guides','index.html'),'utf8');
   assert.match(hub,/<h1>Practical PDF guides/);
   assert.match(hub,/extract-text-from-pdf/);
@@ -54,6 +58,8 @@ test('builds crawlable English home, guide hub and localized core tool routes',(
   assert.match(hub,/window\.docmivoAnalyticsId/);
   assert.match(hub,/consent-manager\.js/);
   assert.match(hub,/id="privacy-settings-link"/);
+  assert.match(hub,/theme-bootstrap\.js/);
+  assert.match(hub,/id="dm-guide-theme"/);
   for(const route of TOOL_ROUTES){
    const english=fs.readFileSync(path.join(dist,'en','tools',route.slug,'index.html'),'utf8');
    const arabic=fs.readFileSync(path.join(dist,'tools',route.slug,'index.html'),'utf8');
