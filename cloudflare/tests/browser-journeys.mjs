@@ -79,6 +79,10 @@ await check('Arabic tools directory is reachable and lists the public tool catal
   await p.waitForSelector('.dm-language');
   assert.equal(await p.locator('.dm-language').count(),1);
   assert.ok(await p.locator('a[href="/tools/merge-pdf"]').count()>=1);
+  await p.locator('.dm-language').selectOption('en');
+  await p.waitForURL('**/en/tools',{waitUntil:'domcontentloaded',timeout:15000});
+  await p.waitForFunction(()=>document.documentElement.lang==='en');
+  assert.match(await p.locator('h1').textContent(),/Free PDF tools/);
  }finally{await p.close()}
 });
 // Cross-engine benchmark: inspect actual downloaded bytes with PDF.js, not the PDF-lib writer.
