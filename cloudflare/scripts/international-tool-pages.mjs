@@ -106,8 +106,8 @@ function setEnglishStructuredData(html,route,englishUrl){
  return html.replace('</head>',scripts+'</head>');
 }
 function addConsentAnalytics(html,sample){
- const analytics=(sample.match(/<script>window\\.docmivoAnalyticsId=[\\s\\S]*?<\\/script>/i)||[])[0];
- const consent=(sample.match(/<script defer src=[\"']\\/assets\\/js\\/consent-manager\\.js(?:\\?[^\"']*)?[\"']><\\/script>/i)||[])[0];
+ const analytics=(sample.match(/<script>window\.docmivoAnalyticsId=[\s\S]*?<\/script>/i)||[])[0];
+ const consent=(sample.match(/<script defer src=["']\/assets\/js\/consent-manager\.js(?:\?[^"']*)?["']><\/script>/i)||[])[0];
  if(!analytics||!consent)throw new Error('Consent-gated GA4 bootstrap is missing from the production homepage.');
  if(!html.includes('window.docmivoAnalyticsId'))html=html.replace('</head>',analytics+'</head>');
  if(!html.includes('consent-manager.js'))html=html.replace('</body>',consent+'</body>');
