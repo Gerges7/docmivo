@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {installInternationalToolPages,TOOL_ROUTES} from '../scripts/international-tool-pages.mjs';
+
+const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
+
+test('builds crawlable English home, guide hub and localized core tool routes',()=>{
+ const dist=fs.mkdtempSync(path.join(os.tmpdir(),'docmivo-international-'));
+ try{
+  fs.mkdirSync(path.join(dist,'guides'),{recursive:true});
+  fs.copyFileSync(path.join(ROOT,'index.html'),path.join(dist,'index.html'));
+  fs.copyFileSync(path.join(ROOT,'guides','index.html'),path.join(dist,'guides','index.html'));
+  fs.copyFileSync(path.join(ROOT,'robots.txt'),path.join(dist,'robots.txt'));
+  fs.writeFileSync(path.join(dist,'sitemap.xml'),'<urlset><url><loc>https://getdocmivo.com/</loc></url><url><loc>https://getdocmivo.com/guides</loc></url></urlset>');
+  for(const route of TOOL_ROUTES){
+   const target=path.join(dist,'tools',route.slug,'index.html');
+   fs.mkdirSync(path.dirname(target),{recursive:true});
+   fs.copyFileSync(path.join(ROOT,'tools',route.slug,'index.html'),target);
+  }
+  const result=installInternationalToolPages(dist,ROOT);
+  assert.equal(result.toolPages,TOOL_ROUTES.length);
+  assert.ok(result.sitemapUrls>=TOOL_ROUTES.length+4);
+  const home=fs.readFileSync(path.join(dist,'en','index.html'),'utf8');
+  assert.match(home,/<html lang="en" dir="ltr">/);
+  assert.match(home,/<h1>Free PDF tools/);
+  assert.match(home,/href="\/en\/tools\/extract-text"/);
+  assert.match(home,/hreflang="x-default"/);
+  const hub=fs.readFileSync(path.join(dist,'en','guides','index.html'),'utf8');
+  assert.match(hub,/<h1>Practical PDF guides/);
+  assert.match(hub,/extract-text-from-pdf/);
+  assert.match(hub,/remove-pdf-metadata/);
+  for(const route of TOOL_ROUTES){
+   const english=fs.readFileSync(path.join(dist,'en','tools',route.slug,'index.html'),'utf8');
+   const arabic=fs.readFileSync(path.join(dist,'tools',route.slug,'index.html'),'utf8');
+   assert.match(english,new RegExp('<link rel="canonical" href="https://getdocmivo.com/en/tools/'+route.slug+'">'));
+   assert.match(english,/hreflang="ar"/);
+   assert.match(english,/hreflang="en"/);
+   assert.match(english,/locale-boot\.js/);
+   assert.match(english,/site-static-locales\.js/);
+   assert.match(english,/site-localization\.js/);
+   assert.match(english,/experience\.js/);
+   assert.match(english,/class="dm-language-route"/);
+   assert.match(english,/name="description" content="/);
+   assert.match(arabic,/hreflang="en"/);
+  }
+  const sitemap=fs.readFileSync(path.join(dist,'sitemap.xml'),'utf8');
+  assert.ok(sitemap.includes('https://getdocmivo.com/en/'));
+  assert.ok(sitemap.includes('https://getdocmivo.com/en/guides'));
+  for(const route of TOOL_ROUTES)assert.ok(sitemap.includes('https://getdocmivo.com/en/tools/'+route.slug));
+ }finally{fs.rmSync(dist,{recursive:true,force:true});}
+});
