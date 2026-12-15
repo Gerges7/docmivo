@@ -9,8 +9,8 @@ test('metadata page uses Arabic search intent and precise tool-specific FAQ cont
  const updated=improveMetadataPage(source);
  assert.match(updated,/<title>إزالة البيانات الوصفية من PDF مجانًا \| DocMivo<\/title>/);
  assert.match(updated,/احذف حقول Title وAuthor وSubject وKeywords وCreator وProducer/);
- assert.match(updated,/property="og:title" content="إزالة البيانات الوصفية من PDF مجانًا \| DocMivo"/);
- assert.match(updated,/name="twitter:title" content="إزالة البيانات الوصفية من PDF مجانًا \| DocMivo"/);
+ assert.match(updated,/content="إزالة البيانات الوصفية من PDF مجانًا \| DocMivo" property="og:title"/);
+ assert.match(updated,/content="إزالة البيانات الوصفية من PDF مجانًا \| DocMivo" name="twitter:title"/);
  assert.match(updated,/dm-metadata-search-intent/);
  for(const [question,answer] of METADATA_PAGE_FAQS){
   assert.ok(updated.includes(question),question);
