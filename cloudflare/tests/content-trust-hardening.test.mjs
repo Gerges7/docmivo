@@ -57,7 +57,7 @@ test('quality page reports current evidence without unsupported claims',()=>{
  assert.match(updated,/159 رحلة Chromium/);
  assert.match(updated,/117 مسارًا من الصفحات العربية المصدر/);
  assert.match(updated,/72 صفحة في خريطة الموقع و164 طلب HTTP/);
- assert.match(updated,/p95 نحو 54 مللي ثانية/);
+ assert.match(updated,/المئين 95 نحو 54 مللي ثانية/);
  assert.match(updated,/44 أداة منشورة/);
  assert.match(updated,/الدفع والاشتراكات المدفوعة غير مفعّلة/);
  assert.match(updated,/other content/);
