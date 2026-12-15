@@ -9,7 +9,7 @@ const read=relative=>fs.readFileSync(path.join(root,relative),'utf8');
 
 test('AdSense reapplication evidence, legal disclosure, sitemap and disabled-ad safeguards are consistent',()=>{
  const quality=read('quality.html');
- for(const phrase of ['400 اختبار وحدة','159 رحلة Chromium','87 مسار أداة','72 صفحة','164 طلب HTTP','84 مللي ثانية','150 مللي ثانية','1012 × 1432','ملفات تدريبية أصلية'])assert.ok(quality.includes(phrase),'quality evidence missing: '+phrase);
+ for(const phrase of ['400 اختبار وحدة','159 رحلة Chromium','87 مسار أداة','72 صفحة','164 طلب HTTP' ,'حالة 200','Core Web Vitals','1012 × 1432','ملفات تدريبية أصلية'])assert.ok(quality.includes(phrase),'quality evidence missing: '+phrase);
  assert.doesNotMatch(quality,/396 اختبار|24 مللي ثانية|54 مللي ثانية/);
  assert.match(quality,/href="\/assets\/samples\/practice-cover\.pdf"/);
  assert.match(quality,/href="\/assets\/samples\/practice-report\.pdf"/);
