@@ -21,7 +21,7 @@ test('AdSense reapplication evidence, legal disclosure, sitemap and disabled-ad 
 
  const sitemap=read('sitemap.xml');
  for(const route of ['about','contact','quality','tools/page-numbers','tools/pdf-to-jpg']){
-  assert.match(sitemap,new RegExp('<loc>https:\\/\\/getdocmivo\\.com\\/'+route.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&')+'<\\/loc><lastmod>2026-12-15<\\/lastmod>'),route+' sitemap lastmod');
+  assert.ok(sitemap.includes('<loc>https://getdocmivo.com/'+route+'</loc><lastmod>2026-12-15</lastmod>'),route+' sitemap lastmod');
  }
 
  const ads=read('ads.txt');
