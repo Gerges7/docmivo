@@ -52,15 +52,11 @@ test('remaining guide types have specific, honest notes',()=>{
 test('quality page reports current evidence without unsupported claims',()=>{
  const html='<h2>Word إلى PDF مثال واضح</h2><p>في تحويل Word لا نكتفي بأن النص ظهر. نقارن عدد الصفحات وأبعادها، حدود الجداول، التفاف الأسطر، موضع الصور، والـheaders. إذا كان الخط الأصلي غير متاح على خادم التحويل نستخدم بدائل متوافقة قدر الإمكان، ثم نرفض التعديل تلقائيًا إذا أدى إلى تغير كبير مثل زيادة عدد الصفحات أو التفاف غير طبيعي.</p>\n<h2>اختبارات PDF</h2><p>في الدمج والتقسيم نراجع عدد الصفحات وترتيبها. في الضغط نقارن الحجم مع وضوح أصغر نص. في OCR نختبر كلمات عربية وإنجليزية وأرقامًا داخل جداول. في الحماية وفتح الملفات نتحقق أن الملف الناتج يفتح أو يرفض الفتح بالطريقة المتوقعة، وليس فقط أن العملية انتهت دون خطأ.</p><p>other content</p>';
  const updated=improveQualityClaims(html);
- assert.match(updated,/خدمة متوقفة حاليًا/);
- assert.match(updated,/396 اختبار وحدة وانحدار/);
- assert.match(updated,/159 رحلة Chromium/);
- assert.match(updated,/117 مسارًا من الصفحات العربية المصدر/);
- assert.match(updated,/72 صفحة في خريطة الموقع و164 طلب HTTP/);
- assert.match(updated,/المئين 95 نحو 54 مللي ثانية/);
- assert.match(updated,/44 أداة منشورة/);
- assert.match(updated,/الدفع والاشتراكات المدفوعة غير مفعّلة/);
+ assert.match(updated,/تحويل Word وExcel — خدمة متوقفة حاليًا/);
+ assert.match(updated,/منهجية اختبار الأدوات/);
+ assert.match(updated,/لا نعتمد على رسالة نجاح أو وجود ملف للتنزيل وحده/);
  assert.match(updated,/other content/);
+ assert.doesNotMatch(updated,/396 اختبار وحدة|24 مللي ثانية|54 مللي ثانية/);
  assert.doesNotMatch(updated,/ثم نرفض التعديل تلقائيًا/);
  assert.throws(()=>improveQualityClaims(updated));
 });
@@ -90,6 +86,9 @@ test('integration edits only generated HTML and CSS, preserves indexability/meta
   assert.match(fs.readFileSync(path.join(dir,'guides/word-to-pdf-guide.html'),'utf8'),/dm-guide-status/);
   assert.match(fs.readFileSync(path.join(dir,'tools/word-to-pdf/index.html'),'utf8'),/noindex/);
   assert.equal(fs.readFileSync(path.join(dir,'sitemap.xml'),'utf8'),'<urlset>unchanged</urlset>');
+  const quality=fs.readFileSync(path.join(dir,'quality.html'),'utf8');
+  assert.match(quality,/منهجية اختبار الأدوات/);
+  assert.doesNotMatch(quality,/396 اختبار وحدة|24 مللي ثانية|54 مللي ثانية/);
   assert.match(fs.readFileSync(path.join(dir,'assets/css/styles.css'),'utf8'),/DocMivo V18.9/);
   assert.throws(()=>applyContentTrust(dir),/already patched|quality page text changed|guide notice already present/);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
