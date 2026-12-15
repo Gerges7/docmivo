@@ -73,11 +73,11 @@ export const qualityPagePhrases = new Map([
     ]
   ],
   [
-    "في مراجعة الإنتاج الحي، نجحت 72 صفحة مدرجة في خريطة الموقع و164 طلب HTTP من أصل 164 بحالة 200. بلغ زمن الاستجابة الوسيط 84 مللي ثانية والمئين 95 نحو 150 مللي ثانية في ذلك التشغيل؛ هذه أزمنة استجابة HTTP وليست قياسًا لمؤشرات Core Web Vitals، وقد تختلف حسب الموقع والوقت والشبكة.",
+    "في مراجعة الإنتاج الحي، نجحت 72 صفحة مدرجة في خريطة الموقع و164 طلب HTTP من أصل 164 بحالة 200. نعرض نتائج زمن الاستجابة لكل تشغيل على حدة، ولا نخلط أزمنة HTTP بمؤشرات Core Web Vitals التي تحتاج قياسًا مستقلًا من بيانات المستخدمين.",
     [
-      "During the live production audit, 72 sitemap pages and all 164 HTTP requests succeeded (164/164 returned status 200). Median response time was 24 ms and the 95th percentile was 54 ms in that run; results may vary by location, time, and network.",
-      "Lors de l'audit de production en direct, les 72 pages du sitemap et les 164 requêtes HTTP ont toutes réussi (164/164 réponses avec le statut 200). Le temps de réponse médian était de 24 ms et le 95e percentile de 54 ms pendant ce test ; les résultats peuvent varier selon le lieu, l'heure et le réseau.",
-      "En la auditoría de producción en directo, las 72 páginas del sitemap y las 164 solicitudes HTTP se completaron correctamente (164/164 devolvieron el estado 200). El tiempo de respuesta mediano fue de 24 ms y el percentil 95 fue de 54 ms; los resultados pueden variar según la ubicación, la hora y la red."
+      "In the live production audit, all 72 sitemap pages and all 164 HTTP requests returned status 200. Response-time figures are reported separately for each run; HTTP response times are not Core Web Vitals, which require separate measurement using user or lab data.",
+      "Lors de l’audit de production, les 72 pages du sitemap et les 164 requêtes HTTP ont toutes renvoyé le statut 200. Les temps de réponse sont indiqués séparément pour chaque exécution ; les temps HTTP ne sont pas les Core Web Vitals, qui nécessitent une mesure distincte à partir de données utilisateur ou de laboratoire.",
+      "En la auditoría de producción, las 72 páginas del sitemap y las 164 solicitudes HTTP devolvieron el estado 200. Los tiempos de respuesta se informan por separado en cada ejecución; los tiempos HTTP no son Core Web Vitals, que requieren una medición independiente con datos de usuarios o de laboratorio."
     ]
   ],
   [
