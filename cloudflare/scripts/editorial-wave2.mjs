@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {replaceFaqStructuredData} from './faq-schema.mjs';
 
 const entries={
 'rotate-pdf':{
@@ -110,6 +111,7 @@ export function improveWave2Page(html,slug){
  const matches=[...s.matchAll(faqStart)];
  if(matches.length!==1)throw new Error('V19.1 missing or duplicated FAQ '+slug);
  s=s.replace(faqStart,faq);
+ s=replaceFaqStructuredData(s,data.faqs,slug);
  const anchor=s.indexOf('<section class="content-block');
  if(anchor<0)throw new Error('V19.1 content section missing '+slug);
  const statusTitle=data.verified?'ملاحظة من اختبار حقيقي':'حالة التحقق من النتيجة';
