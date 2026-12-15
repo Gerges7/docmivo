@@ -23,6 +23,8 @@ test('AdSense reapplication evidence, legal disclosure, sitemap and disabled-ad 
  for(const route of ['about','contact','quality','tools/page-numbers','tools/pdf-to-jpg']){
   assert.ok(sitemap.includes('<loc>https://getdocmivo.com/'+route+'</loc><lastmod>2026-12-15</lastmod>'),route+' sitemap lastmod');
  }
+ assert.ok(sitemap.includes('<loc>https://getdocmivo.com/privacy</loc><lastmod>2026-12-07</lastmod>'),'privacy sitemap lastmod');
+ assert.ok(sitemap.includes('<loc>https://getdocmivo.com/cookies</loc><lastmod>2026-12-05</lastmod>'),'cookies sitemap lastmod');
 
  const ads=read('ads.txt');
  assert.match(ads,/^google\.com,\s*pub-1551519098591089,\s*DIRECT,\s*f08c47fec0942fa0\s*$/m);
