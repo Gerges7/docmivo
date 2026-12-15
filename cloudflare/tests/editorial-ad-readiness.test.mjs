@@ -17,8 +17,8 @@ for(const slug of EDITORIAL_SLUGS){
    assert.match(out,/من اختبارات DocMivo/);
    assert.match(out,/<h1>/);
    assert.doesNotMatch(out,/هل مجانية؟/);
-   const visibleQuestion=out.match(/<summary>([\\s\\S]*?)<\\/summary>/)?.[1];
-   const schemaBlock=out.match(/<script type="application\\/ld\\+json">([\\s\\S]*?)<\\/script>/)?.[1];
+   const visibleQuestion=out.split('<summary>')[1].split('</summary>')[0];
+   const schemaBlock=out.split('<script type="application/ld+json">')[1].split('</script>')[0];
    const schema=JSON.parse(schemaBlock);
    const faq=schema.find(item=>item['@type']==='FAQPage');
    assert.equal(visibleQuestion,faq.mainEntity[0].name);
