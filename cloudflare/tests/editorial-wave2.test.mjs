@@ -9,7 +9,7 @@ const names={
  'reorder-pages':'ترتيب الصفحات','pdf-to-png':'PDF إلى PNG','pdf-to-jpg':'PDF إلى JPG',
  'page-numbers':'ترقيم الصفحات','pdf-to-webp':'PDF إلى WebP'
 };
-function fixture(slug){return `<!doctype html><html lang="ar" dir="rtl"><head><link href="https://getdocmivo.com/tools/${slug}" rel="canonical"/><meta content="noindex,follow" name="robots"/></head><main><h1>${names[slug]}</h1><div class="workspace"></div>
+function fixture(slug){return `<!doctype html><html lang="ar" dir="rtl"><head><link href="https://getdocmivo.com/tools/${slug}" rel="canonical"/><meta content="noindex,follow" name="robots"/><script type="application/ld+json">[{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"هل مجانية؟","acceptedAnswer":{"@type":"Answer","text":"نعم"}}]}]</script></head><main><h1>${names[slug]}</h1><div class="workspace"></div>
 <section class="content-block v16-editorial"><h2>نصائح خاصة</h2><p>لا تغير هذا القسم</p></section>
 <section class="content-block"><h2>كيفية استخدام أداة ${names[slug]}</h2><p>عام</p></section>
 <section class="content-block v5-seo"><h2>متى تكون أداة ${names[slug]} مفيدة؟</h2><p>عام</p></section>
@@ -37,6 +37,13 @@ for(const slug of EDITORIAL_WAVE2_SLUGS){
   assert.equal((out.match(/class="content-block dm-wave2 dm-wave2-/g)||[]).length,6);
   assert.equal((out.match(/<details(?: open)?>/g)||[]).length,3);
   assert.match(out,/خصوصية الملف وطريقة المعالجة/);
+  assert.doesNotMatch(out,/هل مجانية؟/);
+  const visibleQuestion=out.split('<summary>')[1].split('</summary>')[0];
+  const schemaBlock=out.split('<script type="application/ld+json">')[1].split('</script>')[0];
+  const schema=JSON.parse(schemaBlock);
+  const faq=schema.find(item=>item['@type']==='FAQPage');
+  assert.equal(visibleQuestion,faq.mainEntity[0].name);
+  assert.equal(faq.mainEntity.length,3);
   assert.throws(()=>improveWave2Page(out,slug),/already applied/);
  });
 }
