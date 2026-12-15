@@ -65,7 +65,7 @@ export const qualityPagePhrases = new Map([
     ]
   ],
   [
-    "اجتازت النسخة الحالية 399 اختبار وحدة وانحدار دون إخفاق. تتحقق هذه الاختبارات من منطق الأدوات وبناء الموقع، ولا تضمن نتيجة مطابقة لكل ملف مستخدم.",
+    "اجتازت النسخة الحالية 400 اختبار وحدة وانحدار دون إخفاق. تتحقق هذه الاختبارات من منطق الأدوات وبناء الموقع، ولا تضمن نتيجة مطابقة لكل ملف مستخدم.",
     [
       "The current source passed 396 unit and regression tests with no failures. These tests check tool logic and the site build; they do not guarantee identical results for every user file.",
       "La version actuelle du code a réussi 396 tests unitaires et de régression, sans échec. Ces tests vérifient la logique des outils et la compilation du site ; ils ne garantissent pas un résultat identique pour chaque fichier utilisateur.",
