@@ -4,18 +4,25 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {EDITORIAL_SLUGS,improveToolPage,improveContactPage,validateAdsTxt,applyEditorialReadiness} from '../scripts/editorial-ad-readiness.mjs';
-const fixture=(slug)=>`<html lang="ar"><main><div class="workspace"></div><section class="content-block v16-editorial"><h2>قبل العمل</h2></section><section class="content-block"><h2>كيفية استخدام أداة ${slug}</h2><div class="steps"><div class="step">عام</div></div></section><section class="content-block v5-seo"><h2>متى تكون أداة ${slug} مفيدة؟</h2><p>generic</p></section><section class="content-block v5-seo"><h2>نصائح للحصول على نتيجة أفضل</h2><p>generic</p></section><section class="content-block v5-seo"><h2>الخصوصية وطريقة المعالجة</h2><p>generic</p></section><section class="content-block v5-seo"><h2>أدوات مرتبطة</h2><p>untouched</p></section><h1>${({'merge-pdf':'دمج PDF','split-pdf':'تقسيم PDF','compress-pdf':'ضغط PDF','ocr-pdf':'OCR PDF','images-to-pdf':'صور إلى PDF','extract-text':'استخراج النص'})[slug]}</h1></main></html>`;
+const fixture=(slug)=>`<html lang="ar"><main><div class="workspace"></div><section class="content-block v16-editorial"><h2>قبل العمل</h2></section><section class="content-block"><h2>كيفية استخدام أداة ${slug}</h2><div class="steps"><div class="step">عام</div></div></section><section class="content-block v5-seo"><h2>متى تكون أداة ${slug} مفيدة؟</h2><p>generic</p></section><section class="content-block v5-seo"><h2>نصائح للحصول على نتيجة أفضل</h2><p>generic</p></section><section class="content-block v5-seo"><h2>الخصوصية وطريقة المعالجة</h2><p>generic</p></section><section class="content-block v5-seo"><h2>أدوات مرتبطة</h2><p>untouched</p></section><section class="content-block faq"><h2>أسئلة شائعة</h2><details><summary>هل مجانية؟</summary><p>نعم</p></details></section><script type="application/ld+json">[{"@type":"WebApplication","name":"Fixture"},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"هل مجانية؟","acceptedAnswer":{"@type":"Answer","text":"نعم"}}]}]</script><h1>${({'merge-pdf':'دمج PDF','split-pdf':'تقسيم PDF','compress-pdf':'ضغط PDF','ocr-pdf':'OCR PDF','images-to-pdf':'صور إلى PDF','extract-text':'استخراج النص'})[slug]}</h1></main></html>`;
 const seller='google.com, pub-1551519098591089, DIRECT, f08c47fec0942fa0\n';
 const contactOriginal='الإعلانات متوقفة افتراضيًا، وقد نفعّل وحدات Banner من شبكة معتمدة بعد الموافقة على الموقع. لا نبيع مساحات إعلانية مباشرة حاليًا، ولا نطلب من المستخدمين الدفع مقابل الأدوات المجانية المنشورة في الموقع. لأي استفسار عن الخصوصية أو الإعلانات، يرجى توضيح ذلك في عنوان الرسالة.';
 const otherSeller='example.com, fixture-seller, RESELLER, 1234567890abcdef\n';
 for(const slug of EDITORIAL_SLUGS){
- test(`${slug} replaces 4 boilerplate sections and documents actual behavior`,()=>{
+ test(`${slug} replaces repeated guidance and FAQs with tool-specific content`,()=>{
    const out=improveToolPage(fixture(slug),slug);
-   assert.equal((out.match(/dm-verified-editorial/g)||[]).length,5);
+   assert.equal((out.match(/dm-verified-editorial/g)||[]).length,6);
    assert.doesNotMatch(out,/generic/);
    assert.match(out,/untouched/);
    assert.match(out,/من اختبارات DocMivo/);
    assert.match(out,/<h1>/);
+   assert.doesNotMatch(out,/هل مجانية؟/);
+   const visibleQuestion=out.split('<summary>')[1].split('</summary>')[0];
+   const schemaBlock=out.split('<script type="application/ld+json">')[1].split('</script>')[0];
+   const schema=JSON.parse(schemaBlock);
+   const faq=schema.find(item=>item['@type']==='FAQPage');
+   assert.equal(visibleQuestion,faq.mainEntity[0].name);
+   assert.equal(faq.mainEntity.length,3);
    assert.throws(()=>improveToolPage(out,slug),/already patched/);
  });
 }

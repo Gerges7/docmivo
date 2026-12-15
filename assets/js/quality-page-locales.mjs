@@ -57,35 +57,35 @@ export const qualityPagePhrases = new Map([
     ]
   ],
   [
-    "أحدث نتائج الاختبار — 12 ديسمبر 2026",
+    "أحدث نتائج الاختبار — 15 ديسمبر 2026",
     [
-      "Latest test results — 12 December 2026",
-      "Derniers résultats des tests — 12 décembre 2026",
-      "Últimos resultados de pruebas — 12 de diciembre de 2026"
+      "Latest test results — 15 December 2026",
+      "Derniers résultats des tests — 15 décembre 2026",
+      "Últimos resultados de pruebas — 15 de diciembre de 2026"
     ]
   ],
   [
-    "اجتازت النسخة المصدرية 386 اختبار وحدة وانحدار دون إخفاق. هذا الاختبار يتحقق من منطق الأدوات وبناء الموقع، ولا يعني أن كل ملف مستخدم سيعطي النتيجة نفسها.",
+    "اجتازت النسخة المصدرية 396 اختبار وحدة وانحدار دون إخفاق. هذا الاختبار يتحقق من منطق الأدوات وبناء الموقع، ولا يعني أن كل ملف مستخدم سيعطي النتيجة نفسها.",
     [
-      "The current source passed 386 unit and regression tests with no failures. These tests check tool logic and the site build; they do not guarantee identical results for every user file.",
-      "La version actuelle du code a réussi 386 tests unitaires et de régression, sans échec. Ces tests vérifient la logique des outils et la compilation du site ; ils ne garantissent pas un résultat identique pour chaque fichier utilisateur.",
-      "El código actual superó 386 pruebas unitarias y de regresión sin fallos. Estas pruebas comprueban la lógica de las herramientas y la compilación del sitio, pero no garantizan el mismo resultado para todos los archivos."
+      "The current source passed 396 unit and regression tests with no failures. These tests check tool logic and the site build; they do not guarantee identical results for every user file.",
+      "La version actuelle du code a réussi 396 tests unitaires et de régression, sans échec. Ces tests vérifient la logique des outils et la compilation du site ; ils ne garantissent pas un résultat identique pour chaque fichier utilisateur.",
+      "El código actual superó 396 pruebas unitarias y de regresión sin fallos. Estas pruebas comprueban la lógica de las herramientas y la compilación del sitio, pero no garantizan el mismo resultado para todos los archivos."
     ]
   ],
   [
-    "في مراجعة الإنتاج الحي، استجابت 59 صفحة مفهرسة و151 طلب HTTP بنجاح دون إخفاق. بلغ زمن الاستجابة الوسيط 24 مللي ثانية والمئين 95 نحو 50 مللي ثانية في ذلك التشغيل؛ وقد تختلف الأرقام حسب الموقع والوقت والشبكة.",
+    "في مراجعة الإنتاج الحي، استجابت 72 صفحة في خريطة الموقع و164 طلب HTTP بنجاح (164/164 حالة 200). بلغ زمن الاستجابة الوسيط 24 مللي ثانية والمئين 95 نحو 54 مللي ثانية في ذلك التشغيل؛ وقد تختلف الأرقام حسب الموقع والوقت والشبكة.",
     [
-      "In the live production audit, all 59 indexed pages and 151 HTTP requests succeeded. Median response time was 24 ms and the 95th percentile was about 50 ms in that run; results may vary by location, time, and network.",
-      "Lors de l'audit de production, les 59 pages indexées et les 151 requêtes HTTP ont répondu sans échec. Le temps de réponse médian était de 24 ms et le 95e percentile d'environ 50 ms pendant ce test ; les résultats peuvent varier selon le lieu, l'heure et le réseau.",
-      "En la auditoría de producción, las 59 páginas indexadas y las 151 solicitudes HTTP respondieron correctamente. El tiempo de respuesta mediano fue de 24 ms y el percentil 95 rondó los 50 ms en esa ejecución; los resultados pueden variar según la ubicación, la hora y la red."
+      "During the live production audit, 72 sitemap pages and all 164 HTTP requests succeeded (164/164 returned status 200). Median response time was 24 ms and the 95th percentile was 54 ms in that run; results may vary by location, time, and network.",
+      "Lors de l'audit de production en direct, les 72 pages du sitemap et les 164 requêtes HTTP ont toutes réussi (164/164 réponses avec le statut 200). Le temps de réponse médian était de 24 ms et le 95e percentile de 54 ms pendant ce test ; les résultats peuvent varier selon le lieu, l'heure et le réseau.",
+      "En la auditoría de producción en directo, las 72 páginas del sitemap y las 164 solicitudes HTTP se completaron correctamente (164/164 devolvieron el estado 200). El tiempo de respuesta mediano fue de 24 ms y el percentil 95 fue de 54 ms; los resultados pueden variar según la ubicación, la hora y la red."
     ]
   ],
   [
-    "على الموقع الحي، اجتازت 157 رحلة Chromium دون إخفاق، وشمل الفحص 87 مسار أداة. اختبرت الرحلات إنشاء الملفات وتنزيلها، والتحقق من الصفحات، والبحث والتنقل، والمظهر على الهاتف، والسمات واللغات.",
+    "على الموقع الحي، اجتازت 159 رحلة Chromium دون إخفاق، وشمل الفحص 87 مسار أداة. اختبرت الرحلات إنشاء الملفات وتنزيلها، والتحقق من الصفحات، والبحث والتنقل، والمظهر على الهاتف، والسمات واللغات.",
     [
-      "On the live site, 157 Chromium browser journeys passed with no failures, and all 87 tool routes were inspected. The journeys tested file creation and downloads, page validation, search and navigation, mobile presentation, themes, and languages.",
-      "Sur le site en production, 157 parcours Chromium ont réussi sans échec et les 87 routes d'outils ont été inspectées. Les parcours ont testé la création et le téléchargement de fichiers, la validation des pages, la recherche et la navigation, l'affichage mobile, les thèmes et les langues.",
-      "En el sitio en producción, se completaron 157 recorridos de Chromium sin fallos y se inspeccionaron las 87 rutas de herramientas. Las pruebas cubrieron la creación y descarga de archivos, la validación de páginas, la búsqueda y navegación, la vista móvil, los temas y los idiomas."
+      "On the live site, 159 Chromium browser journeys passed with no failures, and all 87 tool routes were inspected. The journeys tested file creation and downloads, page validation, search and navigation, mobile presentation, themes, and languages.",
+      "Sur le site en production, 159 parcours Chromium ont réussi sans échec et les 87 routes d'outils ont été inspectées. Les parcours ont testé la création et le téléchargement de fichiers, la validation des pages, la recherche et la navigation, l'affichage mobile, les thèmes et les langues.",
+      "En el sitio en producción, se completaron 159 recorridos de Chromium sin fallos y se inspeccionaron las 87 rutas de herramientas. Las pruebas cubrieron la creación y descarga de archivos, la validación de páginas, la búsqueda y navegación, la vista móvil, los temas y los idiomas."
     ]
   ],
   [
@@ -217,11 +217,11 @@ export const qualityPagePhrases = new Map([
     ]
   ],
   [
-    "وفي فحص الترجمة النصية الثابتة، راجعنا 116 مسارًا من الصفحات العربية المصدر؛ وجميع المسارات الـ116 لديها ترجمات مراجعة للإنجليزية والفرنسية والإسبانية. لا يشمل هذا الرقم الرسائل الديناميكية التي قد تظهر بعد التفاعل مع بعض الخدمات.",
+    "وفي فحص الترجمة النصية الثابتة، راجعنا 117 مسارًا من الصفحات العربية المصدر؛ وجميع المسارات الـ117 لديها ترجمات مراجعة للإنجليزية والفرنسية والإسبانية. لا يشمل هذا الرقم الرسائل الديناميكية التي قد تظهر بعد التفاعل مع بعض الخدمات.",
     [
-      "The static-text localization audit covered 116 Arabic-source routes; all 116 now have reviewed English, French, and Spanish translations. This count does not include dynamic messages that may appear after interacting with some services.",
-      "L'audit de localisation des textes statiques a couvert 116 routes de pages dont la source est en arabe ; les 116 disposent désormais de traductions révisées en anglais, français et espagnol. Ce chiffre n'inclut pas les messages dynamiques pouvant apparaître après certaines interactions.",
-      "La auditoría de localización de textos estáticos cubrió 116 rutas de páginas cuyo idioma de origen es el árabe; las 116 ya cuentan con traducciones revisadas al inglés, francés y español. Esta cifra no incluye los mensajes dinámicos que pueden aparecer al interactuar con algunos servicios."
+      "The static-text localization audit covered 117 Arabic-source routes; all 117 now have reviewed English, French, and Spanish translations. This count does not include dynamic messages that may appear after interacting with some services.",
+      "L'audit de localisation des textes statiques a couvert 117 routes de pages dont la source est en arabe ; les 117 disposent désormais de traductions révisées en anglais, français et espagnol. Ce chiffre n'inclut pas les messages dynamiques pouvant apparaître après certaines interactions.",
+      "La auditoría de localización de textos estáticos cubrió 117 rutas de páginas cuyo idioma de origen es el árabe; las 117 ya cuentan con traducciones revisadas al inglés, francés y español. Esta cifra no incluye los mensajes dinámicos que pueden aparecer al interactuar con algunos servicios."
     ]
   ]
 ]);
