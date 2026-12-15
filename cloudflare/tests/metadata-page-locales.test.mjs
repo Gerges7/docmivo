@@ -5,7 +5,7 @@ import {makeDictionary} from '../scripts/site-localization.mjs';
 
 test('all metadata page FAQ fragments have reviewed EN, FR and ES translations',()=>{
  const dict=makeDictionary('');
- assert.equal(metadataPagePhrases.size,9);
+ assert.equal(metadataPagePhrases.size,11);
  for(const [source,translations] of metadataPagePhrases){
   assert.equal(translations.length,3,source);
   assert.ok(translations.every(value=>value.trim()&&!/\p{Script=Arabic}/u.test(value)),source);
