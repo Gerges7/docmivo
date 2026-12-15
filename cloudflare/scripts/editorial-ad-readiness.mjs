@@ -105,11 +105,18 @@ export function improveToolPage(html,slug){
  out=out.replace('<section class="content-block v16-editorial">',qa+'<section class="content-block v16-editorial">');
  return out;
 }
-const CONTACT_ORIGINAL='الإعلانات متوقفة افتراضيًا، وقد نفعّل وحدات Banner من شبكة معتمدة بعد الموافقة على الموقع. لا نبيع مساحات إعلانية مباشرة حاليًا، ولا نطلب من المستخدمين الدفع مقابل الأدوات المجانية المنشورة في الموقع. لأي استفسار عن الخصوصية أو الإعلانات، يرجى توضيح ذلك في عنوان الرسالة.';
-const CONTACT_REPLACEMENT='الإعلانات متوقفة افتراضيًا. عند اعتماد الموقع لدى شبكة إعلانية وتفعيلها، قد نعرض وحدات Banner فقط في الصفحة الرئيسية والأدلة التحريرية. لا نبيع مساحات إعلانية مباشرة حاليًا، ولا نطلب من المستخدمين الدفع مقابل الأدوات المجانية. لأي استفسار عن الخصوصية أو الإعلانات، يرجى توضيح ذلك في عنوان الرسالة.';
+const CONTACT_LEGACY_ORIGINAL='الإعلانات متوقفة افتراضيًا، وقد نفعّل وحدات Banner من شبكة معتمدة بعد الموافقة على الموقع. لا نبيع مساحات إعلانية مباشرة حاليًا، ولا نطلب من المستخدمين الدفع مقابل الأدوات المجانية المنشورة في الموقع. لأي استفسار عن الخصوصية أو الإعلانات، يرجى توضيح ذلك في عنوان الرسالة.';
+const CONTACT_LEGACY_V19='الإعلانات متوقفة افتراضيًا. عند اعتماد الموقع لدى شبكة إعلانية وتفعيلها، قد نعرض وحدات Banner فقط في الصفحة الرئيسية والأدلة التحريرية. لا نبيع مساحات إعلانية مباشرة حاليًا، ولا نطلب من المستخدمين الدفع مقابل الأدوات المجانية. لأي استفسار عن الخصوصية أو الإعلانات، يرجى توضيح ذلك في عنوان الرسالة.';
+const CONTACT_CURRENT='الإعلانات متوقفة افتراضيًا. إذا تم اعتماد الموقع وتفعيل شبكة إعلانية لاحقًا، فستظهر الوحدات في مواضع منفصلة ومعلّمة، ولن تكون جزءًا من أزرار رفع الملفات أو تنزيلها أو عناصر التنقل. نوضح أنواع الشبكات ومواضعها في سياسة الخصوصية وملفات الارتباط. لا نبيع مساحات إعلانية مباشرة حاليًا، ولا نطلب الدفع مقابل الأدوات المجانية المنشورة. لأي استفسار عن الخصوصية أو الإعلانات، يرجى توضيح ذلك في عنوان الرسالة.';
 export function improveContactPage(html){
- if(String(html).split(CONTACT_ORIGINAL).length!==2)throw new Error('V19: contact AdSense claim not found or duplicated');
- return html.replace(CONTACT_ORIGINAL,CONTACT_REPLACEMENT);
+ const source=String(html);
+ const currentCount=source.split(CONTACT_CURRENT).length-1;
+ const legacyOriginalCount=source.split(CONTACT_LEGACY_ORIGINAL).length-1;
+ const legacyV19Count=source.split(CONTACT_LEGACY_V19).length-1;
+ if(currentCount===1&&legacyOriginalCount===0&&legacyV19Count===0)return source;
+ if(currentCount===0&&legacyOriginalCount===1&&legacyV19Count===0)return source.replace(CONTACT_LEGACY_ORIGINAL,CONTACT_CURRENT);
+ if(currentCount===0&&legacyOriginalCount===0&&legacyV19Count===1)return source.replace(CONTACT_LEGACY_V19,CONTACT_CURRENT);
+ throw new Error('V19: contact advertising disclosure missing, duplicated or inconsistent');
 }
 export function validateAdsTxt(value){
  const lines=String(value||'').replace(/\r/g,'').split('\n').map(x=>x.trim()).filter(x=>x&&!x.startsWith('#'));
