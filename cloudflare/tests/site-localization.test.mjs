@@ -40,12 +40,16 @@ test('active PDF information, signature and watermark tools have reviewed EN FR 
 
 import {qualityPagePhrases} from '../../assets/js/quality-page-locales.mjs';
 test('public quality page has reviewed EN FR ES translations for current evidence',()=>{
- assert.equal(qualityPagePhrases.size,28);
+ assert.equal(qualityPagePhrases.size,42);
  for(const [source,values] of qualityPagePhrases){
   assert.ok(source.trim(), 'source phrase must be present');
   assert.equal(values.length,3,source);
   assert.ok(values.every(value=>value.trim()&&!/\p{Script=Arabic}/u.test(value)),source);
  }
+ const root=new URL('../../',import.meta.url);
+ const read=n=>readFileSync(new URL(n,root),'utf8');
+ const dict=makeDictionary(read('index.html'));
+ assert.deepEqual(inventory(read('quality.html'),dict).missing,[],'quality page evidence must be translated in EN, FR and ES');
 });
 
 import {specificGuidePhrases} from '../../assets/js/specific-guide-locales.mjs';
