@@ -137,10 +137,14 @@ await check('Sitemap is canonical, nonempty and excludes paused tools',async()=>
   '/guides/qr-code-guide':'2026-11-24',
   '/guides/image-optimization-guide':'2026-11-24',
   '/guides/pdf-workflows':'2026-11-24',
-  '/about':'2026-11-24',
-  '/privacy':'2026-11-24',
-  '/cookies':'2026-11-24',
-  '/quality':'2026-12-12'
+  '/guides/merge-pdf-guide':'2026-12-15',
+  '/about':'2026-12-15',
+  '/contact':'2026-12-15',
+  '/privacy':'2026-12-07',
+  '/cookies':'2026-12-05',
+  '/quality':'2026-12-15',
+  '/tools/page-numbers':'2026-12-15',
+  '/tools/pdf-to-jpg':'2026-12-15'
  };
  for(const [required,lastmod] of Object.entries(expectedLastmod)){
   const loc='<loc>'+BASE+required+'</loc>',at=sitemap.indexOf(loc);
