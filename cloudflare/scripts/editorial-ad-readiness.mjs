@@ -74,7 +74,7 @@ function replaceSectionByHeading(html,headingStart,replacement){
  return next;
 }
 function replaceFaqSection(html,title,faqs){
- const pattern=/<section\\b[^>]*class="content-block faq"[^>]*>[\\s\\S]*?<\\/section>/gi;
+ const pattern=/<section\b[^>]*class="content-block faq"[^>]*>[\s\S]*?<\/section>/gi;
  const matches=[...String(html).matchAll(pattern)];
  if(matches.length!==1)throw new Error('V19: expected one FAQ section, found '+matches.length);
  const body=faqs.map(([q,a],i)=>'<details'+(i===0?' open':'')+'><summary>'+escapeHtml(q)+'</summary><p>'+escapeHtml(a)+'</p></details>').join('');
