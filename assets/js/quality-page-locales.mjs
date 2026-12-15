@@ -41,19 +41,19 @@ export const qualityPagePhrases = new Map([
     ]
   ],
   [
-    "ما الذي اختبرناه على ملفات اختبار؟",
+    "منهجية اختبار الأدوات",
     [
-      "What have we tested with sample files?",
-      "Qu'avons-nous testé avec des fichiers d'essai ?",
-      "¿Qué hemos probado con archivos de muestra?"
+      "How we test tools",
+      "Méthode de test des outils",
+      "Cómo probamos las herramientas"
     ]
   ],
   [
-    "شملت الاختبارات عمليات الدمج والتقسيم والتدوير والحذف والاستخراج وإعادة الترتيب والضغط، مع التحقق من عدد الصفحات وتسلسلها ومقاساتها ووضوح النص. واختبرنا تحويل PDF إلى صور، والصور إلى PDF، واستخراج النص وOCR، وأدوات الصور ورموز QR. استخدمنا ملفات متعددة الصفحات وعينات عربية وإنجليزية وجداول وصورًا وملفات ممسوحة ضوئيًا.",
+    "لا نعتمد على رسالة نجاح أو وجود ملف للتنزيل وحده. نفتح الناتج ونراجع عدد الصفحات وترتيبها وأبعادها والنص أو صيغة الصورة بحسب المهمة. ونوضح صراحةً الحالات التي لم تُختبر أو الخدمات المتوقفة بدل عرضها كميزات جاهزة.",
     [
-      "Tests covered merging, splitting, rotating, deleting, extracting, reordering, and compressing files. We checked page counts, sequence, dimensions, and text clarity. We also tested PDF-to-image and image-to-PDF conversion, text extraction and OCR, image tools, and QR codes, using multi-page files with Arabic and English samples, tables, images, and scanned pages.",
-      "Les tests ont porté sur la fusion, la division, la rotation, la suppression, l'extraction, le réordonnancement et la compression. Nous avons vérifié le nombre et l'ordre des pages, leurs dimensions et la lisibilité du texte. Nous avons également testé la conversion PDF-image et image-PDF, l'extraction de texte et l'OCR, les outils d'image et les codes QR, avec des fichiers multipages contenant de l'arabe, de l'anglais, des tableaux, des images et des pages numérisées.",
-      "Las pruebas incluyeron combinar, dividir, girar, eliminar, extraer, reordenar y comprimir archivos. Comprobamos el número y la secuencia de páginas, sus dimensiones y la claridad del texto. También probamos la conversión de PDF a imagen y de imagen a PDF, la extracción de texto y OCR, las herramientas de imagen y los códigos QR, con archivos de varias páginas, muestras en árabe e inglés, tablas, imágenes y páginas escaneadas."
+      "We do not rely on a success message or the presence of a downloadable file alone. We open the output and check page count, order, dimensions, and text or image format as appropriate to the task. We explicitly identify untested cases and paused services rather than presenting them as ready features.",
+      "Nous ne nous fions pas uniquement à un message de réussite ou à la présence d’un fichier téléchargeable. Nous ouvrons le résultat et vérifions le nombre, l’ordre et les dimensions des pages, ainsi que le texte ou le format d’image selon la tâche. Nous signalons clairement les cas non testés et les services suspendus au lieu de les présenter comme prêts à l’emploi.",
+      "No nos basamos solo en un mensaje de éxito o en la existencia de un archivo descargable. Abrimos el resultado y comprobamos el número, el orden y las dimensiones de las páginas, así como el texto o el formato de imagen según la tarea. Indicamos expresamente los casos no probados y los servicios pausados en lugar de presentarlos como funciones listas."
     ]
   ],
   [
