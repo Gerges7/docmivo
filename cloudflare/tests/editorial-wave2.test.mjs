@@ -47,12 +47,12 @@ for(const slug of EDITORIAL_WAVE2_SLUGS){
   assert.throws(()=>improveWave2Page(out,slug),/already applied/);
  });
 }
-test('QA language is faithful: no unverified JPG, WebP or numbering claims',()=>{
+test('production browser evidence verifies JPG, WebP and page-number outputs',()=>{
  for(const slug of ['pdf-to-jpg','pdf-to-webp','page-numbers']){
   const result=improveWave2Page(fixture(slug),slug);
-  assert.match(result,/dm-wave2-pending/);
-  assert.match(result,/لم نعتمد بعد|ما زلنا بحاجة/);
-  assert.doesNotMatch(result,/dm-wave2-qa/);
+  assert.match(result,/dm-wave2-qa/);
+  assert.match(result,/فحص متصفح الإنتاج/);
+  assert.doesNotMatch(result,/dm-wave2-pending|لم نعتمد بعد|ما زلنا بحاجة/);
  }
  for(const slug of ['rotate-pdf','delete-pages','extract-pages','reorder-pages','pdf-to-png']){
   const result=improveWave2Page(fixture(slug),slug);
@@ -81,7 +81,7 @@ test('patch applies to dist in one pass, has no effect on source roots, and refu
   for(const slug of EDITORIAL_WAVE2_SLUGS)p(`tools/${slug}/index.html`,fixture(slug));
   p('assets/css/styles.css','body{}');
   p('sitemap.xml','<urlset><url><loc>https://getdocmivo.com/</loc></url></urlset>');
-  assert.deepEqual(applyEditorialWave2(dir),{pages:8,verified:5});
+  assert.deepEqual(applyEditorialWave2(dir),{pages:8,verified:8});
   assert.match(fs.readFileSync(path.join(dir,'assets/css/styles.css'),'utf8'),/DocMivo V19.1/);
   assert.match(fs.readFileSync(path.join(dir,'tools/rotate-pdf/index.html'),'utf8'),/dm-wave2/);
   assert.doesNotMatch(fs.readFileSync(path.join(dir,'tools/rotate-pdf/index.html'),'utf8'),/noindex/);
